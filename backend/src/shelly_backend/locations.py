@@ -16,6 +16,7 @@ from sqlmodel import Session, delete, select
 
 from .auth import CurrentUser, account_deletion_hooks
 from .db import get_session
+from .god import pinned_location
 from .models import (
     CrewMeetup,
     CrewMeetupOut,
@@ -100,7 +101,10 @@ def update_my_location(
     assert user.id is not None
     now = datetime.now(UTC)
     existing = session.get(UserLocation, user.id)
-    if existing is None:
+    if existing is not None and pinned_location(session, user.id):
+        # The god panel holds this user's position: keep it fresh, ignore the GPS.
+        existing.updated_at = now
+    elif existing is None:
         existing = UserLocation(
             user_id=user.id,
             lat=body.lat,
@@ -134,8 +138,9 @@ def stop_sharing_location(user: CurrentUser, session: SessionDep) -> Response:
     Idempotent: deleting when nothing is stored is still a 204.
     """
     assert user.id is not None
-    session.exec(delete(UserLocation).where(UserLocation.user_id == user.id))  # type: ignore[arg-type]
-    session.commit()
+    if not pinned_location(session, user.id):  # a god-panel position is not the phone's to erase
+        session.exec(delete(UserLocation).where(UserLocation.user_id == user.id))  # type: ignore[arg-type]
+        session.commit()
     return Response(status_code=204)
 
 
@@ -161,7 +166,7 @@ def get_crew_locations(
         updated_at = _utc(loc.updated_at)
         # Stale rows are treated as "not sharing": a live map must never show a
         # position someone stopped updating hours ago.
-        if updated_at < fresh_after:
+        if updated_at < fresh_after and not pinned_location(session, member.user_id):
             continue
         u = session.get(User, member.user_id)
         if u is None or u.id is None:

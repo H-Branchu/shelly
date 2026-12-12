@@ -19,6 +19,7 @@ from sqlmodel import Session, col, delete, select
 
 from .auth import DEMO_ACCOUNTS, CurrentUser, account_deletion_hooks
 from .db import get_session
+from .god import pinned_stat_fields
 from .models import ConsentUpdate, CrewMember, StatsConsent, StatsRow, StatsUpdate, User, UserStats
 
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -42,12 +43,14 @@ def _upsert_stats(session: Session, user_id: int, update: StatsUpdate) -> UserSt
         row = UserStats(user_id=user_id)
         session.add(row)
     # Only the fields the client actually sent are touched; everything else
-    # keeps its last synced value.
-    if update.steps is not None:
+    # keeps its last synced value. Fields the god panel pinned are not the
+    # phone's to change until the operator clears them.
+    pinned = pinned_stat_fields(session, user_id)
+    if update.steps is not None and "steps" not in pinned:
         row.steps = update.steps
-    if update.sleep_hours is not None:
+    if update.sleep_hours is not None and "sleep_hours" not in pinned:
         row.sleep_hours = update.sleep_hours
-    if update.water_ml is not None:
+    if update.water_ml is not None and "water_ml" not in pinned:
         row.water_ml = update.water_ml
     row.updated_at = datetime.now(UTC)
     session.commit()

@@ -1,0 +1,391 @@
+"""God mode: the demo / judging control panel.
+
+The operator (not a user) can override any user's realtime stats and vitals,
+move people on the map, simulate wristband purchases and shift the festival
+clock for everyone. It works in production, so it is locked behind a secret:
+set SHELLY_GOD_KEY on the backend and send it as `X-God-Key`. With the variable
+unset every /god/panel route is a 404, as if it did not exist.
+
+Pins are sticky: a pinned field stays pinned until the operator clears it. The
+phones pull their pins, new purchases and the clock from `GET /god/sync`, which
+uses the normal user token and only ever returns the caller's own data. Nothing
+is shown to the user when this happens; values just change.
+"""
+
+import hmac
+import os
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from sqlmodel import Session, col, delete, select
+
+from .auth import CurrentUser, RateLimiter, account_deletion_hooks
+from .db import get_session
+from .models import (
+    AckRequest,
+    BulkRequest,
+    ClockOut,
+    ClockUpdate,
+    GlobalClock,
+    GodUserOut,
+    MovePoint,
+    OverrideUpdate,
+    Purchase,
+    PurchaseCreate,
+    PurchaseOut,
+    StatsConsent,
+    SyncOut,
+    SyncPurchase,
+    User,
+    UserLocation,
+    UserOverride,
+    UserStats,
+)
+
+SessionDep = Annotated[Session, Depends(get_session)]
+
+# Pin columns the phone applies to its avatar vitals, and the ones the server
+# mirrors into the shared tables.
+PIN_FIELDS = tuple(OverrideUpdate.model_fields)
+
+failed_god_keys = RateLimiter(max_events=10, window_seconds=5 * 60)
+
+panel = APIRouter(prefix="/god/panel", tags=["god"])
+phone = APIRouter(prefix="/god", tags=["god"])
+
+
+def god_key() -> str | None:
+    return os.environ.get("SHELLY_GOD_KEY") or None
+
+
+def require_god(
+    request: Request, x_god_key: Annotated[str | None, Header()] = None
+) -> None:
+    expected = god_key()
+    if expected is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    ip = request.client.host if request.client else "unknown"
+    if failed_god_keys.blocked(ip):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts")
+    if x_god_key is None or not hmac.compare_digest(x_god_key.encode(), expected.encode()):
+        failed_god_keys.hit(ip)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong god key")
+
+
+GodDep = Depends(require_god)
+
+
+def _utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+def delete_god_data(session: Session, user: User) -> None:
+    """Account deletion hook (GDPR)."""
+    session.exec(delete(UserOverride).where(UserOverride.user_id == user.id))  # type: ignore[arg-type]
+    session.exec(delete(Purchase).where(Purchase.user_id == user.id))  # type: ignore[arg-type]
+
+
+account_deletion_hooks.append(delete_god_data)
+
+
+def _user_or_404(session: Session, user_id: int) -> User:
+    user = session.get(User, user_id)
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    return user
+
+
+def _pins(row: UserOverride | None) -> dict[str, float | int | bool]:
+    if row is None:
+        return {}
+    return {f: v for f in PIN_FIELDS if (v := getattr(row, f)) is not None}
+
+
+# --- overrides ---------------------------------------------------------------
+
+
+def _apply_override(session: Session, user_id: int, update: OverrideUpdate) -> UserOverride:
+    """Pin the fields present in the update (explicit null un-pins) and mirror
+    stats and position into the shared tables so every other screen agrees."""
+    row = session.get(UserOverride, user_id)
+    if row is None:
+        row = UserOverride(user_id=user_id)
+    for field in update.model_fields_set:
+        setattr(row, field, getattr(update, field))
+    row.version += 1
+    row.updated_at = datetime.now(UTC)
+    session.add(row)
+
+    stats = session.get(UserStats, user_id) or UserStats(user_id=user_id)
+    touched = False
+    for field in ("steps", "sleep_hours", "water_ml"):
+        value = getattr(row, field)
+        if field in update.model_fields_set and value is not None:
+            setattr(stats, field, value)
+            touched = True
+    if touched:
+        stats.updated_at = datetime.now(UTC)
+        session.add(stats)
+
+    if row.lat is not None and row.lon is not None and (
+        "lat" in update.model_fields_set or "lon" in update.model_fields_set
+    ):
+        _place(session, user_id, row.lat, row.lon)
+    return row
+
+
+def _place(session: Session, user_id: int, lat: float, lon: float) -> None:
+    loc = session.get(UserLocation, user_id)
+    if loc is None:
+        loc = UserLocation(user_id=user_id, lat=lat, lon=lon)
+    loc.lat, loc.lon, loc.accuracy = lat, lon, 5.0
+    loc.updated_at = datetime.now(UTC)  # fresh, so crew maps show the dot
+    session.add(loc)
+
+
+def pinned_stat_fields(session: Session, user_id: int) -> set[str]:
+    """Stats fields the phone must not overwrite (used by POST /stats)."""
+    row = session.get(UserOverride, user_id)
+    return {f for f in ("steps", "sleep_hours", "water_ml") if row and getattr(row, f) is not None}
+
+
+def pinned_location(session: Session, user_id: int) -> bool:
+    row = session.get(UserOverride, user_id)
+    return bool(row and row.lat is not None and row.lon is not None)
+
+
+def _clear_override(session: Session, user_id: int) -> None:
+    row = session.get(UserOverride, user_id)
+    if row is None:
+        return
+    for field in PIN_FIELDS:
+        setattr(row, field, None)
+    row.version += 1
+    row.updated_at = datetime.now(UTC)
+    session.add(row)
+
+
+# --- purchases ---------------------------------------------------------------
+
+_DEFAULT_ML = {"water": 500, "food": None, "energy": 250, "alcohol": 330}
+
+
+def _add_purchase(session: Session, user_id: int, body: PurchaseCreate) -> Purchase:
+    amount = body.amount_ml if body.amount_ml is not None else _DEFAULT_ML[body.kind]
+    purchase = Purchase(user_id=user_id, kind=body.kind, amount_ml=amount)
+    session.add(purchase)
+    _bump_water(session, user_id, purchase.amount_ml if body.kind == "water" else 0)
+    return purchase
+
+
+def _bump_water(session: Session, user_id: int, delta_ml: int | None) -> None:
+    if not delta_ml:
+        return
+    stats = session.get(UserStats, user_id) or UserStats(user_id=user_id)
+    stats.water_ml = max(0, stats.water_ml + delta_ml)
+    stats.updated_at = datetime.now(UTC)
+    session.add(stats)
+    pin = session.get(UserOverride, user_id)
+    if pin is not None and pin.water_ml is not None:
+        pin.water_ml = stats.water_ml
+
+
+def _purchase_out(p: Purchase, username: str) -> PurchaseOut:
+    return PurchaseOut(
+        id=p.id,  # type: ignore[arg-type]
+        user_id=p.user_id,
+        username=username,
+        kind=p.kind,
+        amount_ml=p.amount_ml,
+        source=p.source,
+        delivered=p.delivered,
+        created_at=_utc(p.created_at),
+    )
+
+
+def _delete_purchase(session: Session, p: Purchase) -> None:
+    if p.kind == "water" and p.amount_ml:
+        _bump_water(session, p.user_id, -p.amount_ml)
+    session.delete(p)
+
+
+# --- clock -------------------------------------------------------------------
+
+
+def _clock(session: Session) -> GlobalClock:
+    return session.get(GlobalClock, 1) or GlobalClock(id=1)
+
+
+# --- panel routes ------------------------------------------------------------
+
+
+@panel.get("/users", response_model=list[GodUserOut], dependencies=[GodDep])
+def list_users(session: SessionDep) -> list[GodUserOut]:
+    users = list(session.exec(select(User).order_by(col(User.id))))
+    stats = {s.user_id: s for s in session.exec(select(UserStats))}
+    pins = {o.user_id: o for o in session.exec(select(UserOverride))}
+    locs = {loc.user_id: loc for loc in session.exec(select(UserLocation))}
+    consent = {c.user_id: c.shared for c in session.exec(select(StatsConsent))}
+    out = []
+    for u in users:
+        s, loc = stats.get(u.id), locs.get(u.id)  # type: ignore[arg-type]
+        out.append(
+            GodUserOut(
+                user_id=u.id,  # type: ignore[arg-type]
+                username=u.username,
+                display_name=u.display_name,
+                is_demo=u.is_demo,
+                shared=consent.get(u.id, False),  # type: ignore[arg-type]
+                steps=s.steps if s else 0,
+                sleep_hours=s.sleep_hours if s else 0.0,
+                water_ml=s.water_ml if s else 0,
+                pins=_pins(pins.get(u.id)),  # type: ignore[arg-type]
+                lat=loc.lat if loc else None,
+                lon=loc.lon if loc else None,
+                location_at=_utc(loc.updated_at) if loc else None,
+            )
+        )
+    return out
+
+
+@panel.put("/users/{user_id}/override", dependencies=[GodDep])
+def put_override(
+    user_id: int, body: OverrideUpdate, session: SessionDep
+) -> dict[str, float | int | bool]:
+    _user_or_404(session, user_id)
+    row = _apply_override(session, user_id, body)
+    session.commit()
+    return _pins(row)
+
+
+@panel.delete("/users/{user_id}/override", dependencies=[GodDep])
+def delete_override(user_id: int, session: SessionDep) -> dict[str, float | int | bool]:
+    _user_or_404(session, user_id)
+    _clear_override(session, user_id)
+    session.commit()
+    return {}
+
+
+@panel.put("/users/{user_id}/location", dependencies=[GodDep])
+def move_user(user_id: int, body: MovePoint, session: SessionDep) -> MovePoint:
+    _user_or_404(session, user_id)
+    _apply_override(session, user_id, OverrideUpdate(lat=body.lat, lon=body.lon))
+    session.commit()
+    return body
+
+
+@panel.get("/purchases", response_model=list[PurchaseOut], dependencies=[GodDep])
+def list_purchases(
+    session: SessionDep, user_id: int | None = None, limit: int = 100
+) -> list[PurchaseOut]:
+    statement = select(Purchase).order_by(col(Purchase.id).desc()).limit(min(limit, 500))
+    if user_id is not None:
+        statement = statement.where(Purchase.user_id == user_id)
+    names = {u.id: u.username for u in session.exec(select(User))}
+    return [_purchase_out(p, names.get(p.user_id, "?")) for p in session.exec(statement)]
+
+
+@panel.post(
+    "/users/{user_id}/purchases", response_model=PurchaseOut, status_code=201, dependencies=[GodDep]
+)
+def create_purchase(user_id: int, body: PurchaseCreate, session: SessionDep) -> PurchaseOut:
+    user = _user_or_404(session, user_id)
+    purchase = _add_purchase(session, user_id, body)
+    session.commit()
+    session.refresh(purchase)
+    return _purchase_out(purchase, user.username)
+
+
+@panel.delete("/purchases/{purchase_id}", status_code=204, dependencies=[GodDep])
+def remove_purchase(purchase_id: int, session: SessionDep) -> None:
+    purchase = session.get(Purchase, purchase_id)
+    if purchase is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Purchase not found")
+    _delete_purchase(session, purchase)
+    session.commit()
+
+
+@panel.post("/bulk", dependencies=[GodDep])
+def bulk(body: BulkRequest, session: SessionDep) -> dict[str, int]:
+    ids = [
+        u.id
+        for u in session.exec(select(User).where(col(User.id).in_(body.user_ids)))
+        if u.id is not None
+    ]
+    for user_id in ids:
+        if body.clear_override:
+            _clear_override(session, user_id)
+        if body.override is not None:
+            _apply_override(session, user_id, body.override)
+        if body.move is not None:
+            _apply_override(session, user_id, OverrideUpdate(lat=body.move.lat, lon=body.move.lon))
+        if body.purchase is not None:
+            _add_purchase(session, user_id, body.purchase)
+        if body.delete_purchases:
+            for p in session.exec(select(Purchase).where(Purchase.user_id == user_id)):
+                _delete_purchase(session, p)
+    session.commit()
+    return {"users": len(ids)}
+
+
+@panel.get("/clock", response_model=ClockOut, dependencies=[GodDep])
+def get_clock(session: SessionDep) -> ClockOut:
+    c = _clock(session)
+    return ClockOut(offset_ms=c.offset_ms, version=c.version)
+
+
+@panel.put("/clock", response_model=ClockOut, dependencies=[GodDep])
+def put_clock(body: ClockUpdate, session: SessionDep) -> ClockOut:
+    if (body.offset_ms is None) == (body.set_to is None):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Send offset_ms or set_to")
+    c = _clock(session)
+    if body.set_to is not None:
+        c.offset_ms = int((_utc(body.set_to) - datetime.now(UTC)).total_seconds() * 1000)
+    else:
+        c.offset_ms = body.offset_ms or 0
+    c.version += 1
+    c.updated_at = datetime.now(UTC)
+    session.add(c)
+    session.commit()
+    return ClockOut(offset_ms=c.offset_ms, version=c.version)
+
+
+# --- phone route ---------------------------------------------------------------
+
+
+@phone.get("/sync", response_model=SyncOut)
+def sync(user: CurrentUser, session: SessionDep) -> SyncOut:
+    """What this phone must adopt: clock, pins, and purchases it has not played yet."""
+    if pinned_location(session, user.id):  # type: ignore[arg-type]
+        # Keep a pinned dot "live": crew reads drop positions older than an hour.
+        loc = session.get(UserLocation, user.id)
+        if loc is not None:
+            loc.updated_at = datetime.now(UTC)
+            session.add(loc)
+            session.commit()
+    pending = session.exec(
+        select(Purchase)
+        .where(Purchase.user_id == user.id, Purchase.delivered == False)  # noqa: E712
+        .order_by(col(Purchase.id))
+    )
+    return SyncOut(
+        clock_offset_ms=_clock(session).offset_ms,
+        pins=_pins(session.get(UserOverride, user.id)),  # type: ignore[arg-type]
+        purchases=[SyncPurchase(id=p.id, kind=p.kind) for p in pending],  # type: ignore[arg-type]
+    )
+
+
+@phone.post("/sync/ack", status_code=204)
+def ack(body: AckRequest, user: CurrentUser, session: SessionDep) -> None:
+    for p in session.exec(
+        select(Purchase).where(Purchase.user_id == user.id, col(Purchase.id).in_(body.ids))
+    ):
+        p.delivered = True
+        session.add(p)
+    session.commit()
+
+
+router = APIRouter()
+router.include_router(panel)
+router.include_router(phone)

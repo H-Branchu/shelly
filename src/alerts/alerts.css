@@ -146,15 +146,16 @@
    the other rows around. */
 .home-bottom .home-alerts {
   width: 100%;
-  /* Full width of the column, with the dock centred inside it: it stays in the middle
-     whatever the column does on a wide screen. */
-  display: flex;
-  justify-content: center;
+  /* Grid + auto margins, so the bar sits in the middle of the column in any engine
+     (the desktop webview included), not only where flex alignment behaves. */
+  display: grid;
+  justify-items: center;
 }
 
 .home-bottom .home-alerts .alerts {
-  flex: 0 1 400px;
-  margin: 0 auto;
+  width: min(100%, 400px);
+  max-width: none;
+  margin-inline: auto;
 }
 .home-bottom .alerts-feedback {
   position: absolute;
@@ -181,8 +182,7 @@
   }
 
   .home-bottom .home-alerts .alerts {
-    flex-basis: 520px;
-    max-width: 520px;
+    width: min(100%, 520px);
   }
 
   .home-bottom .alert-btn {

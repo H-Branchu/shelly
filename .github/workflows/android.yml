@@ -27,7 +27,9 @@ env:
 
 jobs:
   apk:
-    runs-on: [self-hosted, shelly]
+    # Dedicated Android runners (labels "android") so APK builds never occupy
+    # the "shelly" runner that deploys production.
+    runs-on: [self-hosted, android]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

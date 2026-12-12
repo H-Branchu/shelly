@@ -1,4 +1,5 @@
-# Let actionlint know about the custom label on the shell's self-hosted runner.
+# Let actionlint know about the custom labels on the project's runners.
 self-hosted-runner:
   labels:
     - shelly
+    - android

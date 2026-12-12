@@ -75,10 +75,12 @@ If the branch has an open PR, the workflow also updates a sticky download link
 on it. `versionCode` only grows, so the new APK installs over the old one
 without uninstalling.
 
-- Builds run on the self-hosted `shelly` runner. Toolchains use the runner's
-  persistent tool cache, Rust compiles into `~/.cache/shelly/cargo-target`,
-  Gradle caches into `~/.gradle` (build cache enabled), and bun reuses its
-  install cache, so a warm build only recompiles what changed.
+- Builds run on two dedicated self-hosted `android` runners, so APK builds
+  never occupy the `shelly` runner that deploys production. Toolchains use the
+  runners' persistent tool cache, Rust compiles into
+  `~/.cache/shelly/cargo-target`, Gradle caches into `~/.gradle` (build cache
+  enabled), and bun reuses its install cache, so a warm build only recompiles
+  what changed.
 - The APK talks to `https://shelly.bylazar.com/api` (override with the
   `ANDROID_API_URL` repository variable; `ANDROID_PUBLIC_URL` sets the invite
   QR links). It is built with `tauri android build --apk --target aarch64`,

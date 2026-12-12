@@ -12,8 +12,60 @@ import reactLogo from "./assets/react.svg";
 import { api, type Greeting, type NotificationItem } from "./api";
 import { useAuth } from "./auth/AuthContext";
 import { ensureNotificationPermission, startNotificationPolling } from "./notifications";
+import {
+  checkPhoneActivityAccess,
+  openPhoneActivityAccessSettings,
+  queryPhoneActivity,
+  type AccessStatus,
+  type ActivityResult,
+} from "./phoneActivity";
 import { useLiveLocation } from "./useLiveLocation";
 import "./App.css";
+
+function formatDuration(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return hours > 0 ? `${hours}h ${remainder}m` : `${remainder}m`;
+}
+
+function describeAccess(status: AccessStatus): string {
+  switch (status) {
+    case "granted":
+      return "granted";
+    case "denied":
+      return "denied — open Android Settings to grant it";
+    case "unsupported":
+      return "unsupported on this device (Android 9 or newer is required)";
+    case "unavailable":
+      return "unavailable";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
+function describeActivity(result: ActivityResult): string {
+  switch (result.status) {
+    case "available":
+      return "Screen activity history is available for today.";
+    case "partial":
+      return "Screen activity history is partial for today (some intervals are unknown).";
+    case "permission_denied":
+      return "Usage Access is denied. Open Android Settings and grant Shelly Usage Access.";
+    case "history_unavailable":
+      return "No usable screen activity history for today. Android may have purged it, the profile may be locked, or the device rebooted.";
+    case "unsupported":
+      return "Phone activity is not supported on this device (Android 9 or newer is required).";
+    case "unavailable":
+      return "Phone activity is unavailable right now.";
+    default: {
+      const exhaustive: never = result;
+      return exhaustive;
+    }
+  }
+}
 
 function App() {
   const { user } = useAuth();
@@ -39,6 +91,10 @@ function App() {
 
   const [reading, setReading] = useState<StepsReading | null>(null);
   const [stepsError, setStepsError] = useState("");
+  const [phoneAccess, setPhoneAccess] = useState<AccessStatus | null>(null);
+  const [phoneActivity, setPhoneActivity] = useState<ActivityResult | null>(null);
+  const [phoneBusy, setPhoneBusy] = useState<"checking" | "opening" | "querying" | null>(null);
+  const [phoneError, setPhoneError] = useState("");
   const inTauri = isTauri();
 
   const refresh = useCallback(async () => {
@@ -98,6 +154,27 @@ function App() {
     });
   }, [clientId]);
 
+  useEffect(() => {
+    // Returning from Android Settings does not change access by itself; re-check
+    // when the app regains focus so the user does not have to press the button.
+    if (!inTauri || phoneAccess !== "denied") return;
+    let disposed = false;
+    const recheck = () => {
+      checkPhoneActivityAccess()
+        .then(({ status }) => {
+          if (!disposed) setPhoneAccess(status);
+        })
+        .catch(() => {
+          // Keep the last known status; the Check button surfaces errors.
+        });
+    };
+    window.addEventListener("focus", recheck);
+    return () => {
+      disposed = true;
+      window.removeEventListener("focus", recheck);
+    };
+  }, [inTauri, phoneAccess]);
+
   async function startSteps() {
     try {
       await requestPermission();
@@ -125,6 +202,61 @@ function App() {
       await api.sendNotification(clientId, notifTitle.trim(), notifBody.trim());
     } catch (e) {
       setNotifError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function checkPhoneAccess() {
+    if (!inTauri) return;
+    setPhoneBusy("checking");
+    setPhoneError("");
+    try {
+      const { status } = await checkPhoneActivityAccess();
+      setPhoneAccess(status);
+    } catch (e) {
+      setPhoneError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPhoneBusy(null);
+    }
+  }
+
+  async function openPhoneAccessSettings() {
+    if (!inTauri) return;
+    setPhoneBusy("opening");
+    setPhoneError("");
+    try {
+      const { status } = await openPhoneActivityAccessSettings();
+      if (status === "opened") {
+        // Opening Settings is not a grant; the focus effect re-checks after the
+        // user comes back, and this immediate check keeps the UI honest.
+        const { status: access } = await checkPhoneActivityAccess();
+        setPhoneAccess(access);
+      } else if (status === "unsupported") {
+        setPhoneAccess("unsupported");
+      } else {
+        setPhoneError("Could not open Android's Usage Access settings.");
+      }
+    } catch (e) {
+      setPhoneError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPhoneBusy(null);
+    }
+  }
+
+  async function queryTodayPhoneActivity() {
+    if (!inTauri) return;
+    setPhoneBusy("querying");
+    setPhoneError("");
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    try {
+      const result = await queryPhoneActivity(startOfDay.getTime(), Date.now());
+      setPhoneActivity(result);
+      if (result.status === "permission_denied") setPhoneAccess("denied");
+      if (result.status === "unsupported") setPhoneAccess("unsupported");
+    } catch (e) {
+      setPhoneError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPhoneBusy(null);
     }
   }
 
@@ -281,6 +413,75 @@ function App() {
           </ul>
         )}
       </section>
+
+      {inTauri && (
+        <section aria-label="Phone Activity" style={{ marginTop: "2rem" }}>
+          <h2>Phone Activity</h2>
+          <p>
+            Screen on/off time from Android Usage Access. No app names or identifiers are
+            read.
+          </p>
+          <div className="row" style={{ gap: "0.5rem" }}>
+            <button
+              type="button"
+              onClick={() => void checkPhoneAccess()}
+              disabled={phoneBusy !== null}
+            >
+              {phoneBusy === "checking" ? "Checking…" : "Check Usage Access"}
+            </button>
+            {phoneAccess !== "granted" && phoneAccess !== "unsupported" && (
+              <button
+                type="button"
+                onClick={() => void openPhoneAccessSettings()}
+                disabled={phoneBusy !== null}
+              >
+                {phoneBusy === "opening" ? "Opening…" : "Open Usage Access settings"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void queryTodayPhoneActivity()}
+              disabled={phoneBusy !== null || phoneAccess !== "granted"}
+            >
+              {phoneBusy === "querying" ? "Querying…" : "Query today's usage"}
+            </button>
+          </div>
+
+          {phoneAccess !== null && <p>Usage Access: {describeAccess(phoneAccess)}</p>}
+          {phoneAccess === "denied" && (
+            <p>
+              After enabling Shelly in Usage Access, return here and press “Check Usage
+              Access” again.
+            </p>
+          )}
+
+          {phoneError && <p role="alert">{phoneError}</p>}
+
+          {phoneActivity && (
+            <div>
+              <p>{describeActivity(phoneActivity)}</p>
+              {(phoneActivity.status === "available" ||
+                phoneActivity.status === "partial") && (
+                <>
+                  <p>
+                    Screen-on: {formatDuration(phoneActivity.interactiveMs)} | Screen-off:{" "}
+                    {formatDuration(phoneActivity.nonInteractiveMs)} | Unknown:{" "}
+                    {formatDuration(phoneActivity.unknownMs)}
+                  </p>
+                  {phoneActivity.intervals.length > 0 && (
+                    <p>
+                      {phoneActivity.intervals.length} intervals, last ending at{" "}
+                      {new Date(
+                        phoneActivity.intervals[phoneActivity.intervals.length - 1].endMs,
+                      ).toLocaleTimeString()}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 }

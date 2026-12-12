@@ -1,0 +1,5 @@
+{
+  "default": "../public/shelly.svg",
+  "bg_color": "#d4efec",
+  "android_fg": "app-icon-fg.svg"
+}

@@ -19,6 +19,7 @@ pub struct StepsReading {
     pub source: String,
 }
 
+#[cfg(mobile)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PermissionResponse {
     pub granted: bool,

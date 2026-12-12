@@ -94,6 +94,18 @@ function Days({ rewards }: { rewards: RewardsState }) {
 function Codes({ rewards }: { rewards: RewardsState }) {
   const { t } = useLang();
   const [copied, setCopied] = useState<string | null>(null);
+
+  async function copy(code: string) {
+    try {
+      await navigator.clipboard?.writeText(code);
+      setCopied(code);
+      window.setTimeout(() => setCopied((cur) => (cur === code ? null : cur)), 2000);
+    } catch {
+      // Clipboard blocked (older Android webview, plain http): the code is on
+      // screen to copy by hand.
+    }
+  }
+
   if (rewards.codes.length === 0) return null;
   return (
     <div className="rw-codes">
@@ -108,13 +120,7 @@ function Codes({ rewards }: { rewards: RewardsState }) {
               </small>
               <code>{c.code}</code>
             </span>
-            <button
-              type="button"
-              className="rw-copy"
-              onClick={() => {
-                void navigator.clipboard?.writeText(c.code).then(() => setCopied(c.code));
-              }}
-            >
+            <button type="button" className="rw-copy" onClick={() => void copy(c.code)}>
               {copied === c.code ? t("rewardsCopied") : t("rewardsCopy")}
             </button>
           </li>

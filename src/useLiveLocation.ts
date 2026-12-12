@@ -25,7 +25,7 @@ export function useLiveLocation(options?: LocationOptions) {
     const stop = stopRef.current;
     stopRef.current = null;
     if (stop) {
-      await stop();
+      await stop().catch(() => {});
     }
     setStatus((prev) => (prev === "error" ? "error" : "idle"));
   }, []);
@@ -36,10 +36,25 @@ export function useLiveLocation(options?: LocationOptions) {
     setStatus("requesting");
     setError(null);
 
+    let stop: (() => Promise<void>) | null = null;
+    let failed = false;
+
+    // Tears down the watcher created below, if any, and unblocks a restart.
+    // Called from the error callback so a failed watch never leaves the UI in a
+    // state where "Start" looks enabled but returns early.
+    const halt = async () => {
+      const current = stop;
+      stop = null;
+      stopRef.current = null;
+      if (current) {
+        await current().catch(() => {});
+      }
+    };
+
     try {
-      const stop = await watchLiveLocation(
+      stop = await watchLiveLocation(
         (next) => {
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || failed) return;
           setLocation(next);
           setStatus("watching");
           setError(null);
@@ -48,11 +63,13 @@ export function useLiveLocation(options?: LocationOptions) {
           if (!mountedRef.current) return;
           setError(err.message);
           setStatus("error");
+          failed = true;
+          void halt();
         },
         { enableHighAccuracy, timeout, maximumAge },
       );
-      if (!mountedRef.current) {
-        await stop();
+      if (!mountedRef.current || failed) {
+        await halt();
         return;
       }
       stopRef.current = stop;
@@ -79,7 +96,9 @@ export function useLiveLocation(options?: LocationOptions) {
     } catch (err) {
       if (!mountedRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
-      setStatus("error");
+      // A failed one-off refresh must not hide an active watcher: keep it
+      // stoppable by keeping the watching state.
+      setStatus(stopRef.current ? "watching" : "error");
     }
   }, [enableHighAccuracy, timeout, maximumAge]);
 
@@ -90,7 +109,7 @@ export function useLiveLocation(options?: LocationOptions) {
       const stop = stopRef.current;
       stopRef.current = null;
       if (stop) {
-        void stop();
+        void stop().catch(() => {});
       }
     };
   }, []);

@@ -4,5 +4,11 @@
   "description": "Geolocation capability for mobile platforms",
   "windows": ["main"],
   "platforms": ["android", "iOS"],
-  "permissions": ["geolocation:default"]
+  "permissions": [
+    "geolocation:allow-check-permissions",
+    "geolocation:allow-request-permissions",
+    "geolocation:allow-get-current-position",
+    "geolocation:allow-watch-position",
+    "geolocation:allow-clear-watch"
+  ]
 }

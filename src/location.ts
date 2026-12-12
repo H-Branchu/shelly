@@ -39,15 +39,20 @@ function resolveOptions(options?: LocationOptions): PositionOptions {
   };
 }
 
+// Browsers report unavailable altitude/heading/speed as null or NaN.
+function finiteOrNull(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 function toSnapshot(position: Position | GeolocationPosition, source: "native" | "web"): LocationSnapshot {
   const { coords, timestamp } = position;
   return {
     latitude: coords.latitude,
     longitude: coords.longitude,
     accuracy: coords.accuracy,
-    altitude: coords.altitude ?? null,
-    heading: coords.heading ?? null,
-    speed: coords.speed ?? null,
+    altitude: finiteOrNull(coords.altitude),
+    heading: finiteOrNull(coords.heading),
+    speed: finiteOrNull(coords.speed),
     timestamp,
     source,
   };

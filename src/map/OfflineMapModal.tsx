@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { useLang } from "../auth/i18n";
 import { FestivalMap } from "./FestivalMap";
+import { CloseIcon } from "./MapBuildings";
 import "./map.css";
 
 /**
@@ -49,7 +50,8 @@ export function OfflineMapModal() {
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
         >
-          🗺️ {t("mapOpenOffline")}
+          <span className="fmap-ico" aria-hidden="true">🗺️</span>
+          <span>{t("mapOpenOffline")}</span>
         </button>
       )}
 
@@ -74,7 +76,10 @@ export function OfflineMapModal() {
                 className="fmap-modal-close"
                 onClick={() => setOpen(false)}
               >
-                ✕ {t("mapClose")}
+                <span className="fmap-ico" aria-hidden="true">
+                  <CloseIcon size={15} />
+                </span>
+                <span>{t("mapClose")}</span>
               </button>
             </div>
             <FestivalMap showFriends={false} />

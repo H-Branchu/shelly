@@ -40,6 +40,20 @@ import {
   SEA_POLYGON_PATH,
   unprojectCoords,
 } from "./venueBase";
+import {
+  CloseIcon,
+  EditionBuilding,
+  FriendBeacon,
+  MedicalCrossIcon,
+  MeetupBeacon,
+  NorthArrowIcon,
+  ResetViewIcon,
+  ServiceBuilding,
+  WaterIcon,
+  YouBeacon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "./MapBuildings";
 import "./map.css";
 
 type FilterMode =
@@ -537,6 +551,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
   }, []);
 
   const markerScale = view.w / MAP_SIZE;
+  const buildingScale = clamp(Math.pow(markerScale, 0.7) * 1.04, 0.36, 1.04);
+  const beaconScale = markerScale * 1.3;
   const scaleBar = computeScaleBar(view.w);
 
   function editionCategoryLabel(cat: EditionCategory): string {
@@ -671,7 +687,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
             aria-expanded={directoryOpen}
             onClick={() => setDirectoryOpen((o) => !o)}
           >
-            {directoryOpen ? `📋 ${t("mapHideDirectory")}` : `📋 ${t("mapShowDirectory")}`}
+            <span className="fmap-ico" aria-hidden="true">📋</span>
+            <span>{directoryOpen ? t("mapHideDirectory") : t("mapShowDirectory")}</span>
           </button>
           <button
             type="button"
@@ -679,7 +696,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
             aria-pressed={fullscreen}
             onClick={() => setFullscreen((f) => !f)}
           >
-            {fullscreen ? `⤡ ${t("mapExitFullscreen")}` : `⛶ ${t("mapFullscreen")}`}
+            <span className="fmap-ico" aria-hidden="true">{fullscreen ? "⤡" : "⛶"}</span>
+            <span>{fullscreen ? t("mapExitFullscreen") : t("mapFullscreen")}</span>
           </button>
         </div>
       </div>
@@ -695,14 +713,20 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           className="fmap-action water"
           onClick={() => handleNearest("water")}
         >
-          💧 {t("mapNearestWater")}
+          <span className="fmap-ico" aria-hidden="true">
+            <WaterIcon size={15} />
+          </span>
+          <span>{t("mapNearestWater")}</span>
         </button>
         <button
           type="button"
           className="fmap-action medical"
           onClick={() => handleNearest("medical")}
         >
-          ✚ {t("mapNearestMedical")}
+          <span className="fmap-ico" aria-hidden="true">
+            <MedicalCrossIcon size={14} />
+          </span>
+          <span>{t("mapNearestMedical")}</span>
         </button>
         <button
           type="button"
@@ -710,7 +734,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           aria-pressed={sharing}
           onClick={toggleSharing}
         >
-          📍 {sharing ? t("mapStopGps") : t("mapStartGps")}
+          <span className="fmap-ico" aria-hidden="true">📍</span>
+          <span>{sharing ? t("mapStopGps") : t("mapStartGps")}</span>
         </button>
         <button
           type="button"
@@ -718,7 +743,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           aria-pressed={droppingPin}
           onClick={() => setDroppingPin((d) => !d)}
         >
-          📌 {droppingPin ? t("mapCancelMeetup") : t("mapDropMeetup")}
+          <span className="fmap-ico" aria-hidden="true">📌</span>
+          <span>{droppingPin ? t("mapCancelMeetup") : t("mapDropMeetup")}</span>
         </button>
         {myPoint && myPoint.insideBounds && myCoords && (
           <button
@@ -726,7 +752,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
             className="fmap-action"
             onClick={() => focusOnCoords(myCoords.lon, myCoords.lat, 320, false)}
           >
-            🎯 {t("mapCenterMe")}
+            <span className="fmap-ico" aria-hidden="true">🎯</span>
+            <span>{t("mapCenterMe")}</span>
           </button>
         )}
         {!myCoords ? (
@@ -738,7 +765,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               focusOnCoords(MAIN_STAGE_PREVIEW.lon, MAIN_STAGE_PREVIEW.lat, 420, false);
             }}
           >
-            🐚 {t("mapDemoMode")}
+            <span className="fmap-ico" aria-hidden="true">🐚</span>
+            <span>{t("mapDemoMode")}</span>
           </button>
         ) : (
           previewInFestival && (
@@ -747,7 +775,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               className="fmap-action"
               onClick={() => setPreviewInFestival(false)}
             >
-              🐚 {t("mapExitDemo")}
+              <span className="fmap-ico" aria-hidden="true">🐚</span>
+              <span>{t("mapExitDemo")}</span>
             </button>
           )
         )}
@@ -757,7 +786,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
         <div className="fmap-banner fmap-banner-pin" role="status">
           <span>📌 {t("mapDropMeetupHint")}</span>
           <button type="button" className="fmap-action" onClick={() => setDroppingPin(false)}>
-            {t("mapCancelMeetup")}
+            <span>{t("mapCancelMeetup")}</span>
           </button>
         </div>
       )}
@@ -779,7 +808,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               focusOnCoords(MAIN_STAGE_PREVIEW.lon, MAIN_STAGE_PREVIEW.lat, 420, false);
             }}
           >
-            🐚 {t("mapDemoMode")}
+            <span className="fmap-ico" aria-hidden="true">🐚</span>
+            <span>{t("mapDemoMode")}</span>
           </button>
         </div>
       )}
@@ -789,17 +819,17 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
         <div className="fmap-toolbar">
           {(
             [
-              ["all", t("mapFilterAll")],
-              ["saved", `⭐ ${t("mapFilterSaved")} (${favorites.length})`],
-              ["water", `💧 ${t("mapFilterWater")}`],
-              ["medical", `✚ ${t("mapFilterMedical")}`],
-              ...(showFriends ? ([["friends", `👥 ${t("mapFilterFriends")}`]] as const) : []),
-              ["stage", `🎵 ${t("mapFilterStages")} (${editionCounts.stage})`],
-              ["restaurant", `🍔 ${t("mapFilterFood")} (${editionCounts.restaurant})`],
-              ["experience", `✨ ${t("mapFilterExperiences")} (${editionCounts.experience})`],
-              ["fun", `🎡 ${t("mapFilterFun")} (${editionCounts.fun})`],
+              ["all", null, t("mapFilterAll")],
+              ["saved", "⭐", `${t("mapFilterSaved")} (${favorites.length})`],
+              ["water", <WaterIcon size={13} />, t("mapFilterWater")],
+              ["medical", <MedicalCrossIcon size={13} />, t("mapFilterMedical")],
+              ...(showFriends ? ([["friends", "👥", t("mapFilterFriends")]] as const) : []),
+              ["stage", "🎵", `${t("mapFilterStages")} (${editionCounts.stage})`],
+              ["restaurant", "🍔", `${t("mapFilterFood")} (${editionCounts.restaurant})`],
+              ["experience", "✨", `${t("mapFilterExperiences")} (${editionCounts.experience})`],
+              ["fun", "🎡", `${t("mapFilterFun")} (${editionCounts.fun})`],
             ] as const
-          ).map(([key, label]) => (
+          ).map(([key, icon, label]) => (
             <button
               key={key}
               type="button"
@@ -807,7 +837,12 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               aria-pressed={filter === key}
               onClick={() => setFilter(key)}
             >
-              {label}
+              {icon && (
+                <span className="fmap-ico" aria-hidden="true">
+                  {icon}
+                </span>
+              )}
+              <span>{label}</span>
             </button>
           ))}
         </div>
@@ -837,7 +872,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               aria-label={t("mapClearSearch")}
               onClick={() => setQuery("")}
             >
-              ✕
+              <CloseIcon size={14} />
             </button>
           )}
         </div>
@@ -977,33 +1012,14 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                   selected?.kind === "edition" && selected.place.id === place.id;
                 const isFav = favSet.has(place.id);
                 return (
-                  <g
-                    key={place.id}
-                    data-marker="edition"
-                    transform={`translate(${x} ${y}) scale(${markerScale})`}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => setSelected({ kind: "edition", place })}
-                  >
-                    <circle
-                      r={isSelected ? 12.5 : 9}
-                      fill={EDITION_COLORS[place.category]}
-                      stroke={isSelected ? "#2b1d2e" : "#ffffff"}
-                      strokeWidth={isSelected ? 3 : 2.2}
+                  <g key={place.id} transform={`translate(${x} ${y})`}>
+                    <EditionBuilding
+                      place={place}
+                      selected={isSelected}
+                      favorite={isFav}
+                      scale={buildingScale}
+                      onSelect={() => setSelected({ kind: "edition", place })}
                     />
-                    <text
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fill="#17382e"
-                      fontWeight="900"
-                      fontSize={place.legendNumber > 9 ? 7 : 8}
-                      pointerEvents="none"
-                    >
-                      {place.legendNumber}
-                    </text>
-                    {isFav && (
-                      <circle cx="8" cy="-8" r="4.2" fill="#ffe066" stroke="#2b1d2e" strokeWidth="1.4" />
-                    )}
-                    <title>{place.name}</title>
                   </g>
                 );
               })}
@@ -1014,42 +1030,17 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               {visibleServices.map((poi) => {
                 const [x, y] = projectCoords([poi.lon, poi.lat]);
                 const isSelected = selected?.kind === "service" && selected.poi.id === poi.id;
-                const isMedical = poi.category === "medical";
                 const isFav = favSet.has(poi.id);
                 return (
-                  <g
-                    key={poi.id}
-                    data-marker="service"
-                    transform={`translate(${x} ${y}) scale(${markerScale})`}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => setSelected({ kind: "service", poi })}
-                  >
-                    {isMedical && (
-                      <circle r={isSelected ? 22 : 17} fill="#ef4444" opacity="0.2" />
-                    )}
-                    {isSelected && (
-                      <circle r="19" fill="none" stroke="#2b1d2e" strokeWidth="2.5" />
-                    )}
-                    <circle
-                      r="13"
-                      fill={isMedical ? "#dc2626" : "#0284c7"}
-                      stroke="#ffffff"
-                      strokeWidth="2.5"
+                  <g key={poi.id} transform={`translate(${x} ${y})`}>
+                    <ServiceBuilding
+                      poi={poi}
+                      label={poi.name[lang]}
+                      selected={isSelected}
+                      favorite={isFav}
+                      scale={buildingScale}
+                      onSelect={() => setSelected({ kind: "service", poi })}
                     />
-                    <text
-                      y={isMedical ? 5 : 4.5}
-                      textAnchor="middle"
-                      fontSize={isMedical ? 14 : 12}
-                      fontWeight="900"
-                      fill="#ffffff"
-                      pointerEvents="none"
-                    >
-                      {isMedical ? "✚" : "💧"}
-                    </text>
-                    {isFav && (
-                      <circle cx="10" cy="-10" r="4.5" fill="#ffe066" stroke="#2b1d2e" strokeWidth="1.5" />
-                    )}
-                    <title>{poi.name[lang]}</title>
                   </g>
                 );
               })}
@@ -1058,44 +1049,18 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
             {/* Crew / Personal Meetup Pin */}
             {activeMeetup && (
               <g
-                id="meetup-pin"
-                data-marker="meetup"
-                transform={`translate(${projectCoords([activeMeetup.lon, activeMeetup.lat]).join(" ")}) scale(${markerScale})`}
-                style={{ cursor: "pointer" }}
-                onClick={() => setSelected({ kind: "meetup", meetup: activeMeetup })}
+                transform={`translate(${projectCoords([activeMeetup.lon, activeMeetup.lat]).join(" ")})`}
               >
-                <circle r="21" fill="#ffe066" opacity="0.38" />
-                <circle
-                  r="13.5"
-                  fill="#ff922b"
-                  stroke="#2b1d2e"
-                  strokeWidth={selected?.kind === "meetup" ? 3.4 : 2.5}
+                <MeetupBeacon
+                  meetup={activeMeetup}
+                  selected={selected?.kind === "meetup"}
+                  scale={beaconScale}
+                  onSelect={() => setSelected({ kind: "meetup", meetup: activeMeetup })}
                 />
-                <text
-                  y="4.5"
-                  textAnchor="middle"
-                  fontSize="13"
-                  pointerEvents="none"
-                >
-                  📌
-                </text>
-                <text
-                  y="25"
-                  textAnchor="middle"
-                  fontSize="10.5"
-                  fontWeight="800"
-                  fill="#2b1d2e"
-                  stroke="#fffaf5"
-                  strokeWidth="3"
-                  paintOrder="stroke"
-                  pointerEvents="none"
-                >
-                  {activeMeetup.label}
-                </text>
               </g>
             )}
 
-            {/* Crew friends layer */}
+            {/* Crew friends layer — rendered ABOVE buildings so friends pop from a mile away */}
             {showFriendMarkers && (
               <g id="crew-friends">
                 {visibleFriends.map((friend) => {
@@ -1105,47 +1070,17 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                   const isSelected =
                     selected?.kind === "friend" && selected.friend.user_id === friend.user_id;
                   return (
-                    <g
-                      key={friend.user_id}
-                      data-marker="friend"
-                      transform={`translate(${x} ${y}) scale(${markerScale})`}
-                      style={{ cursor: "pointer" }}
-                      opacity={stale ? 0.55 : 1}
-                      onClick={() => setSelected({ kind: "friend", friend })}
-                    >
-                      {isSelected && (
-                        <circle r="20" fill="none" stroke="#2b1d2e" strokeWidth="2.5" />
-                      )}
-                      <circle
-                        r="13"
-                        fill={color}
-                        stroke="#ffffff"
-                        strokeWidth="2.5"
-                        strokeDasharray={stale ? "4 3" : undefined}
+                    <g key={friend.user_id} transform={`translate(${x} ${y})`}>
+                      <FriendBeacon
+                        friend={friend}
+                        initialsText={initials(friend.display_name || friend.username)}
+                        color={color}
+                        stale={stale}
+                        staleLabel={t("mapLastSeenShort")}
+                        selected={isSelected}
+                        scale={beaconScale}
+                        onSelect={() => setSelected({ kind: "friend", friend })}
                       />
-                      <text
-                        y="4"
-                        textAnchor="middle"
-                        fontSize="10"
-                        fontWeight="800"
-                        fill="#ffffff"
-                        pointerEvents="none"
-                      >
-                        {initials(friend.display_name || friend.username)}
-                      </text>
-                      <text
-                        y="24"
-                        textAnchor="middle"
-                        fontSize="10.5"
-                        fontWeight="700"
-                        fill="#2b1d2e"
-                        stroke="#ffffff"
-                        strokeWidth="2.5"
-                        paintOrder="stroke"
-                        pointerEvents="none"
-                      >
-                        {stale ? `${friend.display_name} (${t("mapLastSeenShort")})` : friend.display_name}
-                      </text>
                     </g>
                   );
                 })}
@@ -1155,76 +1090,59 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
             {/* Own live position + GPS accuracy ring */}
             {myPoint && (myPoint.insideBounds || previewInFestival) && (
               <g transform={`translate(${myPoint.x} ${myPoint.y})`}>
-                {!myCoords?.isPreview && gpsLocation?.accuracy && (
-                  <circle
-                    r={clamp(gpsLocation.accuracy / METERS_PER_SVG_UNIT, 10, 90)}
-                    fill="#2563eb"
-                    opacity="0.12"
-                    stroke="#2563eb"
-                    strokeWidth={1.2 * markerScale}
-                    strokeDasharray={`${4 * markerScale} ${3 * markerScale}`}
-                    pointerEvents="none"
-                  />
-                )}
-                <g transform={`scale(${markerScale})`}>
-                  <circle r="18" fill="#2563eb" opacity="0.22" />
-                  <circle r="8.5" fill="#2563eb" stroke="#ffffff" strokeWidth="2.5" />
-                  <text
-                    y="-14"
-                    textAnchor="middle"
-                    fontSize="10.5"
-                    fontWeight="800"
-                    fill="#1d4ed8"
-                    stroke="#ffffff"
-                    strokeWidth="2.8"
-                    paintOrder="stroke"
-                    pointerEvents="none"
-                  >
-                    {t("you").toUpperCase()}
-                  </text>
-                </g>
+                <YouBeacon
+                  label={t("you").toUpperCase()}
+                  accuracyRadius={
+                    !myCoords?.isPreview && gpsLocation?.accuracy
+                      ? gpsLocation.accuracy / METERS_PER_SVG_UNIT
+                      : null
+                  }
+                  beaconScale={beaconScale}
+                />
               </g>
             )}
 
-            {/* Floating callout for selected item */}
-            {selectedCoords && selected?.kind !== "meetup" && (
-              <g
-                transform={`translate(${projectCoords([selectedCoords.lon, selectedCoords.lat]).join(" ")}) scale(${markerScale})`}
-                pointerEvents="none"
-              >
-                <text
-                  y="-19"
-                  textAnchor="middle"
-                  fontSize="11.5"
-                  fontWeight="800"
-                  fill="#2b1d2e"
-                  stroke="#fffaf5"
-                  strokeWidth="3.8"
-                  paintOrder="stroke"
+            {/* Floating callout for selected building/service */}
+            {selectedCoords &&
+              (selected?.kind === "edition" || selected?.kind === "service") && (
+                <g
+                  transform={`translate(${projectCoords([selectedCoords.lon, selectedCoords.lat]).join(" ")}) scale(${buildingScale})`}
+                  pointerEvents="none"
                 >
-                  {selectedCoords.label}
-                </text>
-              </g>
-            )}
+                  <text
+                    y="-39"
+                    textAnchor="middle"
+                    fontSize="11.5"
+                    fontWeight="900"
+                    fill="#2b1d2e"
+                    stroke="#fffaf5"
+                    strokeWidth="4.2"
+                    paintOrder="stroke"
+                  >
+                    {selectedCoords.label}
+                  </text>
+                </g>
+              )}
           </svg>
 
           <div className="fmap-north" aria-hidden="true">
-            ↑<span>N</span>
+            <NorthArrowIcon size={13} />
+            <span>N</span>
           </div>
 
           <div className="fmap-zoom-controls">
             <button type="button" aria-label={t("mapZoomIn")} onClick={() => zoomBy(0.75)}>
-              +
+              <ZoomInIcon size={18} />
             </button>
             <button type="button" aria-label={t("mapZoomOut")} onClick={() => zoomBy(1.33)}>
-              −
+              <ZoomOutIcon size={18} />
             </button>
             <button
               type="button"
               aria-label={t("mapResetView")}
               onClick={() => setView(DEFAULT_VIEW)}
             >
-              ⟲
+              <ResetViewIcon size={17} />
             </button>
           </div>
 
@@ -1438,7 +1356,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                 aria-label={t("mapClose")}
                 onClick={() => setSelected(null)}
               >
-                ✕
+                <CloseIcon size={16} />
               </button>
             </div>
           )}
@@ -1492,7 +1410,11 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                         color: "#fff",
                       }}
                     >
-                      {poi.category === "medical" ? "✚" : "💧"}
+                      {poi.category === "medical" ? (
+                        <MedicalCrossIcon size={14} />
+                      ) : (
+                        <WaterIcon size={14} />
+                      )}
                     </span>
                     <span className="fmap-dir-text">
                       <strong>
@@ -1582,7 +1504,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               )}
               {(visibleFriends.length > 0 || activeMeetup) && (
                 <button type="button" className="fmap-action fmap-fit-btn" onClick={handleFitCrew}>
-                  🧭 {t("mapFitCrew")}
+                  <span className="fmap-ico" aria-hidden="true">🧭</span>
+                  <span>{t("mapFitCrew")}</span>
                 </button>
               )}
               {visibleFriends.length === 0 ? (

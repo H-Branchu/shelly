@@ -603,6 +603,9 @@ export type GodSync = {
   clock_offset_ms: number;
   pins: GodPins;
   purchases: { id: number; kind: GodPurchaseKind }[];
+  /** Drinks still on record (festival ms): delete the purchase and the effect goes. */
+  energy_at_ms: number | null;
+  alcohol_at_ms: number[];
 };
 
 export type GodUser = {
@@ -643,6 +646,8 @@ export type GodBulk = {
   override?: GodOverride;
   clear_override?: boolean;
   purchase?: { kind: GodPurchaseKind; amount_ml?: number };
+  /** Several at once; `minutes_ago` back-dates them on the festival clock. */
+  purchases?: { kind: GodPurchaseKind; amount_ml?: number; minutes_ago?: number }[];
   move?: { lat: number; lon: number };
   delete_purchases?: boolean;
 };

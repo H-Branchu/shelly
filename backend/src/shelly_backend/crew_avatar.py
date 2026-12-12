@@ -26,6 +26,7 @@ from sqlmodel import Session, col, delete, select
 from .auth import CurrentUser, account_deletion_hooks
 from .avatar_engine import SURVIVAL_THRESHOLD, VitalsInput, evaluate
 from .db import get_session
+from .god import with_god_vitals
 from .models import (
     AvatarVitals,
     AvatarVitalsUpdate,
@@ -225,10 +226,17 @@ def get_crew_avatar(user: CurrentUser, session: SessionDep) -> CrewAvatarOut:
     proximity = update_proximity(session, crew_id, now)
 
     fresh_after = now - VITALS_TTL
-    reports = [
-        r
+    fresh = {
+        r.user_id: r
         for r in session.exec(select(AvatarVitals).where(col(AvatarVitals.user_id).in_(member_ids)))
         if _utc(r.updated_at) >= fresh_after
+    }
+    now_ms = festival_now_ms(session, now)
+    # The god panel's pins and drinks are laid over each member, closed phones included.
+    reports = [
+        r
+        for uid in member_ids
+        if (r := with_god_vitals(session, uid, fresh.get(uid), now_ms)) is not None
     ]
     apart_since = _utc(proximity.apart_since) if proximity.apart_since else None
     pinned = pinned_split_minutes(session, member_ids)

@@ -9,10 +9,10 @@ import {
 } from "../api";
 import { useLang, type StringKey } from "../auth/i18n";
 import { GodActions } from "./GodActions";
-import { SHIFTS } from "./godConfig";
+import { PRESETS, presetPins, SHIFTS, type Preset } from "./godConfig";
 import { GodMap } from "./GodMap";
 import { GodPeople } from "./GodPeople";
-import { clampToVenue, spreadAround } from "./placement";
+import { clampToVenue, PLACES, spreadAround } from "./placement";
 import "./god.css";
 
 const KEY_STORAGE = "shellyGodKey"; // sessionStorage, not localStorage: closing the tab forgets it
@@ -126,6 +126,35 @@ export function GodPage() {
     );
     void run(() => Promise.all(userIds.map((id) => godApi.move(key, id, at.get(id)!.lat, at.get(id)!.lon))));
   }
+
+  /**
+   * Make these people look like a preset. It starts them from a clean Shelly (so one
+   * preset never leaks into the next), replaces their purchases with the preset's drinks,
+   * and moves them: one place for everyone, or fanned out across several.
+   */
+  async function applyPreset(preset: Preset, userIds: number[]) {
+    await godApi.bulk(key, {
+      user_ids: userIds,
+      delete_purchases: true,
+      override: presetPins(preset),
+      purchases: (preset.drinks ?? []).map((d) => ({ kind: d.kind, minutes_ago: d.minutesAgo })),
+    });
+    const places = (preset.places ?? []).flatMap((id) => PLACES.filter((p) => p.id === id));
+    if (places.length === 0) return;
+    await Promise.all(
+      places.flatMap((place, i) => {
+        const group = userIds.filter((_, n) => n % places.length === i);
+        const spots = spreadAround(clampToVenue(place), group.length);
+        return group.map((id, n) => godApi.move(key, id, spots[n].lat, spots[n].lon));
+      }),
+    );
+  }
+
+  const onPreset = (preset: Preset) => void run(() => applyPreset(preset, ids));
+
+  /** Everyone selected gets the next preset in the list, round and round. */
+  const onShowcase = () =>
+    void run(() => Promise.all(ids.map((id, i) => applyPreset(PRESETS[i % PRESETS.length], [id]))));
 
   function unlock(e: React.FormEvent) {
     e.preventDefault();
@@ -261,6 +290,8 @@ export function GodPage() {
           names={picked.map((u) => u.display_name)}
           purchases={purchases}
           onBulk={onBulk}
+          onPreset={onPreset}
+          onShowcase={onShowcase}
           onPlace={(lat, lon) => place(ids, lat, lon)}
           onDeletePurchase={(id) => void run(() => godApi.deletePurchase(key, id))}
         />

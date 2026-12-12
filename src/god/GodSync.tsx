@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { resetClock, setClockOffset } from "../clock";
+import { setDrinks } from "./drinks";
 import { setPins } from "./pins";
 import { playPurchases } from "./purchases";
 
@@ -20,6 +21,7 @@ export function GodSync() {
       // Logged out: the next person on this phone starts on real time, unpinned.
       resetClock();
       setPins({});
+      setDrinks(null);
       return;
     }
     if (!online) return;
@@ -31,6 +33,7 @@ export function GodSync() {
         if (stopped) return;
         setClockOffset(sync.clock_offset_ms);
         setPins(sync.pins);
+        setDrinks({ energyAtMs: sync.energy_at_ms ?? null, alcoholAtMs: sync.alcohol_at_ms ?? [] });
         const played = playPurchases(sync.purchases);
         if (played.length > 0) await api.godAck(played);
       } catch {

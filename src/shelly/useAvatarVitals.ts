@@ -4,7 +4,8 @@ import { festivalNow } from "../clock";
 import { useClockOffset } from "../god/useClock";
 import { applyPins } from "../god/pins";
 import { registerPurchaseHandlers } from "../god/purchases";
-import { usePins } from "../god/usePins";
+import { applyDrinks } from "../god/drinks";
+import { useDrinks, usePins } from "../god/usePins";
 import { liveServerEvaluation, mergeSharedVitals, toVitalsReport } from "../crew/crewAvatar";
 import { useCrewAvatar } from "../crew/useCrewAvatar";
 import {
@@ -77,6 +78,7 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
   const lastActionRef = useRef<{ action: ShellyActionAnimation; at: number } | null>(null);
   const clockOffsetMs = useClockOffset();
   const pins = usePins();
+  const godDrinks = useDrinks();
   const sleepSignal = useSyncExternalStore(subscribeSleepSignal, getSleepSignal);
 
   useEffect(() => {
@@ -106,19 +108,18 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
 
   // Pinned values win over what the phone computed, until they are cleared.
   // They count as this person's own numbers in the crew average too.
-  const own = useMemo(
-    () =>
-      applyPins(
+  const own = useMemo(() => {
+    const withDrinks = applyDrinks(vitals, godDrinks);
+    return applyPins(
         {
-          ...vitals,
-          alcoholDrinksRecent: recentDrinks(vitals.alcoholDrinksAtMs, nowMs),
+          ...withDrinks,
+          alcoholDrinksRecent: recentDrinks(withDrinks.alcoholDrinksAtMs, nowMs),
           // The estimate is stamped with real time, so it ages on the real clock.
           sleepHours: sleepHoursAt(clockMs, sleepSignal),
         },
         pins,
-      ),
-    [vitals, pins, nowMs, clockMs, sleepSignal],
-  );
+      );
+  }, [vitals, pins, godDrinks, nowMs, clockMs, sleepSignal]);
   const report = useMemo(() => toVitalsReport(own), [own]);
   const { shared, fetchedAt } = useCrewAvatar(crewLink.inCrew, crewLink.online, report);
 
@@ -249,23 +250,21 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
 
   const drinkWaterRef = useRef(drinkWater);
   const eatFoodRef = useRef(eatFood);
-  const drinkEnergyRef = useRef(drinkEnergy);
-  const drinkAlcoholRef = useRef(drinkAlcohol);
   drinkWaterRef.current = drinkWater;
   eatFoodRef.current = eatFood;
-  drinkEnergyRef.current = drinkEnergy;
-  drinkAlcoholRef.current = drinkAlcohol;
 
-  // Purchases the server hands over play exactly like a button press here.
+  // Purchases the server hands over play like a button press, except the drinks:
+  // those only show the sip. The effect itself comes from the server's record of
+  // them (see god/drinks.ts), so deleting the purchase takes the effect away.
   useEffect(
     () =>
       registerPurchaseHandlers({
         water: () => drinkWaterRef.current(),
         food: () => eatFoodRef.current(),
-        energy: () => drinkEnergyRef.current(),
-        alcohol: () => drinkAlcoholRef.current(),
+        energy: () => triggerAction("energy_boost", 1900),
+        alcohol: () => triggerAction("drink_potion", 2000),
       }),
-    [],
+    [triggerAction],
   );
 
   return {

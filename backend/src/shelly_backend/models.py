@@ -771,6 +771,9 @@ class Purchase(SQLModel, table=True):
     amount_ml: int | None = None
     source: str = "god"
     delivered: bool = False
+    # Festival clock (ms) when it was bought. Energy and alcohol effects are worked out
+    # from it, so taking the purchase back takes the effect back.
+    festival_at_ms: int | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -808,6 +811,8 @@ class OverrideUpdate(SQLModel):
 class PurchaseCreate(SQLModel):
     kind: str
     amount_ml: int | None = Field(default=None, ge=0, le=10_000)
+    # Bought this long ago on the festival clock, so a crash or a hangover can be shown on demand.
+    minutes_ago: int = Field(default=0, ge=0, le=600)
 
     @field_validator("kind")
     @classmethod
@@ -846,12 +851,15 @@ class MovePoint(SQLModel):
 
 
 class BulkRequest(SQLModel):
-    """One request, many users. Every present part is applied to each user."""
+    """One request, many users. Every present part is applied to each user, in this
+    order: clear pins, delete purchases, set pins, move, buy. So one request can reset a
+    person and set them up again."""
 
     user_ids: list[int] = Field(min_length=1, max_length=500)
     override: OverrideUpdate | None = None
     clear_override: bool = False
     purchase: PurchaseCreate | None = None
+    purchases: list[PurchaseCreate] = Field(default_factory=list, max_length=20)
     move: MovePoint | None = None
     delete_purchases: bool = False
 
@@ -884,6 +892,9 @@ class SyncOut(SQLModel):
     clock_offset_ms: int
     pins: dict[str, float | int | bool]
     purchases: list[SyncPurchase]
+    # Drinks still on record (festival ms). Delete the purchase and it disappears here.
+    energy_at_ms: int | None = None
+    alcohol_at_ms: list[int] = []
 
 
 class AckRequest(SQLModel):

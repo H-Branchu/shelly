@@ -146,7 +146,15 @@
    the other rows around. */
 .home-bottom .home-alerts {
   width: 100%;
-  max-width: 400px;
+  /* Full width of the column, with the dock centred inside it: it stays in the middle
+     whatever the column does on a wide screen. */
+  display: flex;
+  justify-content: center;
+}
+
+.home-bottom .home-alerts .alerts {
+  flex: 0 1 400px;
+  margin: 0 auto;
 }
 .home-bottom .alerts-feedback {
   position: absolute;
@@ -162,4 +170,28 @@
   margin: 0 auto;
   padding: 1rem 1rem 0;
   box-sizing: border-box;
+}
+
+/* Desktop: the same dock, a little bigger, so it matches the panel under it. */
+@media (min-width: 900px) {
+  .home-bottom {
+    width: min(100%, 720px);
+    gap: 10px;
+    padding-top: 12px;
+  }
+
+  .home-bottom .home-alerts .alerts {
+    flex-basis: 520px;
+    max-width: 520px;
+  }
+
+  .home-bottom .alert-btn {
+    height: 56px;
+  }
+
+  .home-dock {
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }

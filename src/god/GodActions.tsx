@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { GodBulk, GodOverride, GodPurchase } from "../api";
 import { useLang } from "../auth/i18n";
-import { BUY, SCENARIOS, STAT_FIELDS, UNITS_PER_DRINK, VITAL_FIELDS } from "./godConfig";
+import { BUY, PRESETS, STAT_FIELDS, UNITS_PER_DRINK, VITAL_FIELDS, type Preset } from "./godConfig";
 import { PLACES } from "./placement";
 
 type Props = {
@@ -9,13 +9,17 @@ type Props = {
   names: string[];
   purchases: GodPurchase[];
   onBulk: (body: Omit<GodBulk, "user_ids">) => void;
+  /** Reset the selection and set them up as this preset: stats, drinks and places. */
+  onPreset: (preset: Preset) => void;
+  /** Give each selected person a different preset, so every astronaut state is on screen at once. */
+  onShowcase: () => void;
   /** Put the selection at a spot (spread out a little so nobody stacks). */
   onPlace: (lat: number, lon: number) => void;
   onDeletePurchase: (id: number) => void;
 };
 
 /** What to do to the people picked on the left. Everything here acts on the selection. */
-export function GodActions({ count, names, purchases, onBulk, onPlace, onDeletePurchase }: Props) {
+export function GodActions({ count, names, purchases, onBulk, onPreset, onShowcase, onPlace, onDeletePurchase }: Props) {
   const { t, lang } = useLang();
   const [placeId, setPlaceId] = useState(PLACES[0]?.id ?? "");
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -62,14 +66,19 @@ export function GodActions({ count, names, purchases, onBulk, onPlace, onDeleteP
       </div>
 
       <div className="god-sections" aria-disabled={none}>
-        <Section title={t("godScenariosTitle")}>
+        <Section title={t("godPresetsTitle")} hint={t("godPresetsHint")}>
           <div className="god-scenarios">
-            {SCENARIOS.map((sc) => (
-              <button key={sc.id} type="button" disabled={none} onClick={() => onBulk({ override: sc.pins })}>
-                <strong>{t(sc.label)}</strong>
-                <small>{t(sc.hint)}</small>
+            {PRESETS.map((pr) => (
+              <button key={pr.id} type="button" disabled={none} onClick={() => onPreset(pr)}>
+                <strong>{t(pr.label)}</strong>
+                <small>{t(pr.hint)}</small>
               </button>
             ))}
+          </div>
+          <div className="god-row">
+            <button type="button" className="god-primary" disabled={none} onClick={onShowcase}>
+              {t("godShowcase")}
+            </button>
           </div>
         </Section>
 

@@ -86,11 +86,16 @@ def _add_drink_and_food_stats(conn: Connection) -> None:
             add_column_if_missing(conn, table, column, f"{kind}{default}")
 
 
+def _add_purchase_festival_time(conn: Connection) -> None:
+    add_column_if_missing(conn, "purchase", "festival_at_ms", "BIGINT")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(1, "add user.avatar_url", _add_user_avatar_url),
     Migration(2, "backfill random default avatars", _backfill_default_avatars),
     Migration(3, "add sleep and drink count to crew vitals", _add_sleep_and_drink_count),
     Migration(4, "add drink and food tallies to stats and god pins", _add_drink_and_food_stats),
+    Migration(5, "add festival time to purchases", _add_purchase_festival_time),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1].version

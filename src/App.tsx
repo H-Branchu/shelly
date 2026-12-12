@@ -30,7 +30,7 @@ import { clearRewards, setRewards, todaysGoal, useRewards } from "./rewards/stor
 import { isWrappedUnlocked, WRAPPED_PREVIEW } from "./share/wrappedGate";
 import type { MascotStatus } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
-import { ShellyStage } from "./shelly/ShellyStage";
+import { AstroStage } from "./astro/AstroStage";
 import { useAvatarVitals } from "./shelly/useAvatarVitals";
 import { Clock } from "./ui/Clock";
 import { Panel } from "./ui/Panel";
@@ -218,7 +218,7 @@ function App() {
     return (
       <>
         <main className="home-full">
-          <ShellyStage fill state={evaluation.baseState} action={activeAction}>
+          <AstroStage state={evaluation.baseState} action={activeAction}>
             <Clock />
             <span className="home-chips">
               <span
@@ -251,7 +251,7 @@ function App() {
                 </span>
               )}
             </span>
-          </ShellyStage>
+          </AstroStage>
           <div className="home-bottom">
             <div className="home-alerts">
               <AlertBar />

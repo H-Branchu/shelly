@@ -15,23 +15,39 @@ import {
 } from "./platform";
 import "./alerts.css";
 
+// `short` is what fits on the button; `label` is the full name (read out by screen readers).
 const BUTTONS: {
   kind: AlertKind;
   icon: ReactNode;
+  short: StringKey;
   label: StringKey;
   sms: StringKey;
 }[] = [
-  { kind: "sos", icon: <SosIcon />, label: "alertSos", sms: "smsSos" },
-  { kind: "water", icon: <WaterIcon />, label: "alertWater", sms: "smsWater" },
+  {
+    kind: "sos",
+    icon: <SosIcon />,
+    short: "alertShortSos",
+    label: "alertSos",
+    sms: "smsSos",
+  },
+  {
+    kind: "water",
+    icon: <WaterIcon />,
+    short: "alertShortWater",
+    label: "alertWater",
+    sms: "smsWater",
+  },
   {
     kind: "on_stage",
     icon: <StageIcon />,
+    short: "alertShortStage",
     label: "alertOnStage",
     sms: "smsOnStage",
   },
   {
     kind: "meet_up",
     icon: <SpotIcon />,
+    short: "alertShortMeet",
     label: "alertMeetUp",
     sms: "smsMeetUp",
   },
@@ -56,7 +72,8 @@ type Status =
         | "duplicate"
         | "expired"
         | "noCrew"
-        | "error";
+        | "error"
+        | "holdHint";
     }
   | { type: "sent"; to: number };
 
@@ -129,7 +146,12 @@ export function AlertBar() {
   // "Sent" has been read after a few seconds; clear it off Shelly. Problems
   // (no signal, not sent) stay until something changes.
   useEffect(() => {
-    if (status?.type !== "sent" && status?.type !== "duplicate") return;
+    if (
+      status?.type !== "sent" &&
+      status?.type !== "duplicate" &&
+      status?.type !== "holdHint"
+    )
+      return;
     const timer = window.setTimeout(() => setStatus(null), STATUS_VISIBLE_MS);
     return () => window.clearTimeout(timer);
   }, [status]);
@@ -173,6 +195,8 @@ export function AlertBar() {
   const message = (() => {
     if (!status) return null;
     switch (status.type) {
+      case "holdHint":
+        return t("alertSosHold");
       case "locating":
         return t("alertLocating");
       case "sending":
@@ -198,26 +222,28 @@ export function AlertBar() {
   return (
     <section className="alerts" aria-label={t("alertsLabel")}>
       <div className="alerts-buttons">
-        {BUTTONS.map(({ kind, icon, label, sms }) =>
+        {BUTTONS.map(({ kind, icon, short, label, sms }) =>
           kind === "sos" ? (
             <HoldButton
               key={kind}
               className="alert-btn alert-sos"
               holdMs={SOS_HOLD_MS}
               onHeld={() => void send(kind, sms)}
+              onTooShort={() => setStatus({ type: "holdHint" })}
               hint={t("alertSosHold")}
               icon={icon}
-              label={t(label)}
+              label={t(short)}
             />
           ) : (
             <button
               key={kind}
               type="button"
-              className={`alert-btn alert-${kind}`}
+              className="alert-btn"
+              aria-label={t(label)}
               onClick={() => void send(kind, sms)}
             >
-              <span className="alert-icon">{icon}</span>
-              <span className="alert-label">{t(label)}</span>
+              {icon}
+              <span>{t(short)}</span>
             </button>
           ),
         )}
@@ -271,6 +297,8 @@ function HoldButton(props: {
   className: string;
   holdMs: number;
   onHeld: () => void;
+  /** Let go too soon: say that it needs holding. */
+  onTooShort: () => void;
   hint: string;
   icon: ReactNode;
   label: string;
@@ -301,7 +329,10 @@ function HoldButton(props: {
       style={{ "--hold-ms": `${props.holdMs}ms` } as React.CSSProperties}
       aria-description={props.hint}
       onPointerDown={start}
-      onPointerUp={cancel}
+      onPointerUp={() => {
+        if (timer.current !== null) props.onTooShort();
+        cancel();
+      }}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
       onContextMenu={(e) => e.preventDefault()}
@@ -314,9 +345,8 @@ function HoldButton(props: {
       onKeyUp={(e) => (e.key === "Enter" || e.key === " ") && cancel()}
     >
       <span className="alert-hold" aria-hidden />
-      <span className="alert-icon">{props.icon}</span>
-      <span className="alert-label">{props.label}</span>
-      <small>{props.hint}</small>
+      {props.icon}
+      <span>{props.label}</span>
     </button>
   );
 }

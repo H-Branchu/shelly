@@ -374,6 +374,8 @@ const strings = {
     vitals_dehydrated: "Parched! Buy water asap",
     vitals_crew_split: "Crew apart >30m — Shelly misses the squad",
     vitals_stuffed: "Way too full… BURP!",
+    vitals_too_drunk: "One too many… the stage is spinning. Water, bestie",
+    vitals_sleep_deprived: "Running on 3h of sleep and vibes. Nap in the shade?",
     // crew alerts
     alertsLabel: "Alert your crew",
     alertSos: "SOS",
@@ -841,6 +843,8 @@ const strings = {
     vitals_dehydrated: "Deshidratat! Ia apă urgent",
     vitals_crew_split: "Gașca separată >30m — lui Shelly îi e dor de voi",
     vitals_stuffed: "Prea plin… RÂGÂIT!",
+    vitals_too_drunk: "Una prea mult… se învârte scena. Apă, frate",
+    vitals_sleep_deprived: "Merge pe 3 ore de somn și vibe-uri. Un pui de somn la umbră?",
     // crew alerts
     alertsLabel: "Anunță-ți gașca",
     alertSos: "SOS",

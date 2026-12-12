@@ -49,6 +49,7 @@ type VitalsPinTarget = {
   minutesSinceLastWater: number;
   foodPurchasesRecent: number;
   crewSplitMinutes: number;
+  sleepHours: number | null;
 };
 
 /** The phone's own vitals with every pinned field replaced by the pinned value. */
@@ -62,5 +63,8 @@ export function applyPins<T extends VitalsPinTarget>(vitals: T, p: GodPins): T {
     minutesSinceLastWater: p.minutes_since_last_water ?? vitals.minutesSinceLastWater,
     foodPurchasesRecent: p.food_recent ?? vitals.foodPurchasesRecent,
     crewSplitMinutes: p.crew_split_minutes ?? vitals.crewSplitMinutes,
+    // The panel's sleep pin is the same number the stats table shows, so a
+    // pinned short night makes Shelly sleepy too.
+    sleepHours: p.sleep_hours ?? vitals.sleepHours,
   };
 }

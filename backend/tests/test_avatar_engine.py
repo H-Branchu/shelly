@@ -32,6 +32,8 @@ def _input(raw: dict[str, Any]) -> VitalsInput:
         alcohol_at_ms=raw["alcoholDrinkAtMs"],
         now_ms=raw["nowMs"],
         ever_dropped_below_threshold=raw.get("everDroppedBelowThreshold", False),
+        alcohol_recent=raw.get("alcoholDrinksRecent", 0),
+        sleep_hours=raw.get("sleepHours"),
     )
 
 

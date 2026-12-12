@@ -740,5 +740,329 @@
       "crashRemainingMin": null,
       "statusCode": "thriving"
     }
+  },
+  {
+    "name": "two drinks is still a buzz",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": 1782999400000,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "alcoholDrinksRecent": 2
+    },
+    "expected": {
+      "baseState": "drunk",
+      "healthPercent": 100,
+      "isAlive": true,
+      "aboveThreshold": true,
+      "earlyTicketEligible": true,
+      "activeBuffs": [
+        "alcohol_buzz"
+      ],
+      "activeNerfs": [],
+      "conditions": [],
+      "buffRemainingMin": 50,
+      "crashRemainingMin": null,
+      "statusCode": "alcohol_buzz"
+    }
+  },
+  {
+    "name": "third drink is too drunk",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": 1782999400000,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "alcoholDrinksRecent": 3
+    },
+    "expected": {
+      "baseState": "drunk",
+      "healthPercent": 84,
+      "isAlive": true,
+      "aboveThreshold": true,
+      "earlyTicketEligible": true,
+      "activeBuffs": [],
+      "activeNerfs": [
+        "too_drunk"
+      ],
+      "conditions": [],
+      "buffRemainingMin": null,
+      "crashRemainingMin": 50,
+      "statusCode": "too_drunk"
+    }
+  },
+  {
+    "name": "too drunk then crash",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": 1782996100000,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "alcoholDrinksRecent": 3
+    },
+    "expected": {
+      "baseState": "sleepy",
+      "healthPercent": 81,
+      "isAlive": true,
+      "aboveThreshold": true,
+      "earlyTicketEligible": true,
+      "activeBuffs": [],
+      "activeNerfs": [
+        "alcohol_crash"
+      ],
+      "conditions": [],
+      "buffRemainingMin": null,
+      "crashRemainingMin": 10,
+      "statusCode": "alcohol_crash"
+    }
+  },
+  {
+    "name": "energy beats too drunk",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": 1782999700000,
+      "alcoholDrinkAtMs": 1782999400000,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "alcoholDrinksRecent": 4
+    },
+    "expected": {
+      "baseState": "hyper",
+      "healthPercent": 99,
+      "isAlive": true,
+      "aboveThreshold": true,
+      "earlyTicketEligible": true,
+      "activeBuffs": [
+        "energy_boost"
+      ],
+      "activeNerfs": [
+        "too_drunk"
+      ],
+      "conditions": [],
+      "buffRemainingMin": 55,
+      "crashRemainingMin": 50,
+      "statusCode": "hyper_wings"
+    }
+  },
+  {
+    "name": "sleep unknown",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": null,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "sleepHours": null
+    },
+    "expected": {
+      "baseState": "idle",
+      "healthPercent": 96,
+      "isAlive": true,
+      "aboveThreshold": true,
+      "earlyTicketEligible": true,
+      "activeBuffs": [],
+      "activeNerfs": [],
+      "conditions": [],
+      "buffRemainingMin": null,
+      "crashRemainingMin": null,
+      "statusCode": "thriving"
+    }
+  },
+  {
+    "name": "slept 4h is fine",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": null,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "sleepHours": 4
+    },
+    "expected": {
+      "baseState": "idle",
+      "healthPercent": 96,
+      "isAlive": true,
+      "aboveThreshold": true,
+      "earlyTicketEligible": true,
+      "activeBuffs": [],
+      "activeNerfs": [],
+      "conditions": [],
+      "buffRemainingMin": null,
+      "crashRemainingMin": null,
+      "statusCode": "thriving"
+    }
+  },
+  {
+    "name": "slept 3.5h",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": null,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "sleepHours": 3.5
+    },
+    "expected": {
+      "baseState": "sleepy",
+      "healthPercent": 82,
+      "isAlive": true,
+      "aboveThreshold": true,
+      "earlyTicketEligible": true,
+      "activeBuffs": [],
+      "activeNerfs": [],
+      "conditions": [
+        "sleep_deprived"
+      ],
+      "buffRemainingMin": null,
+      "crashRemainingMin": null,
+      "statusCode": "sleep_deprived"
+    }
+  },
+  {
+    "name": "no sleep and dry",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 0,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": null,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "sleepHours": 1
+    },
+    "expected": {
+      "baseState": "dry",
+      "healthPercent": 54,
+      "isAlive": true,
+      "aboveThreshold": false,
+      "earlyTicketEligible": false,
+      "activeBuffs": [],
+      "activeNerfs": [],
+      "conditions": [
+        "dehydrated",
+        "sleep_deprived"
+      ],
+      "buffRemainingMin": null,
+      "crashRemainingMin": null,
+      "statusCode": "dehydrated"
+    }
+  },
+  {
+    "name": "no sleep beats split",
+    "input": {
+      "uvIndex": 5,
+      "uvExposureMinutes": 10,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 45,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": null,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "sleepHours": 2
+    },
+    "expected": {
+      "baseState": "sleepy",
+      "healthPercent": 62,
+      "isAlive": true,
+      "aboveThreshold": true,
+      "earlyTicketEligible": true,
+      "activeBuffs": [],
+      "activeNerfs": [],
+      "conditions": [
+        "crew_split",
+        "sleep_deprived"
+      ],
+      "buffRemainingMin": null,
+      "crashRemainingMin": null,
+      "statusCode": "sleep_deprived"
+    }
+  },
+  {
+    "name": "wrecked: drunk, no sleep, sun",
+    "input": {
+      "uvIndex": 9,
+      "uvExposureMinutes": 60,
+      "inShade": false,
+      "waterPurchases": 2,
+      "minutesSinceLastWater": 20,
+      "foodPurchasesRecent": 0,
+      "crewSplitMinutes": 0,
+      "energyDrinkAtMs": null,
+      "alcoholDrinkAtMs": 1782998800000,
+      "nowMs": 1783000000000,
+      "everDroppedBelowThreshold": false,
+      "sleepHours": 0,
+      "alcoholDrinksRecent": 5
+    },
+    "expected": {
+      "baseState": "drunk",
+      "healthPercent": 48,
+      "isAlive": true,
+      "aboveThreshold": false,
+      "earlyTicketEligible": false,
+      "activeBuffs": [],
+      "activeNerfs": [
+        "too_drunk"
+      ],
+      "conditions": [
+        "sunburnt",
+        "sleep_deprived"
+      ],
+      "buffRemainingMin": null,
+      "crashRemainingMin": 40,
+      "statusCode": "too_drunk"
+    }
   }
 ]

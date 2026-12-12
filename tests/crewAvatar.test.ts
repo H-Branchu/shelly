@@ -36,6 +36,8 @@ const local = {
   crewSplitMinutes: 45, // the solo demo toggle
   energyDrinkAtMs: null,
   alcoholDrinkAtMs: null,
+  alcoholDrinksRecent: 0,
+  sleepHours: null as number | null,
   simOffsetMs: 0,
 };
 
@@ -52,6 +54,8 @@ function shared(over: Partial<CrewAvatar> = {}): CrewAvatar {
       food_recent: 1,
       energy_at_ms: 123,
       alcohol_at_ms: null,
+      alcohol_recent: 3,
+      sleep_hours: 2.5,
     },
     state: null,
     members_reporting: 3,
@@ -122,7 +126,35 @@ describe("toVitalsReport", () => {
       food_recent: 0,
       energy_at_ms: 5,
       alcohol_at_ms: null,
+      alcohol_recent: 0,
+      sleep_hours: null,
     });
+  });
+
+  test("sends sleep to one decimal and caps the drink count", () => {
+    const r = toVitalsReport({ ...local, sleepHours: 3.456, alcoholDrinksRecent: 400 });
+    expect(r.sleep_hours).toBe(3.5);
+    expect(r.alcohol_recent).toBe(100);
+  });
+});
+
+describe("mergeSharedVitals: sleep and drinks", () => {
+  test("the crew's short night and drink count are drawn", () => {
+    const out = mergeSharedVitals(local, shared(), NOW);
+    expect(out.sleepHours).toBe(2.5);
+    expect(out.alcoholDrinksRecent).toBe(3);
+  });
+
+  test("a server on an older build keeps the phone's own", () => {
+    const old = shared();
+    const { alcohol_recent: _a, sleep_hours: _s, ...vitals } = old.vitals!;
+    const out = mergeSharedVitals(
+      { ...local, sleepHours: 6, alcoholDrinksRecent: 1 },
+      { ...old, vitals: vitals as typeof old.vitals },
+      NOW,
+    );
+    expect(out.sleepHours).toBe(6);
+    expect(out.alcoholDrinksRecent).toBe(1);
   });
 });
 

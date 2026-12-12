@@ -66,6 +66,9 @@ export function StatsPanel() {
                 <th>{t("steps")}</th>
                 <th>{t("sleepHours")}</th>
                 <th>{t("waterMl")}</th>
+                <th>{t("statsEnergy")}</th>
+                <th>{t("statsAlcohol")}</th>
+                <th>{t("statsFood")}</th>
                 <th>{t("updated")}</th>
               </tr>
             </thead>
@@ -81,6 +84,9 @@ export function StatsPanel() {
                     <td>{row.steps.toLocaleString()}</td>
                     <td>{row.sleep_hours}</td>
                     <td>{row.water_ml.toLocaleString()}</td>
+                    <td>{row.energy_drinks}</td>
+                    <td>{row.alcoholic_drinks}</td>
+                    <td>{row.food_items}</td>
                     <td>{shiftToFestival(row.updated_at).toLocaleTimeString()}</td>
                   </tr>
                 );
@@ -94,6 +100,9 @@ export function StatsPanel() {
                   <td>{totals.steps.toLocaleString()}</td>
                   <td>—</td>
                   <td>{totals.water_ml.toLocaleString()}</td>
+                  <td>{totals.energy_drinks}</td>
+                  <td>{totals.alcoholic_drinks}</td>
+                  <td>{totals.food_items}</td>
                   <td />
                 </tr>
               </tfoot>

@@ -184,3 +184,60 @@ def test_deleting_an_account_removes_god_rows(client):
     session = next(client.app.dependency_overrides[get_session]())
     assert session.exec(select(UserOverride)).all() == []
     assert session.exec(select(Purchase)).all() == []
+
+
+def test_purchases_move_the_drink_and_food_tallies_and_pins_follow(client):
+    uid, auth = signup(client)
+    client.put(f"/api/god/panel/users/{uid}/override", json={"alcoholic_drinks": 2}, headers=KEY)
+    for kind in ("energy", "alcohol", "alcohol", "food"):
+        client.post(f"/api/god/panel/users/{uid}/purchases", json={"kind": kind}, headers=KEY)
+    me = client.get("/api/stats/me", headers=auth).json()
+    assert (me["energy_drinks"], me["alcoholic_drinks"], me["food_items"]) == (1, 4, 1)
+    assert me["alcohol_units"] == 2.8
+    user = next(u for u in client.get("/api/god/panel/users", headers=KEY).json() if u["user_id"] == uid)
+    assert user["pins"]["alcoholic_drinks"] == 4  # the pin follows, it does not hide the purchase
+
+    purchases = client.get("/api/god/panel/purchases", headers=KEY).json()
+    alcohol = next(p for p in purchases if p["kind"] == "alcohol")
+    client.delete(f"/api/god/panel/purchases/{alcohol['id']}", headers=KEY)
+    me = client.get("/api/stats/me", headers=auth).json()
+    assert (me["alcoholic_drinks"], me["alcohol_units"]) == (3, 1.4)
+
+
+def test_pinned_drink_stats_win_over_the_phone(client):
+    uid, auth = signup(client)
+    client.put(f"/api/god/panel/users/{uid}/override", json={"energy_drinks": 5}, headers=KEY)
+    res = client.post("/api/stats", json={"energy_drinks": 1, "food_items": 2}, headers=auth)
+    assert res.json()["energy_drinks"] == 5
+    assert res.json()["food_items"] == 2
+    user = client.get("/api/god/panel/users", headers=KEY).json()[0]
+    assert user["energy_drinks"] == 5
+
+
+def test_a_dragged_user_is_placed_even_without_a_previous_position(client):
+    uid, auth = signup(client)
+    client.post("/api/crew", json={"name": "Crew"}, headers=auth)
+    assert client.get("/api/crew/locations", headers=auth).json() == []
+    res = client.post(
+        "/api/god/panel/bulk",
+        json={"user_ids": [uid], "move": {"lat": 43.9637, "lon": 28.6412}},
+        headers=KEY,
+    )
+    assert res.status_code == 200
+    users = client.get("/api/god/panel/users", headers=KEY).json()
+    assert (users[0]["lat"], users[0]["lon"]) == (43.9637, 28.6412)
+    assert len(client.get("/api/crew/locations", headers=auth).json()) == 1
+    assert client.get("/api/god/sync", headers=auth).json()["pins"]["lat"] == 43.9637
+
+
+def test_moving_a_crew_apart_from_the_panel_starts_the_apart_timer(client):
+    a_id, a = signup(client, "ana")
+    b_id, b = signup(client, "bob")
+    code = client.post("/api/crew", json={"name": "Crew"}, headers=a).json()["invite_code"]
+    client.post("/api/crew/join", json={"code": code}, headers=b)
+    near = {"lat": 43.9634, "lon": 28.6414}
+    far = {"lat": 43.9690, "lon": 28.6500}
+    client.post("/api/god/panel/bulk", json={"user_ids": [a_id, b_id], "move": near}, headers=KEY)
+    assert client.get("/api/crew/avatar", headers=a).json()["apart_since"] is None
+    client.put(f"/api/god/panel/users/{b_id}/location", json=far, headers=KEY)
+    assert client.get("/api/crew/avatar", headers=a).json()["apart_since"] is not None

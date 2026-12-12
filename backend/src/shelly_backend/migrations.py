@@ -72,10 +72,25 @@ def _add_sleep_and_drink_count(conn: Connection) -> None:
         add_column_if_missing(conn, table, "sleep_hours", "FLOAT")
 
 
+def _add_drink_and_food_stats(conn: Connection) -> None:
+    # The realtime stats carry what the wristband sold today, and the god panel
+    # can pin each number like it already pins steps, sleep and water.
+    for table, nullable in (("userstats", False), ("useroverride", True)):
+        for column, kind in (
+            ("energy_drinks", "INTEGER"),
+            ("alcoholic_drinks", "INTEGER"),
+            ("alcohol_units", "FLOAT"),
+            ("food_items", "INTEGER"),
+        ):
+            default = "" if nullable else " NOT NULL DEFAULT 0"
+            add_column_if_missing(conn, table, column, f"{kind}{default}")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(1, "add user.avatar_url", _add_user_avatar_url),
     Migration(2, "backfill random default avatars", _backfill_default_avatars),
     Migration(3, "add sleep and drink count to crew vitals", _add_sleep_and_drink_count),
+    Migration(4, "add drink and food tallies to stats and god pins", _add_drink_and_food_stats),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1].version

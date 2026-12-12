@@ -263,6 +263,11 @@ class UserStats(SQLModel, table=True):
     steps: int = 0
     sleep_hours: float = 0.0
     water_ml: int = 0
+    # Today's wristband tallies (festival day, 08:00 to 08:00).
+    energy_drinks: int = 0
+    alcoholic_drinks: int = 0
+    alcohol_units: float = 0.0
+    food_items: int = 0
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -285,6 +290,10 @@ class StatsUpdate(SQLModel):
     steps: int | None = Field(default=None, ge=0)
     sleep_hours: float | None = Field(default=None, ge=0, le=24)
     water_ml: int | None = Field(default=None, ge=0)
+    energy_drinks: int | None = Field(default=None, ge=0)
+    alcoholic_drinks: int | None = Field(default=None, ge=0)
+    alcohol_units: float | None = Field(default=None, ge=0)
+    food_items: int | None = Field(default=None, ge=0)
 
 
 class ConsentUpdate(SQLModel):
@@ -300,6 +309,10 @@ class StatsRow(SQLModel):
     steps: int
     sleep_hours: float
     water_ml: int
+    energy_drinks: int = 0
+    alcoholic_drinks: int = 0
+    alcohol_units: float = 0.0
+    food_items: int = 0
     updated_at: datetime
 # --- crew alerts -------------------------------------------------------------------
 
@@ -738,6 +751,10 @@ class UserOverride(SQLModel, table=True):
     steps: int | None = None
     sleep_hours: float | None = None
     water_ml: int | None = None
+    energy_drinks: int | None = None
+    alcoholic_drinks: int | None = None
+    alcohol_units: float | None = None
+    food_items: int | None = None
     lat: float | None = None
     lon: float | None = None
     version: int = 0
@@ -780,6 +797,10 @@ class OverrideUpdate(SQLModel):
     steps: int | None = Field(default=None, ge=0, le=1_000_000)
     sleep_hours: float | None = Field(default=None, ge=0, le=24)
     water_ml: int | None = Field(default=None, ge=0, le=1_000_000)
+    energy_drinks: int | None = Field(default=None, ge=0, le=1_000)
+    alcoholic_drinks: int | None = Field(default=None, ge=0, le=1_000)
+    alcohol_units: float | None = Field(default=None, ge=0, le=1_000)
+    food_items: int | None = Field(default=None, ge=0, le=1_000)
     lat: float | None = Field(default=None, ge=-90, le=90)
     lon: float | None = Field(default=None, ge=-180, le=180)
 
@@ -844,6 +865,10 @@ class GodUserOut(SQLModel):
     steps: int
     sleep_hours: float
     water_ml: int
+    energy_drinks: int = 0
+    alcoholic_drinks: int = 0
+    alcohol_units: float = 0.0
+    food_items: int = 0
     pins: dict[str, float | int | bool]
     lat: float | None
     lon: float | None

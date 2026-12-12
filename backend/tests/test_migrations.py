@@ -168,3 +168,29 @@ def test_crew_vitals_get_sleep_and_drink_count(engine: Engine) -> None:
     # Existing reports keep their numbers; the new ones mean "nothing yet".
     assert tuple(row) == (3, 0, None)
     assert version(engine) == LATEST_VERSION
+
+
+def test_stats_and_pins_get_drink_and_food_columns(engine: Engine) -> None:
+    make_old_database(engine)
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE user ADD COLUMN avatar_url VARCHAR"))
+        conn.execute(
+            text(
+                "CREATE TABLE userstats (user_id INTEGER NOT NULL, steps INTEGER NOT NULL, "
+                "sleep_hours FLOAT NOT NULL, water_ml INTEGER NOT NULL, updated_at DATETIME NOT NULL, "
+                "PRIMARY KEY (user_id))"
+            )
+        )
+        conn.execute(text("INSERT INTO userstats VALUES (1, 900, 6.5, 750, '2026-01-01 00:00:00')"))
+        conn.execute(text("PRAGMA user_version = 3"))
+
+    init_db(engine)
+
+    columns = {c["name"] for c in inspect(engine).get_columns("userstats")}
+    assert {"energy_drinks", "alcoholic_drinks", "alcohol_units", "food_items"} <= columns
+    pin_columns = {c["name"] for c in inspect(engine).get_columns("useroverride")}
+    assert {"energy_drinks", "alcoholic_drinks", "alcohol_units", "food_items"} <= pin_columns
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT steps, energy_drinks, alcohol_units FROM userstats")).one()
+    assert tuple(row) == (900, 0, 0.0)
+    assert version(engine) == LATEST_VERSION

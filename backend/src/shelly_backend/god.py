@@ -27,6 +27,7 @@ from .models import (
     BulkRequest,
     ClockOut,
     ClockUpdate,
+    CrewMember,
     GlobalClock,
     GodUserOut,
     MovePoint,
@@ -48,6 +49,24 @@ SessionDep = Annotated[Session, Depends(get_session)]
 # Pin columns the phone applies to its avatar vitals, and the ones the server
 # mirrors into the shared tables.
 PIN_FIELDS = tuple(OverrideUpdate.model_fields)
+
+# The numbers the realtime stats carry; a pin on one of them wins over the phone.
+PINNABLE_STATS = (
+    "steps",
+    "sleep_hours",
+    "water_ml",
+    "energy_drinks",
+    "alcoholic_drinks",
+    "alcohol_units",
+    "food_items",
+)
+# One simulated purchase moves these tallies (a drink is about 1.4 units of alcohol).
+_TALLY = {
+    "water": {},
+    "food": {"food_items": 1},
+    "energy": {"energy_drinks": 1},
+    "alcohol": {"alcoholic_drinks": 1, "alcohol_units": 1.4},
+}
 
 # Brute force against the secret is slowed down per IP, but a *correct* key is
 # never refused: getting locked out of the judging panel mid-demo is a worse
@@ -124,7 +143,7 @@ def _apply_override(session: Session, user_id: int, update: OverrideUpdate) -> U
 
     stats = session.get(UserStats, user_id) or UserStats(user_id=user_id)
     touched = False
-    for field in ("steps", "sleep_hours", "water_ml"):
+    for field in PINNABLE_STATS:
         value = getattr(row, field)
         if field in update.model_fields_set and value is not None:
             setattr(stats, field, value)
@@ -149,10 +168,23 @@ def _place(session: Session, user_id: int, lat: float, lon: float) -> None:
     session.add(loc)
 
 
+def _refresh_crews(session: Session, user_ids: list[int]) -> None:
+    """Positions changed from the panel: move each affected crew's apart timer now,
+    instead of waiting for a phone to upload a fix (a pinned phone's upload is ignored)."""
+    from .proximity import update_proximity  # proximity imports this module
+
+    now = datetime.now(UTC)
+    crews = {
+        m.crew_id for m in session.exec(select(CrewMember).where(col(CrewMember.user_id).in_(user_ids)))
+    }
+    for crew_id in crews:
+        update_proximity(session, crew_id, now)
+
+
 def pinned_stat_fields(session: Session, user_id: int) -> set[str]:
     """Stats fields the phone must not overwrite (used by POST /stats)."""
     row = session.get(UserOverride, user_id)
-    return {f for f in ("steps", "sleep_hours", "water_ml") if row and getattr(row, f) is not None}
+    return {f for f in PINNABLE_STATS if row and getattr(row, f) is not None}
 
 
 def pinned_location(session: Session, user_id: int) -> bool:
@@ -180,20 +212,29 @@ def _add_purchase(session: Session, user_id: int, body: PurchaseCreate) -> Purch
     amount = body.amount_ml if body.amount_ml is not None else _DEFAULT_ML[body.kind]
     purchase = Purchase(user_id=user_id, kind=body.kind, amount_ml=amount)
     session.add(purchase)
-    _bump_water(session, user_id, purchase.amount_ml if body.kind == "water" else 0)
+    _bump_stats(session, user_id, purchase, +1)
     return purchase
 
 
-def _bump_water(session: Session, user_id: int, delta_ml: int | None) -> None:
-    if not delta_ml:
+def _bump_stats(session: Session, user_id: int, p: Purchase, sign: int) -> None:
+    """A purchase (or taking it back) moves the user's stats, and the pin on each
+    number it moves, so a pinned value follows the purchase instead of hiding it."""
+    delta: dict[str, float] = {k: v * sign for k, v in _TALLY.get(p.kind, {}).items()}
+    if p.kind == "water" and p.amount_ml:
+        delta["water_ml"] = p.amount_ml * sign
+    if not delta:
         return
     stats = session.get(UserStats, user_id) or UserStats(user_id=user_id)
-    stats.water_ml = max(0, stats.water_ml + delta_ml)
+    pin = session.get(UserOverride, user_id)
+    for field, change in delta.items():
+        value = max(0, round(getattr(stats, field) + change, 1))
+        setattr(stats, field, value if field == "alcohol_units" else int(value))
+        if pin is not None and getattr(pin, field) is not None:
+            setattr(pin, field, getattr(stats, field))
     stats.updated_at = datetime.now(UTC)
     session.add(stats)
-    pin = session.get(UserOverride, user_id)
-    if pin is not None and pin.water_ml is not None:
-        pin.water_ml = stats.water_ml
+    if pin is not None:
+        session.add(pin)
 
 
 def _purchase_out(p: Purchase, username: str) -> PurchaseOut:
@@ -210,8 +251,7 @@ def _purchase_out(p: Purchase, username: str) -> PurchaseOut:
 
 
 def _delete_purchase(session: Session, p: Purchase) -> None:
-    if p.kind == "water" and p.amount_ml:
-        _bump_water(session, p.user_id, -p.amount_ml)
+    _bump_stats(session, p.user_id, p, -1)
     session.delete(p)
 
 
@@ -245,6 +285,10 @@ def list_users(session: SessionDep) -> list[GodUserOut]:
                 steps=s.steps if s else 0,
                 sleep_hours=s.sleep_hours if s else 0.0,
                 water_ml=s.water_ml if s else 0,
+                energy_drinks=s.energy_drinks if s else 0,
+                alcoholic_drinks=s.alcoholic_drinks if s else 0,
+                alcohol_units=s.alcohol_units if s else 0.0,
+                food_items=s.food_items if s else 0,
                 pins=_pins(pins.get(u.id)),  # type: ignore[arg-type]
                 lat=loc.lat if loc else None,
                 lon=loc.lon if loc else None,
@@ -261,6 +305,8 @@ def put_override(
     _user_or_404(session, user_id)
     row = _apply_override(session, user_id, body)
     session.commit()
+    if {"lat", "lon"} & body.model_fields_set:
+        _refresh_crews(session, [user_id])
     return _pins(row)
 
 
@@ -277,6 +323,7 @@ def move_user(user_id: int, body: MovePoint, session: SessionDep) -> MovePoint:
     _user_or_404(session, user_id)
     _apply_override(session, user_id, OverrideUpdate(lat=body.lat, lon=body.lon))
     session.commit()
+    _refresh_crews(session, [user_id])
     return body
 
 
@@ -331,6 +378,10 @@ def bulk(body: BulkRequest, session: SessionDep) -> dict[str, int]:
             for p in session.exec(select(Purchase).where(Purchase.user_id == user_id)):
                 _delete_purchase(session, p)
     session.commit()
+    if body.move is not None or body.clear_override or (
+        body.override is not None and {"lat", "lon"} & body.override.model_fields_set
+    ):
+        _refresh_crews(session, ids)
     return {"users": len(ids)}
 
 

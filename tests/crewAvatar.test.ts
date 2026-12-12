@@ -200,13 +200,29 @@ describe("cache", () => {
 
 describe("crewStatsTotals", () => {
   test("sums steps and water over the visible rows", () => {
-    expect(crewStatsTotals([])).toEqual({ steps: 0, water_ml: 0 });
+    expect(crewStatsTotals([])).toMatchObject({ steps: 0, water_ml: 0 });
     expect(
       crewStatsTotals([
         { steps: 1_000, water_ml: 500 },
         { steps: 9_000, water_ml: 2_000 },
       ]),
-    ).toEqual({ steps: 10_000, water_ml: 2_500 });
+    ).toMatchObject({ steps: 10_000, water_ml: 2_500 });
+  });
+
+  test("sums drinks and food too, rows that lack them count as zero", () => {
+    expect(
+      crewStatsTotals([
+        { energy_drinks: 1, alcoholic_drinks: 2, alcohol_units: 2.8, food_items: 1 },
+        { energy_drinks: 2, alcoholic_drinks: 1, alcohol_units: 1.4, steps: 5 },
+      ]),
+    ).toEqual({
+      steps: 5,
+      water_ml: 0,
+      energy_drinks: 3,
+      alcoholic_drinks: 3,
+      alcohol_units: 4.2,
+      food_items: 1,
+    });
   });
 });
 

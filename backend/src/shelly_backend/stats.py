@@ -19,7 +19,7 @@ from sqlmodel import Session, col, delete, select
 
 from .auth import DEMO_ACCOUNTS, CurrentUser, account_deletion_hooks
 from .db import get_session
-from .god import pinned_stat_fields
+from .god import PINNABLE_STATS, pinned_stat_fields
 from .models import ConsentUpdate, CrewMember, StatsConsent, StatsRow, StatsUpdate, User, UserStats
 
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -46,12 +46,10 @@ def _upsert_stats(session: Session, user_id: int, update: StatsUpdate) -> UserSt
     # keeps its last synced value. Fields the god panel pinned are not the
     # phone's to change until the operator clears them.
     pinned = pinned_stat_fields(session, user_id)
-    if update.steps is not None and "steps" not in pinned:
-        row.steps = update.steps
-    if update.sleep_hours is not None and "sleep_hours" not in pinned:
-        row.sleep_hours = update.sleep_hours
-    if update.water_ml is not None and "water_ml" not in pinned:
-        row.water_ml = update.water_ml
+    for field in PINNABLE_STATS:
+        value = getattr(update, field)
+        if value is not None and field not in pinned:
+            setattr(row, field, value)
     row.updated_at = datetime.now(UTC)
     session.commit()
     session.refresh(row)
@@ -133,6 +131,10 @@ def stats_table(user: CurrentUser, session: SessionDep) -> list[StatsRow]:
                 steps=synced.steps if synced else 0,
                 sleep_hours=synced.sleep_hours if synced else 0.0,
                 water_ml=synced.water_ml if synced else 0,
+                energy_drinks=synced.energy_drinks if synced else 0,
+                alcoholic_drinks=synced.alcoholic_drinks if synced else 0,
+                alcohol_units=synced.alcohol_units if synced else 0.0,
+                food_items=synced.food_items if synced else 0,
                 updated_at=synced.updated_at if synced else consent.updated_at,
             )
         )
@@ -155,6 +157,10 @@ def seed_demo_stats(session: Session) -> None:
                     steps=random.randint(2_000, 15_000),
                     sleep_hours=round(random.uniform(3.0, 9.0), 1),
                     water_ml=random.randint(500, 3_000),
+                    energy_drinks=random.randint(0, 3),
+                    alcoholic_drinks=(drinks := random.randint(0, 5)),
+                    alcohol_units=round(drinks * 1.4, 1),
+                    food_items=random.randint(0, 3),
                 )
             )
         if session.get(StatsConsent, user.id) is None:

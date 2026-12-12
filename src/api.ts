@@ -52,6 +52,11 @@ export type UserStats = {
   steps: number;
   sleep_hours: number;
   water_ml: number;
+  /** Today's wristband tallies. */
+  energy_drinks: number;
+  alcoholic_drinks: number;
+  alcohol_units: number;
+  food_items: number;
   updated_at: string;
 };
 
@@ -59,6 +64,10 @@ export type StatsUpdate = {
   steps?: number;
   sleep_hours?: number;
   water_ml?: number;
+  energy_drinks?: number;
+  alcoholic_drinks?: number;
+  alcohol_units?: number;
+  food_items?: number;
 };
 
 export type StatsRow = UserStats & {
@@ -579,6 +588,10 @@ export type GodPins = Partial<{
   steps: number;
   sleep_hours: number;
   water_ml: number;
+  energy_drinks: number;
+  alcoholic_drinks: number;
+  alcohol_units: number;
+  food_items: number;
   lat: number;
   lon: number;
 }>;
@@ -601,6 +614,10 @@ export type GodUser = {
   steps: number;
   sleep_hours: number;
   water_ml: number;
+  energy_drinks: number;
+  alcoholic_drinks: number;
+  alcohol_units: number;
+  food_items: number;
   pins: GodPins;
   lat: number | null;
   lon: number | null;

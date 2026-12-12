@@ -36,6 +36,9 @@ export function useMapView({ limits, initial }: Options) {
   const pinchRef = useRef<{ distance: number; w: number } | null>(null);
   const suppressClickRef = useRef(false);
 
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
   const { minW, maxW } = limits;
   const lim = useRef(limits);
   lim.current = limits;
@@ -49,6 +52,26 @@ export function useMapView({ limits, initial }: Options) {
   /** Centre on a point (SVG units) at a given zoom width. */
   const focusOn = useCallback((x: number, y: number, size: number, yBias = 0.5) => {
     setView(clampView({ x: x - size / 2, y: y - size * yBias, w: size, h: size }, lim.current));
+  }, []);
+
+  /**
+   * Where a screen point sits in the current view (0..1 each way). Uses the SVG's
+   * own transform, so it stays right when the pane is wider than tall and the map
+   * is centred with empty bars at the sides.
+   */
+  const anchorAt = useCallback((clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm) return undefined;
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const p = pt.matrixTransform(ctm.inverse());
+    const v = viewRef.current;
+    return {
+      fx: Math.max(0, Math.min(1, (p.x - v.x) / v.w)),
+      fy: Math.max(0, Math.min(1, (p.y - v.y) / v.h)),
+    };
   }, []);
 
   function onPointerDown(e: PointerEvent<SVGSVGElement>) {
@@ -70,8 +93,9 @@ export function useMapView({ limits, initial }: Options) {
       startY: e.clientY,
       vx: view.x,
       vy: view.y,
-      sx: view.w / Math.max(1, rect.width),
-      sy: view.h / Math.max(1, rect.height),
+      // The map is fitted inside the pane, so one screen pixel is the same distance both ways.
+      sx: view.w / Math.max(1, Math.min(rect.width, rect.height)),
+      sy: view.h / Math.max(1, Math.min(rect.width, rect.height)),
       moved: false,
     };
   }
@@ -135,11 +159,7 @@ export function useMapView({ limits, initial }: Options) {
 
   function onDoubleClick(e: MouseEvent<SVGSVGElement>) {
     if ((e.target as Element).closest("[data-marker]")) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    zoomBy(0.65, {
-      fx: (e.clientX - rect.left) / Math.max(1, rect.width),
-      fy: (e.clientY - rect.top) / Math.max(1, rect.height),
-    });
+    zoomBy(0.65, anchorAt(e.clientX, e.clientY));
   }
 
   /** Handles arrows, +/-, 0. Returns true when it used the key. */
@@ -178,15 +198,11 @@ export function useMapView({ limits, initial }: Options) {
     if (!svg) return;
     const onWheel = (e: globalThis.WheelEvent) => {
       e.preventDefault();
-      const rect = svg.getBoundingClientRect();
-      zoomBy(e.deltaY < 0 ? 0.84 : 1.19, {
-        fx: (e.clientX - rect.left) / Math.max(1, rect.width),
-        fy: (e.clientY - rect.top) / Math.max(1, rect.height),
-      });
+      zoomBy(e.deltaY < 0 ? 0.84 : 1.19, anchorAt(e.clientX, e.clientY));
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
     return () => svg.removeEventListener("wheel", onWheel);
-  }, [zoomBy]);
+  }, [zoomBy, anchorAt]);
 
   return {
     view,

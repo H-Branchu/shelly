@@ -10,6 +10,7 @@ import { STORAGE_PREFIX, type CrewMeetupPin, type CrewMemberLocation } from "../
 import { useLang } from "../auth/i18n";
 import { shiftToFestival } from "../clock";
 import { isStale, useCrewLocations } from "../crew/CrewLocationContext";
+import { usePins } from "../god/usePins";
 import { useLiveLocation } from "../useLiveLocation";
 import {
   compassBearing,
@@ -316,7 +317,13 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
     };
   });
 
+  const pins = usePins();
+
   const myCoords = useMemo(() => {
+    // Placed from the control panel: that spot is where I am, whatever the GPS says.
+    if (pins.lat !== undefined && pins.lon !== undefined) {
+      return { lat: pins.lat, lon: pins.lon, isPreview: false };
+    }
     if (previewInFestival) {
       return { lat: MAIN_STAGE_PREVIEW.lat, lon: MAIN_STAGE_PREVIEW.lon, isPreview: true };
     }
@@ -328,7 +335,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
       return { lat: randomShopCoords.lat, lon: randomShopCoords.lon, isPreview: true };
     }
     return null;
-  }, [gpsLocation, previewInFestival, randomShopCoords]);
+  }, [gpsLocation, previewInFestival, randomShopCoords, pins.lat, pins.lon]);
 
   const myPoint = useMemo(
     () => (myCoords ? gpsToMapPoint(myCoords.lat, myCoords.lon) : null),

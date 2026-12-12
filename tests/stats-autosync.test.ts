@@ -63,3 +63,33 @@ describe("buildStatsUpdate", () => {
     expect(buildStatsUpdate({ steps: null, sleepHours: null, waterMl: null }, null)).toBeNull();
   });
 });
+
+describe("buildStatsUpdate with the wristband tallies", () => {
+  test("sends drinks and food, zero included", () => {
+    const sources = {
+      steps: null,
+      sleepHours: null,
+      waterMl: 500,
+      energyDrinks: 0,
+      alcoholicDrinks: 3,
+      alcoholUnits: 4.2,
+      foodItems: 1,
+    };
+    expect(buildStatsUpdate(sources, null)).toEqual({
+      water_ml: 500,
+      energy_drinks: 0,
+      alcoholic_drinks: 3,
+      alcohol_units: 4.2,
+      food_items: 1,
+    });
+  });
+
+  test("a new drink alone is enough to send", () => {
+    const base = { steps: null, sleepHours: null, waterMl: 500, alcoholicDrinks: 1 };
+    const first = buildStatsUpdate(base, null);
+    expect(buildStatsUpdate({ ...base, alcoholicDrinks: 2 }, first)).toEqual({
+      water_ml: 500,
+      alcoholic_drinks: 2,
+    });
+  });
+});

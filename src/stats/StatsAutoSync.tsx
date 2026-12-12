@@ -16,7 +16,7 @@ import {
 /**
  * Quietly keeps the server's copy of this user's stats fresh once the
  * onboarding checklist is done: steps from the phone's health data, sleep
- * estimated from screen-off time, water from the wristband. It renders nothing
+ * estimated from screen-off time, water, drinks and food from the wristband. It renders nothing
  * and asks nothing; each source only runs if its permission was granted, and
  * every failure is swallowed (no signal is normal at a festival), the next tick
  * retries. Who sees the numbers is still decided by the consent switch.
@@ -59,20 +59,28 @@ export function StatsAutoSync() {
       }
     };
 
-    const readWater = async (): Promise<number | null> => {
+    const readWristband = async () => {
       try {
-        return (await wristbandApi.me()).water_ml;
+        return await wristbandApi.me();
       } catch {
         return null; // no wristband linked yet, or no signal
       }
     };
 
     const tick = async () => {
-      const [steps, sleepHours, waterMl] = await Promise.all([readSteps(), readSleep(), readWater()]);
+      const [steps, sleepHours, band] = await Promise.all([readSteps(), readSleep(), readWristband()]);
       if (stopped) return;
       // Shelly reads last night's sleep from the phone, signal or not.
       if (sleepHours !== null) setSleepHours(sleepHours, Date.now());
-      const sources: StatsSources = { steps, sleepHours, waterMl };
+      const sources: StatsSources = {
+        steps,
+        sleepHours,
+        waterMl: band?.water_ml ?? null,
+        energyDrinks: band?.energy_drinks ?? null,
+        alcoholicDrinks: band?.alcoholic_drinks ?? null,
+        alcoholUnits: band?.alcohol_units ?? null,
+        foodItems: band?.food_items ?? null,
+      };
       const update = buildStatsUpdate(sources, last.current);
       if (!update) return;
       try {

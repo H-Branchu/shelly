@@ -51,6 +51,11 @@ export type StatsSources = {
   steps: number | null;
   sleepHours: number | null;
   waterMl: number | null;
+  /** The rest come from the wristband's totals for today. */
+  energyDrinks?: number | null;
+  alcoholicDrinks?: number | null;
+  alcoholUnits?: number | null;
+  foodItems?: number | null;
 };
 
 /**
@@ -62,6 +67,17 @@ export function buildStatsUpdate(sources: StatsSources, last: StatsUpdate | null
   if (sources.steps !== null && sources.steps > 0) update.steps = Math.round(sources.steps);
   if (sources.sleepHours !== null) update.sleep_hours = sources.sleepHours;
   if (sources.waterMl !== null && sources.waterMl >= 0) update.water_ml = Math.round(sources.waterMl);
+  // Zero is a real answer for these: nothing bought yet today.
+  const count = (v: number | null | undefined) => (v != null && v >= 0 ? Math.round(v) : null);
+  const energy = count(sources.energyDrinks);
+  const alcohol = count(sources.alcoholicDrinks);
+  const food = count(sources.foodItems);
+  if (energy !== null) update.energy_drinks = energy;
+  if (alcohol !== null) update.alcoholic_drinks = alcohol;
+  if (food !== null) update.food_items = food;
+  if (sources.alcoholUnits != null && sources.alcoholUnits >= 0) {
+    update.alcohol_units = Math.round(sources.alcoholUnits * 10) / 10;
+  }
 
   const changed = (Object.keys(update) as (keyof StatsUpdate)[]).some((k) => update[k] !== last?.[k]);
   return changed ? update : null;

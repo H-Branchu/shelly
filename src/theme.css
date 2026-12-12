@@ -295,12 +295,6 @@ body {
   font-size: 0.85rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+/* No prefers-reduced-motion fallback on purpose: Shelly's reactions are the
+   product. A frozen avatar reads as a broken/dead pet, so the festival look
+   always animates regardless of the OS setting. */

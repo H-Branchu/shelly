@@ -78,7 +78,16 @@ describe("pins", () => {
     minutesSinceLastWater: 25,
     foodPurchasesRecent: 1,
     crewSplitMinutes: 0,
+    sleepHours: null as number | null,
   };
+
+  test("a pinned short night makes Shelly sleepy", () => {
+    const pinned = applyPins(base, { sleep_hours: 2 });
+    expect(pinned.sleepHours).toBe(2);
+    const ev = evaluateAvatarState({ ...pinned, nowMs: 0, energyDrinkAtMs: null, alcoholDrinkAtMs: null });
+    expect(ev.statusCode).toBe("sleep_deprived");
+    expect(ev.baseState).toBe("sleepy");
+  });
 
   test("only pinned fields replace the phone's own values", () => {
     const out = applyPins(base, { uv_exposure_minutes: 60, in_shade: true });

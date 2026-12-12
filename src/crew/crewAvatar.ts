@@ -36,6 +36,8 @@ export type SharedVitalsFields = {
   crewSplitMinutes: number;
   energyDrinkAtMs: number | null;
   alcoholDrinkAtMs: number | null;
+  alcoholDrinksRecent: number;
+  sleepHours: number | null;
 };
 
 /** The phone's own vitals in the shape the server stores (clamped to its bounds). */
@@ -50,6 +52,9 @@ export function toVitalsReport(v: SharedVitalsFields): AvatarVitalsReport {
     food_recent: whole(v.foodPurchasesRecent, 1_000),
     energy_at_ms: v.energyDrinkAtMs === null ? null : Math.max(0, Math.round(v.energyDrinkAtMs)),
     alcohol_at_ms: v.alcoholDrinkAtMs === null ? null : Math.max(0, Math.round(v.alcoholDrinkAtMs)),
+    alcohol_recent: whole(v.alcoholDrinksRecent, 100),
+    sleep_hours:
+      v.sleepHours === null ? null : Math.round(Math.max(0, Math.min(24, v.sleepHours)) * 10) / 10,
   };
 }
 
@@ -84,6 +89,9 @@ export function mergeSharedVitals<T extends SharedVitalsFields>(
       foodPurchasesRecent: v.food_recent,
       energyDrinkAtMs: v.energy_at_ms,
       alcoholDrinkAtMs: v.alcohol_at_ms,
+      // A server on an older build sends neither: keep the phone's own.
+      alcoholDrinksRecent: v.alcohol_recent ?? local.alcoholDrinksRecent,
+      sleepHours: v.sleep_hours === undefined ? local.sleepHours : v.sleep_hours,
     }),
     crewSplitMinutes: liveSplitMinutes(shared, nowMs),
   };

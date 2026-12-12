@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { STORAGE_PREFIX } from "../api";
 import { festivalNow } from "../clock";
 import { useClockOffset } from "../god/useClock";
@@ -8,17 +8,32 @@ import { usePins } from "../god/usePins";
 import { liveServerEvaluation, mergeSharedVitals, toVitalsReport } from "../crew/crewAvatar";
 import { useCrewAvatar } from "../crew/useCrewAvatar";
 import {
+  ALCOHOL_WINDOW_MS,
   evaluateAvatarState,
+  recentDrinks,
   SURVIVAL_THRESHOLD,
+  TOO_DRUNK_DRINKS,
   type FestivalVitalsInput,
 } from "./avatarEngine";
+import { getSleepSignal, sleepHoursAt, subscribeSleepSignal } from "./sleepSignal";
+import { actionDurationMs, transitionAction } from "./transitions";
 import type { ShellyActionAnimation } from "./types";
 
 const VITALS_KEY = `${STORAGE_PREFIX}avatarVitals`;
 
-type StoredVitals = Omit<FestivalVitalsInput, "nowMs"> & {
+type StoredVitals = Omit<FestivalVitalsInput, "nowMs" | "alcoholDrinksRecent" | "sleepHours"> & {
   simOffsetMs: number;
+  /** When each recent alcohol was bought (festival ms), to spot one too many. */
+  alcoholDrinksAtMs: number[];
 };
+
+/**
+ * A stage change the stats caused plays its animation, unless a tap just played
+ * one (the tap already showed it) or the same one played a moment ago (the
+ * crew's answer catching up with this phone's own tap).
+ */
+const TAP_GRACE_MS = 2_500;
+const SAME_ACTION_GRACE_MS = 2 * 60_000;
 
 function defaultVitals(): StoredVitals {
   return {
@@ -31,6 +46,7 @@ function defaultVitals(): StoredVitals {
     crewSplitMinutes: 0,
     energyDrinkAtMs: null,
     alcoholDrinkAtMs: null,
+    alcoholDrinksAtMs: [],
     everDroppedBelowThreshold: false,
     simOffsetMs: 0,
   };
@@ -58,8 +74,10 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
   const [clockMs, setClockMs] = useState(() => Date.now());
   const [activeAction, setActiveAction] = useState<ShellyActionAnimation | null>(null);
   const timerRef = useRef<number | null>(null);
+  const lastActionRef = useRef<{ action: ShellyActionAnimation; at: number } | null>(null);
   const clockOffsetMs = useClockOffset();
   const pins = usePins();
+  const sleepSignal = useSyncExternalStore(subscribeSleepSignal, getSleepSignal);
 
   useEffect(() => {
     localStorage.setItem(VITALS_KEY, JSON.stringify(vitals));
@@ -75,6 +93,7 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
 
   const triggerAction = useCallback((action: ShellyActionAnimation, durationMs = 1900) => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    lastActionRef.current = { action, at: Date.now() };
     setActiveAction(action);
     timerRef.current = window.setTimeout(() => {
       setActiveAction(null);
@@ -87,7 +106,19 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
 
   // Pinned values win over what the phone computed, until they are cleared.
   // They count as this person's own numbers in the crew average too.
-  const own = useMemo(() => applyPins(vitals, pins), [vitals, pins]);
+  const own = useMemo(
+    () =>
+      applyPins(
+        {
+          ...vitals,
+          alcoholDrinksRecent: recentDrinks(vitals.alcoholDrinksAtMs, nowMs),
+          // The estimate is stamped with real time, so it ages on the real clock.
+          sleepHours: sleepHoursAt(clockMs, sleepSignal),
+        },
+        pins,
+      ),
+    [vitals, pins, nowMs, clockMs, sleepSignal],
+  );
   const report = useMemo(() => toVitalsReport(own), [own]);
   const { shared, fetchedAt } = useCrewAvatar(crewLink.inCrew, crewLink.online, report);
 
@@ -108,6 +139,19 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
       evaluateAvatarState({ ...effective, nowMs }),
     [shared, fetchedAt, clockMs, effective, nowMs],
   );
+
+  // Walk Shelly through each new stage with its studio animation.
+  const prevStatusRef = useRef(evaluation.statusCode);
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = evaluation.statusCode;
+    const action = transitionAction(prev, evaluation.statusCode);
+    if (!action) return;
+    const last = lastActionRef.current;
+    const since = last ? Date.now() - last.at : Infinity;
+    if (since < TAP_GRACE_MS || (last?.action === action && since < SAME_ACTION_GRACE_MS)) return;
+    triggerAction(action, actionDurationMs(action));
+  }, [evaluation.statusCode, triggerAction]);
 
   useEffect(() => setClockMs(Date.now()), [clockOffsetMs]);
 
@@ -144,11 +188,14 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
   }, [triggerAction]);
 
   const drinkAlcohol = useCallback(() => {
-    triggerAction("drink_potion", 2000);
-    setVitals((prev) => ({
-      ...prev,
-      alcoholDrinkAtMs: festivalNow() + prev.simOffsetMs,
-    }));
+    setVitals((prev) => {
+      const at = festivalNow() + prev.simOffsetMs;
+      const drinks = [...prev.alcoholDrinksAtMs.filter((t) => at - t < ALCOHOL_WINDOW_MS), at];
+      // One too many: the room starts spinning instead of the usual sip.
+      if (drinks.length >= TOO_DRUNK_DRINKS) triggerAction("get_dizzy", actionDurationMs("get_dizzy"));
+      else triggerAction("drink_potion", 2000);
+      return { ...prev, alcoholDrinkAtMs: at, alcoholDrinksAtMs: drinks.slice(-20) };
+    });
   }, [triggerAction]);
 
   const addSunExposure = useCallback(

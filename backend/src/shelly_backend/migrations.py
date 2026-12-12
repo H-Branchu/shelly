@@ -64,9 +64,18 @@ def _backfill_default_avatars(conn: Connection) -> None:
         )
 
 
+def _add_sleep_and_drink_count(conn: Connection) -> None:
+    # Shelly gets sleepy from a short night and dizzy from a 3rd drink, so the
+    # crew's shared inputs carry both.
+    for table in ("avatarvitals", "crewshelly"):
+        add_column_if_missing(conn, table, "alcohol_recent", "INTEGER NOT NULL DEFAULT 0")
+        add_column_if_missing(conn, table, "sleep_hours", "FLOAT")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(1, "add user.avatar_url", _add_user_avatar_url),
     Migration(2, "backfill random default avatars", _backfill_default_avatars),
+    Migration(3, "add sleep and drink count to crew vitals", _add_sleep_and_drink_count),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1].version

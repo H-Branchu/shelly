@@ -138,6 +138,19 @@ def test_average_vitals_rules():
     assert average_vitals([]) is None
 
 
+def test_average_sleep_skips_unknown_and_drinks_average():
+    def row(uid: int, sleep: float | None, drinks: int) -> AvatarVitals:
+        return AvatarVitals(user_id=uid, sleep_hours=sleep, alcohol_recent=drinks)
+
+    out = average_vitals([row(1, 3.0, 4), row(2, None, 2), row(3, 6.0, 0)])
+    assert out is not None
+    # A phone that can't tell isn't a night of zero sleep.
+    assert out.sleep_hours == 4.5
+    assert out.alcohol_recent == 2
+    nobody_knows = average_vitals([row(1, None, 0)])
+    assert nobody_knows is not None and nobody_knows.sleep_hours is None
+
+
 # --- routes ------------------------------------------------------------------------
 
 
@@ -389,6 +402,22 @@ def test_every_member_gets_the_same_state(client):
     b = client.get("/api/crew/avatar", headers=bob).json()["state"]
     assert a == b
     assert a["status_code"] == "dehydrated" and "dehydrated" in a["conditions"]
+
+
+def test_short_night_and_one_too_many_reach_the_crew(client):
+    ana, bob = _crew(client, "night_ana", "night_bob")
+    # A phone on an older build sends neither field: still accepted.
+    client.put("/api/crew/avatar/vitals", json={**VITALS, "water_purchases": 4}, headers=ana)
+    client.put(
+        "/api/crew/avatar/vitals",
+        json={**VITALS, "water_purchases": 4, "sleep_hours": 2.5},
+        headers=bob,
+    )
+    state = client.get("/api/crew/avatar", headers=ana).json()["state"]
+    assert state["status_code"] == "sleep_deprived" and state["base_state"] == "sleepy"
+
+    bad = {**VITALS, "alcohol_recent": 500}
+    assert client.put("/api/crew/avatar/vitals", json=bad, headers=ana).status_code == 422
 
 
 def test_apart_timer_drives_the_shared_mood(client):

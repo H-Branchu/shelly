@@ -86,7 +86,8 @@ def average_vitals(rows: list[AvatarVitals]) -> SharedVitalsOut | None:
 
     Numbers are averaged; shade follows the majority (ties: in the shade).
     Drinks use the most recent one: an "average time" of two energy drinks is a
-    moment nobody drank anything.
+    moment nobody drank anything. Sleep averages only the members whose phone
+    could tell (no number from a desktop isn't a night of zero sleep).
     """
     if not rows:
         return None
@@ -97,6 +98,7 @@ def average_vitals(rows: list[AvatarVitals]) -> SharedVitalsOut | None:
 
     energy = [r.energy_at_ms for r in rows if r.energy_at_ms is not None]
     alcohol = [r.alcohol_at_ms for r in rows if r.alcohol_at_ms is not None]
+    slept = [r.sleep_hours for r in rows if r.sleep_hours is not None]
     return SharedVitalsOut(
         uv_index=round(avg([r.uv_index for r in rows]), 1),
         uv_exposure_minutes=round(avg([r.uv_exposure_minutes for r in rows])),
@@ -106,6 +108,8 @@ def average_vitals(rows: list[AvatarVitals]) -> SharedVitalsOut | None:
         food_recent=round(avg([r.food_recent for r in rows])),
         energy_at_ms=max(energy) if energy else None,
         alcohol_at_ms=max(alcohol) if alcohol else None,
+        alcohol_recent=round(avg([r.alcohol_recent for r in rows])),
+        sleep_hours=round(sum(slept) / len(slept), 1) if slept else None,
     )
 
 
@@ -178,6 +182,8 @@ def update_crew_shelly(
                 crew_split_minutes=split_minutes_now,
                 energy_at_ms=vitals.energy_at_ms,
                 alcohol_at_ms=vitals.alcohol_at_ms,
+                alcohol_recent=vitals.alcohol_recent,
+                sleep_hours=vitals.sleep_hours,
                 now_ms=festival_now_ms(session, now),
                 ever_dropped_below_threshold=row.ever_below_threshold,
             )

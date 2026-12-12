@@ -17,11 +17,11 @@ import "./god.css";
 const KEY_STORAGE = "shellyGodKey"; // sessionStorage, not localStorage: closing the tab forgets it
 const POLL_MS = 3_000;
 
-const BUY: { kind: GodPurchaseKind; icon: string; label: StringKey }[] = [
-  { kind: "water", icon: "💧", label: "godWater" },
-  { kind: "food", icon: "🍔", label: "godFood" },
-  { kind: "energy", icon: "⚡", label: "godEnergy" },
-  { kind: "alcohol", icon: "🍻", label: "godAlcohol" },
+const BUY: { kind: GodPurchaseKind; label: StringKey }[] = [
+  { kind: "water", label: "godWater" },
+  { kind: "food", label: "godFood" },
+  { kind: "energy", label: "godEnergy" },
+  { kind: "alcohol", label: "godAlcohol" },
 ];
 
 type VitalField = { key: keyof GodOverride; label: StringKey; step?: number; bool?: boolean };
@@ -147,8 +147,8 @@ export function GodPage() {
   if (!authed) {
     return (
       <main className="home god">
-        <h1 className="page-title">🛰️ {t("godTitle")}</h1>
-        <Panel tone="lav" icon="🔑" title={t("godTitle")}>
+        <h1 className="page-title">{t("godTitle")}</h1>
+        <Panel tone="lav" title={t("godTitle")}>
           <form className="god-key" onSubmit={unlock}>
             <p className="muted">{t("godKeyPrompt")}</p>
             <input
@@ -176,7 +176,7 @@ export function GodPage() {
   return (
     <main className="home god">
       <div className="god-top">
-        <h1 className="page-title">🛰️ {t("godTitle")}</h1>
+        <h1 className="page-title">{t("godTitle")}</h1>
         <span className="god-top-actions">
           <button type="button" onClick={() => setLang(lang === "en" ? "ro" : "en")}>
             {lang === "en" ? "RO" : "EN"}
@@ -196,7 +196,7 @@ export function GodPage() {
         </p>
       )}
 
-      <Panel tone="sun" icon="🕒" title={t("godClockTitle")}>
+      <Panel tone="sun" title={t("godClockTitle")}>
         <p className="god-clock">
           <strong>{festivalTime.toLocaleString()}</strong>
           {offsetMs !== 0 && <span className="muted"> ({offsetMs > 0 ? "+" : ""}{(offsetMs / 3_600_000).toFixed(1)}h)</span>}
@@ -249,7 +249,7 @@ export function GodPage() {
       </div>
 
       {view === "table" ? (
-        <Panel tone="peach" icon="👥" title={t("godTabTable")}>
+        <Panel tone="peach" title={t("godTabTable")}>
           {users.length === 0 ? (
             <p className="muted">{t("godNoUsers")}</p>
           ) : (
@@ -285,7 +285,7 @@ export function GodPage() {
           )}
         </Panel>
       ) : (
-        <Panel tone="mint" icon="🗺️" title={t("godTabMap")}>
+        <Panel tone="mint" title={t("godTabMap")}>
           <p className="muted">{t("godMapHint")}</p>
           <GodMap
             users={users}
@@ -303,7 +303,7 @@ export function GodPage() {
         </Panel>
       )}
 
-      <Panel tone="lav" icon="🎛️" title={t("godVitalsTitle")}>
+      <Panel tone="lav" title={t("godVitalsTitle")}>
         <div className="god-fields">
           {VITAL_FIELDS.map((f) => (
             <label key={f.key} className="field">
@@ -352,7 +352,7 @@ export function GodPage() {
               disabled={ids.length === 0}
               onClick={() => void run(() => godApi.bulk(key, { user_ids: ids, purchase: { kind: b.kind } }))}
             >
-              {b.icon} {t(b.label)}
+              {t(b.label)}
             </button>
           ))}
           <button
@@ -360,12 +360,12 @@ export function GodPage() {
             disabled={ids.length === 0}
             onClick={() => void run(() => godApi.bulk(key, { user_ids: ids, delete_purchases: true }))}
           >
-            🗑️ {t("godDeleteAllPurchases")}
+            {t("godDeleteAllPurchases")}
           </button>
         </div>
       </Panel>
 
-      <Panel tone="pink" icon="🧾" title={t("godPurchasesTitle")}>
+      <Panel tone="pink" title={t("godPurchasesTitle")}>
         {purchases.length === 0 ? (
           <p className="muted">{t("godNoPurchases")}</p>
         ) : (
@@ -373,7 +373,7 @@ export function GodPage() {
             {purchases.map((p) => (
               <li key={p.id}>
                 <span>
-                  {BUY.find((b) => b.kind === p.kind)?.icon} <strong>{p.username}</strong> · {p.kind}
+                  <strong>{p.username}</strong> · {p.kind}
                   {p.amount_ml ? ` ${p.amount_ml}ml` : ""} ·{" "}
                   <span className="muted">{p.delivered ? t("godPlayed") : t("godQueued")}</span>
                 </span>
@@ -428,7 +428,7 @@ function UserRow({
       <td>
         {pinCount > 0 ? (
           <button type="button" title={JSON.stringify(user.pins)} onClick={onClear}>
-            📌 {pinCount} ✕
+            {pinCount} ✕
           </button>
         ) : (
           <span className="muted">—</span>
@@ -437,7 +437,7 @@ function UserRow({
       <td className="god-buy">
         {BUY.map((b) => (
           <button key={b.kind} type="button" title={t(b.label)} onClick={() => onBuy(b.kind)}>
-            {b.icon}
+            {t(b.label)}
           </button>
         ))}
       </td>

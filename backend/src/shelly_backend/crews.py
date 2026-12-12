@@ -344,7 +344,7 @@ def seed_demo_crew(session: Session) -> None:
         return
     owner = users[0]
     crew = Crew(
-        name="Plaja Squad 🌊",
+        name="Plaja Squad",
         owner_id=owner.id,  # type: ignore[union-attr]
         invite_code=_unique_code(session),
         invite_expires_at=datetime.now(UTC) + timedelta(days=365),

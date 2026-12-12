@@ -109,10 +109,6 @@
   text-align: center;
 }
 
-.wrapped-emoji {
-  font-size: 5rem;
-  line-height: 1;
-}
 
 /* Matches the brand line on the story card. */
 .wrapped-brand {

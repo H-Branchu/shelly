@@ -3,14 +3,13 @@ export type TimeOfDay = "morning" | "day" | "sunset" | "night";
 export interface TimeOfDayMeta {
   id: TimeOfDay;
   name: string;
-  emoji: string;
 }
 
 export const TIME_OF_DAY_OPTIONS: TimeOfDayMeta[] = [
-  { id: "morning", name: "Morning", emoji: "🌅" },
-  { id: "day", name: "Midday", emoji: "☀️" },
-  { id: "sunset", name: "Sunset", emoji: "🌇" },
-  { id: "night", name: "Night", emoji: "🌙" },
+  { id: "morning", name: "Morning" },
+  { id: "day", name: "Midday" },
+  { id: "sunset", name: "Sunset" },
+  { id: "night", name: "Night" },
 ];
 
 export interface BackgroundDecorations {
@@ -183,20 +182,19 @@ export type ShellyBaseState =
 export interface ShellyStateMeta {
   id: ShellyBaseState;
   name: string;
-  emoji: string;
   description: string;
 }
 
 export const SHELLY_STATES: ShellyStateMeta[] = [
-  { id: "idle", name: "Idle", emoji: "😊", description: "Happy bouncy vibe" },
-  { id: "sunburnt", name: "Sunburnt", emoji: "🥵", description: "Angry & crispy red" },
-  { id: "sleepy", name: "Sleepy", emoji: "😴", description: "Droopy & Zzzs" },
-  { id: "sad", name: "Sad", emoji: "😢", description: "Tearful & droopy" },
-  { id: "dry", name: "Thirsty / Dry", emoji: "🏜️", description: "Parched & cracked" },
-  { id: "fat", name: "Too Full", emoji: "🤰", description: "Plump & stuffed" },
-  { id: "low_health", name: "Low Health", emoji: "🤕", description: "Collapsed on ground" },
-  { id: "drunk", name: "Drunk", emoji: "🥴", description: "Tipsy & hiccuping" },
-  { id: "hyper", name: "Hyper Wings", emoji: "⚡", description: "Energy drink wings & turbo bounce" },
+  { id: "idle", name: "Idle", description: "Happy bouncy vibe" },
+  { id: "sunburnt", name: "Sunburnt", description: "Angry & crispy red" },
+  { id: "sleepy", name: "Sleepy", description: "Droopy & Zzzs" },
+  { id: "sad", name: "Sad", description: "Tearful & droopy" },
+  { id: "dry", name: "Thirsty / Dry", description: "Parched & cracked" },
+  { id: "fat", name: "Too Full", description: "Plump & stuffed" },
+  { id: "low_health", name: "Low Health", description: "Collapsed on ground" },
+  { id: "drunk", name: "Drunk", description: "Tipsy & hiccuping" },
+  { id: "hyper", name: "Hyper Wings", description: "Energy drink wings & turbo bounce" },
 ];
 
 export type ShellyActionAnimation =
@@ -212,7 +210,6 @@ export type ShellyActionAnimation =
 export interface ShellyActionMeta {
   id: ShellyActionAnimation;
   name: string;
-  emoji: string;
   description: string;
   nextState?: ShellyBaseState;
   durationMs: number;
@@ -222,7 +219,6 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
   {
     id: "get_burnt",
     name: "Get Burnt by Sun",
-    emoji: "☀️",
     description: "Sunbeam blasts → Sunburnt",
     nextState: "sunburnt",
     durationMs: 1800,
@@ -230,7 +226,6 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
   {
     id: "become_sleepy",
     name: "Become Sleepy",
-    emoji: "🌙",
     description: "Big yawn & stretch → Sleepy",
     nextState: "sleepy",
     durationMs: 1900,
@@ -238,7 +233,6 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
   {
     id: "drink_water",
     name: "Drink Water",
-    emoji: "💧",
     description: "Refreshing gulp → Idle",
     nextState: "idle",
     durationMs: 1800,
@@ -246,7 +240,6 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
   {
     id: "eat_food",
     name: "Eat Food",
-    emoji: "🍔",
     description: "Chomp chomp → Too Full",
     nextState: "fat",
     durationMs: 1850,
@@ -254,7 +247,6 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
   {
     id: "burp",
     name: "Mega Burp",
-    emoji: "🫧",
     description: "Too many snacks → BURP!",
     nextState: "fat",
     durationMs: 1850,
@@ -262,7 +254,6 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
   {
     id: "get_dizzy",
     name: "Get Dizzy",
-    emoji: "💫",
     description: "Wobbly spin + orbiting stars",
     nextState: "idle",
     durationMs: 1900,
@@ -270,7 +261,6 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
   {
     id: "drink_potion",
     name: "Drink Magic Potion",
-    emoji: "🧪",
     description: "Bubbly elixir → Drunk",
     nextState: "drunk",
     durationMs: 2000,
@@ -278,7 +268,6 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
   {
     id: "energy_boost",
     name: "Energy Wings",
-    emoji: "⚡",
     description: "Wings activated → Hyper",
     nextState: "hyper",
     durationMs: 1900,
@@ -294,7 +283,6 @@ export type ShellyDeathAnimation =
 export interface ShellyDeathMeta {
   id: ShellyDeathAnimation;
   name: string;
-  emoji: string;
   caption: string;
 }
 
@@ -302,25 +290,21 @@ export const SHELLY_DEATHS: ShellyDeathMeta[] = [
   {
     id: "ufo",
     name: "UFO Abduction",
-    emoji: "🛸",
     caption: "aight imma head out",
   },
   {
     id: "glitch",
     name: "Glitch / BSOD",
-    emoji: "👾",
     caption: "shelly.exe stopped responding",
   },
   {
     id: "ascend",
     name: "Melted Puddle",
-    emoji: "🫠",
     caption: "literally melted · too hot fr",
   },
   {
     id: "crumble",
     name: "Thanos Snap",
-    emoji: "🫰",
     caption: "i don't feel so good...",
   },
 ];

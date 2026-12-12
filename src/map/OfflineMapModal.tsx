@@ -65,7 +65,6 @@ export function OfflineMapTrigger() {
         onClick={openMap}
         aria-haspopup="dialog"
       >
-        <span className="fmap-ico" aria-hidden="true">🗺️</span>
         <span>{t("mapOpenOffline")}</span>
       </button>
     </p>

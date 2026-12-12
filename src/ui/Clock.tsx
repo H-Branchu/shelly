@@ -28,5 +28,5 @@ export function Clock() {
     };
   }, []);
 
-  return <span className="chip chip-clock">🕒 {formatClock(now, lang)}</span>;
+  return <span className="chip chip-clock">{formatClock(now, lang)}</span>;
 }

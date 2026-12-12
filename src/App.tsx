@@ -39,6 +39,7 @@ import { ShellyStudio } from "./pages/ShellyStudio";
 import { ShellyStage } from "./shelly/ShellyStage";
 import { useAvatarVitals } from "./shelly/useAvatarVitals";
 import { Clock } from "./ui/Clock";
+import { BatteryIcon, BoltIcon, ShellMark, StepsIcon, TargetIcon } from "./ui/icons";
 import { Panel } from "./ui/Panel";
 import {
   CrewIcon,
@@ -537,7 +538,7 @@ function App() {
               <span
                 className={`chip ${evaluation.aboveThreshold ? "chip-high" : "chip-low"}`}
               >
-                🐚 {evaluation.healthPercent}%
+                <ShellMark /> {evaluation.healthPercent}%
               </span>
               {goalToday && (
                 <button
@@ -550,16 +551,19 @@ function App() {
                   aria-label={`${t("rewardsTitle")}: ${t("rewardsGoal")} ${goalToday.goal}%`}
                   onClick={() => setTab("crew")}
                 >
-                  🎯 {goalToday.average === null ? "—" : Math.round(goalToday.average)}/{goalToday.goal}%
+                  <TargetIcon />{" "}
+                  {goalToday.average === null ? "—" : Math.round(goalToday.average)}/{goalToday.goal}%
                 </button>
               )}
               {liveBattery && (
                 <span className={`chip chip-${batteryTone(liveBattery.level)}`}>
-                  {liveBattery.charging ? "⚡" : "🔋"} {liveBattery.level}%
+                  {liveBattery.charging ? <BoltIcon /> : <BatteryIcon />} {liveBattery.level}%
                 </span>
               )}
               {(pins.steps ?? reading?.steps) !== undefined && (
-                <span className="chip">👟 {(pins.steps ?? reading?.steps ?? 0).toLocaleString()}</span>
+                <span className="chip">
+                  <StepsIcon /> {(pins.steps ?? reading?.steps ?? 0).toLocaleString()}
+                </span>
               )}
             </span>
           </ShellyStage>
@@ -574,7 +578,7 @@ function App() {
                   className="home-pill"
                   onClick={() => setWrappedOpen(true)}
                 >
-                  🎁 {t("navWrapped")}
+                  {t("navWrapped")}
                 </button>
               )}
               <ShareStoryButton
@@ -584,7 +588,7 @@ function App() {
                 onShared={onStatusShared}
               />
               <button type="button" className="home-pill" onClick={() => setStudioOpen(true)}>
-                🐚 {t("openStudio")}
+                {t("openStudio")}
               </button>
             </div>
 
@@ -594,7 +598,6 @@ function App() {
                 <span
                   className={`vitals-ticket ${evaluation.earlyTicketEligible ? "ok" : "warn"}`}
                 >
-                  🎟️{" "}
                   {evaluation.earlyTicketEligible ? t("vitalsEligible") : t("vitalsAtRisk")}
                 </span>
               </div>
@@ -616,10 +619,10 @@ function App() {
                   {t("vitalsHealth")}: <strong>{evaluation.healthPercent}%</strong> ({t("vitalsThreshold")} ≥{threshold}% · {t("vitalsNeverDies")})
                 </span>
                 {evaluation.buffRemainingMin !== null && (
-                  <span className="vitals-pill buff">⚡ +{evaluation.buffRemainingMin}m</span>
+                  <span className="vitals-pill buff">+{evaluation.buffRemainingMin}m</span>
                 )}
                 {evaluation.crashRemainingMin !== null && (
-                  <span className="vitals-pill nerf">💤 -{evaluation.crashRemainingMin}m</span>
+                  <span className="vitals-pill nerf">-{evaluation.crashRemainingMin}m</span>
                 )}
                 {crewAvatar && (
                   <span
@@ -710,7 +713,6 @@ function App() {
 
       <Panel
         tone="mint"
-        icon="✅"
         title={t("permSettingsTitle")}
         action={
           <button type="button" className="panel-action" onClick={reopenChecklist}>
@@ -731,7 +733,7 @@ function App() {
             return (
               <li key={id}>
                 <span>
-                  {meta.icon} {t(meta.titleKey)}
+                  {t(meta.titleKey)}
                 </span>
                 <span className={`perm-pill perm-pill-${state}`}>{label}</span>
               </li>
@@ -757,7 +759,6 @@ function App() {
 
         <Panel
           tone="mint"
-          icon="🔋"
           title={t("battery")}
         action={
           liveBattery && (
@@ -852,14 +853,14 @@ function App() {
       </Panel>
 
       {devices.length > 0 && (
-        <Panel tone="sky" icon="📱" title={t("batteryDevices")}>
+        <Panel tone="sky" title={t("batteryDevices")}>
           <div className="device-grid">
             {devices.map((d) => (
               <div key={d.device_name} className="device-card">
                 <div className="device-top">
                   <strong>{d.device_name}</strong>
                   <span>
-                    {d.level}% {d.charging ? "⚡" : ""}
+                    {d.level}% {d.charging ? <BoltIcon /> : null}
                   </span>
                 </div>
                 <div className="battery-bar">
@@ -879,7 +880,6 @@ function App() {
 
       <Panel
         tone="lav"
-        icon="🕒"
         title={t("batteryHistory")}
         action={
           devices.length > 0 && (
@@ -908,7 +908,7 @@ function App() {
                   <div className="reading-title">
                     <strong>{r.device_name}</strong>
                     <span className={`badge ${batteryTone(r.level)}`}>
-                      {r.level}% {r.charging ? "⚡" : ""}
+                      {r.level}% {r.charging ? <BoltIcon /> : null}
                     </span>
                     {r.note && <span className="note">{r.note}</span>}
                   </div>
@@ -929,7 +929,7 @@ function App() {
         )}
       </Panel>
 
-      <Panel tone="peach" icon="📍" title={t("locTitle")}>
+      <Panel tone="peach" title={t("locTitle")}>
         <div className="btn-row">
           <button
             type="button"
@@ -996,7 +996,7 @@ function App() {
       </Panel>
 
       {inTauri && (
-        <Panel tone="sun" icon="👟" title={t("stepsTitle")}>
+        <Panel tone="sun" title={t("stepsTitle")}>
           <p className="stat-big">
             {reading ? reading.steps.toLocaleString() : "—"}
             {reading && (
@@ -1021,7 +1021,7 @@ function App() {
         </Panel>
       )}
 
-      <Panel tone="pink" icon="🔔" title={t("notifTitle")}>
+      <Panel tone="pink" title={t("notifTitle")}>
         <p className="muted">
           {t("notifReceivingAs")} <strong>{clientId}</strong>
         </p>
@@ -1068,7 +1068,7 @@ function App() {
       </Panel>
 
       {inTauri && (
-        <Panel tone="lav" icon="📵" title={t("phoneTitle")}>
+        <Panel tone="lav" title={t("phoneTitle")}>
           <p className="muted">{t("phoneIntro")}</p>
           <div className="btn-row">
             <button

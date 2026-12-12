@@ -167,9 +167,6 @@ export function WristbandPage() {
     };
     return (
       <main className="crew-page wb-page">
-        <div className="crew-emoji" aria-hidden>
-          🎟️
-        </div>
         <h1>{t("wbTitle")}</h1>
         <p className="crew-muted">{t("wbIntro")}</p>
         {simulatedBadge}
@@ -264,25 +261,21 @@ export function WristbandPage() {
           </p>
           <div className="wb-stats">
             <Stat
-              emoji="💧"
               label={t("wbWater")}
               value={`${(shown.water_ml / 1000).toLocaleString(locale)} L`}
               sub={`${t("wbLastAt")} ${time(shown.last_water_at)}`}
             />
             <Stat
-              emoji="🍔"
               label={t("wbFood")}
               value={String(shown.food_items)}
               sub={`${t("wbLastAt")} ${time(shown.last_food_at)}`}
             />
             <Stat
-              emoji="🍺"
               label={t("wbAlcohol")}
               value={`${shown.alcoholic_drinks} ${t("wbDrinks")}`}
               sub={`${shown.alcohol_units.toLocaleString(locale)} ${t("wbUnits")}`}
             />
             <Stat
-              emoji="⚡"
               label={t("wbCaffeine")}
               value={`${shown.energy_drinks} ${t("wbDrinks")}`}
               sub={`${t("wbLastAt")} ${time(shown.last_energy_drink_at)}`}
@@ -318,7 +311,6 @@ export function WristbandPage() {
                     )
                   }
                 >
-                  <span aria-hidden>{p.emoji}</span>
                   <span className="wb-product-name">{name(p)}</span>
                   <span className="crew-small">{lei(p.price)}</span>
                 </button>
@@ -426,8 +418,6 @@ export function WristbandPage() {
         ) : (
           <ul className="wb-recent">
             {band.recent.map((tx) => {
-              const first = tx.items[0];
-              const p = first ? byId.get(first.product_id) : undefined;
               const label =
                 tx.type === "top-up"
                   ? t("wbTopUpTx")
@@ -439,13 +429,6 @@ export function WristbandPage() {
                       .join(", ");
               return (
                 <li key={tx.id} className={tx.refunded ? "wb-refunded" : ""}>
-                  <span aria-hidden>
-                    {tx.type === "top-up"
-                      ? "💳"
-                      : tx.type === "refund"
-                        ? "↩️"
-                        : (p?.emoji ?? "🧾")}
-                  </span>
                   <span className="wb-recent-what">
                     {tx.type === "refund"
                       ? `${t("wbRefundTx")}: ${label}`
@@ -491,16 +474,12 @@ export function WristbandPage() {
 }
 
 function Stat(props: {
-  emoji: string;
   label: string;
   value: string;
   sub: string;
 }) {
   return (
     <div className="wb-stat">
-      <span className="wb-stat-emoji" aria-hidden>
-        {props.emoji}
-      </span>
       <span className="crew-small">{props.label}</span>
       <strong>{props.value}</strong>
       <span className="crew-small">{props.sub}</span>

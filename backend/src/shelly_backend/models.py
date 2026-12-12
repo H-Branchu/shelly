@@ -552,7 +552,6 @@ class ProductOut(SQLModel):
     id: str
     name_en: str
     name_ro: str
-    emoji: str
     price: int  # bani
     category: str
     volume_ml: int

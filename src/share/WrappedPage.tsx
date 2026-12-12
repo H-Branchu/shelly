@@ -34,9 +34,6 @@ export function WrappedPage({
   if (!isWrappedUnlocked()) {
     return (
       <main className="wrapped wrapped-locked">
-        <div className="wrapped-emoji" aria-hidden>
-          🔒
-        </div>
         <p>{t("wrappedLocked")}</p>
         <button type="button" className="wrapped-close" onClick={onClose}>
           {t("wrappedClose")}

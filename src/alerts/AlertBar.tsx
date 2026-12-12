@@ -263,7 +263,7 @@ export function AlertBar() {
           <div className="alerts-extra">
             {stuck && smsText && (
               <button type="button" onClick={() => void openSms(smsText)}>
-                💬 {t("alertSms")}
+                {t("alertSms")}
               </button>
             )}
             {lastKind === "sos" && (
@@ -272,7 +272,7 @@ export function AlertBar() {
                 className="alerts-112"
                 onClick={() => void callEmergency()}
               >
-                📞 {t("alertCall112")}
+                {t("alertCall112")}
               </button>
             )}
           </div>
@@ -285,7 +285,7 @@ export function AlertBar() {
               void ensureNotificationPermission().then(() => setAskNotif(false))
             }
           >
-            🔔 {t("alertNotifOn")}
+            {t("alertNotifOn")}
           </button>
         )}
       </div>

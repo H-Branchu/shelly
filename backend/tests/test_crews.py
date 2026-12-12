@@ -422,7 +422,7 @@ def test_demo_crew(client, monkeypatch):
     shelly = client.post("/api/auth/demo/demo_shelly").json()["token"]
     vlad = client.post("/api/auth/demo/demo_vlad").json()["token"]
     crew = crew_of(client, {"Authorization": f"Bearer {shelly}"})
-    assert crew["name"] == "Plaja Squad 🌊"
+    assert crew["name"] == "Plaja Squad"
     assert names(crew) == ["demo_shelly", "demo_ana", "demo_ioana", "demo_radu"]
     v = {"Authorization": f"Bearer {vlad}"}
     assert crew_of(client, v) is None

@@ -16,6 +16,7 @@ export const STORY_CAPTION = `${BEACH_PLEASE_HANDLE} ${BEACH_PLEASE_HASHTAG}`;
 /** Fully resolved (translated) text for one card. */
 export type StoryCard = {
   accent: string;
+  /** Fallback art when the Shelly rig cannot be drawn. */
   emoji: string;
   title: string;
   big: string | null;
@@ -24,12 +25,23 @@ export type StoryCard = {
   crewLine: string | null;
 };
 
+/**
+ * Same look as the app (theme.css): near-black canvas, neon green as the one
+ * loud colour, heavy uppercase Montserrat, hairline neon frame, glowing pill.
+ */
+const STORY_BG = "#050509";
+const STORY_NEON = "#00ff00";
+const STORY_INK = "#f5f5f7";
+const STORY_INK_SOFT = "#a3a3ad";
+const STORY_FONT = '"Montserrat Variable", system-ui, sans-serif';
+const font = (weight: number, px: number) => `${weight} ${px}px ${STORY_FONT}`;
+
 /** Shrink long names so the headline never overflows the card. */
 export function bigFontSize(text: string): number {
-  if (text.length <= 5) return 300;
-  if (text.length <= 8) return 220;
-  if (text.length <= 12) return 150;
-  return 100;
+  if (text.length <= 5) return 220;
+  if (text.length <= 8) return 170;
+  if (text.length <= 12) return 120;
+  return 88;
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -46,51 +58,157 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
-/** Draw one card on a canvas (browser only). Everything is local: works offline. */
-export function drawStoryCard(canvas: HTMLCanvasElement, card: StoryCard): void {
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** Letter-spaced text, like the app's uppercase labels (canvas has no CSS letter-spacing everywhere). */
+function spaced(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, spacing: number) {
+  const chars = [...text];
+  const widths = chars.map((c) => ctx.measureText(c).width);
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  let x = cx - total / 2;
+  const align = ctx.textAlign;
+  ctx.textAlign = "left";
+  chars.forEach((c, i) => {
+    ctx.fillText(c, x, y);
+    x += widths[i] + spacing;
+  });
+  ctx.textAlign = align;
+}
+
+/**
+ * Draw one card on a canvas (browser only). Everything is local: works offline.
+ * `shelly` is the real rig as an image (see shellySnapshot.ts); without it the
+ * card falls back to the slide's emoji.
+ */
+export function drawStoryCard(
+  canvas: HTMLCanvasElement,
+  card: StoryCard,
+  shelly: CanvasImageSource | null = null,
+): void {
   canvas.width = STORY_WIDTH;
   canvas.height = STORY_HEIGHT;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas unsupported");
-  const grad = ctx.createLinearGradient(0, 0, 0, STORY_HEIGHT);
-  grad.addColorStop(0, card.accent);
-  grad.addColorStop(1, "#14142b");
-  ctx.fillStyle = grad;
+  const cx = STORY_WIDTH / 2;
+
+  // Canvas + a soft glow of the slide accent behind Shelly (the app's
+  // "concert poster" Wrapped background, flattened into one image).
+  ctx.fillStyle = STORY_BG;
+  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+  const glow = ctx.createRadialGradient(cx, 720, 40, cx, 720, 820);
+  glow.addColorStop(0, `${card.accent}40`);
+  glow.addColorStop(0.55, `${card.accent}12`);
+  glow.addColorStop(1, `${STORY_BG}00`);
+  ctx.fillStyle = glow;
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
 
+  // Hairline neon frame, like the app's cards.
+  ctx.strokeStyle = "rgba(0, 255, 0, 0.35)";
+  ctx.lineWidth = 3;
+  roundRect(ctx, 48, 48, STORY_WIDTH - 96, STORY_HEIGHT - 96, 56);
+  ctx.stroke();
+
   ctx.textAlign = "center";
-  ctx.fillStyle = "#fff";
-  ctx.font = "260px sans-serif";
-  ctx.fillText(card.emoji, STORY_WIDTH / 2, 520);
-  ctx.font = "bold 76px sans-serif";
-  wrap(ctx, card.title, 900).forEach((l, i) => ctx.fillText(l, STORY_WIDTH / 2, 700 + i * 90));
-  if (card.big) {
-    ctx.font = `bold ${bigFontSize(card.big)}px sans-serif`;
-    ctx.fillText(card.big, STORY_WIDTH / 2, 1100);
+  ctx.textBaseline = "alphabetic";
+
+  // Brand line.
+  ctx.fillStyle = STORY_NEON;
+  ctx.font = font(800, 34);
+  spaced(ctx, "SHELLY × BEACH, PLEASE!", cx, 160, 6);
+
+  // Title: heavy uppercase, like the app's headings.
+  ctx.fillStyle = STORY_INK;
+  ctx.font = font(900, 78);
+  const titleLines = wrap(ctx, card.title.toUpperCase(), 900).slice(0, 3);
+  titleLines.forEach((l, i) => ctx.fillText(l, cx, 290 + i * 88));
+
+  // Shelly herself, on a neon spotlight puddle.
+  // A longer title takes room from Shelly, so everything below stays put.
+  const art = 600 - (titleLines.length - 1) * 88;
+  const artTop = 300 + titleLines.length * 88;
+  ctx.fillStyle = "rgba(0, 255, 0, 0.10)";
+  ctx.beginPath();
+  ctx.ellipse(cx, artTop + art * 0.86, art * 0.36, art * 0.07, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (shelly) {
+    ctx.drawImage(shelly, cx - art / 2, artTop, art, art);
+  } else {
+    ctx.font = `260px ${STORY_FONT}`;
+    ctx.fillText(card.emoji, cx, artTop + art * 0.62);
   }
-  // Without a big number the card would have a hole in the middle; pull the
-  // body up so it stays balanced.
-  const bodyTop = card.big ? 1260 : 1060;
-  ctx.font = "52px sans-serif";
-  wrap(ctx, card.body, 860).forEach((l, i) => ctx.fillText(l, STORY_WIDTH / 2, bodyTop + i * 68));
+
+  let y = artTop + art + 40;
+  if (card.big) {
+    const size = bigFontSize(card.big);
+    ctx.font = font(900, size);
+    ctx.fillStyle = STORY_NEON;
+    ctx.shadowColor = "rgba(0, 255, 0, 0.55)";
+    ctx.shadowBlur = 48;
+    ctx.fillText(card.big, cx, y + size * 0.78);
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+    y += size * 0.78 + 70;
+  } else {
+    y += 30;
+  }
+
+  ctx.fillStyle = STORY_INK_SOFT;
+  ctx.font = font(600, 46);
+  const bodyLines = wrap(ctx, card.body, 860).slice(0, 3);
+  bodyLines.forEach((l, i) => ctx.fillText(l, cx, y + i * 60));
+  y += bodyLines.length * 60;
 
   if (card.crewLine) {
-    ctx.font = "600 46px sans-serif";
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.fillText(card.crewLine, STORY_WIDTH / 2, bodyTop + 150);
+    ctx.fillStyle = STORY_INK;
+    ctx.font = font(800, 40);
+    spaced(ctx, card.crewLine.toUpperCase(), cx, y + 30, 3);
   }
 
-  // Footer: the tag that makes this a Beach Please story. Kept above y=1700:
-  // Instagram's viewer puts the reply bar over the last ~10% of the image, and
-  // the pre-post composer covers even more.
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 64px sans-serif";
-  ctx.fillText(BEACH_PLEASE_HANDLE, STORY_WIDTH / 2, 1620);
+  // Footer: the glowing neon pill with the tag that makes this a Beach Please
+  // story. Kept above y=1700: Instagram's viewer puts the reply bar over the
+  // last ~10% of the image, and the pre-post composer covers even more.
+  ctx.font = font(900, 56);
+  const pillW = Math.max(520, ctx.measureText(BEACH_PLEASE_HANDLE).width + 140);
+  const pillH = 116;
+  const pillY = 1560;
+  ctx.shadowColor = "rgba(0, 255, 0, 0.45)";
+  ctx.shadowBlur = 40;
+  ctx.fillStyle = STORY_NEON;
+  roundRect(ctx, cx - pillW / 2, pillY, pillW, pillH, pillH / 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = "transparent";
+  ctx.fillStyle = STORY_BG;
+  ctx.textBaseline = "middle";
+  ctx.fillText(BEACH_PLEASE_HANDLE, cx, pillY + pillH / 2 + 2);
+  ctx.textBaseline = "alphabetic";
 }
 
-export function cardToPngBlob(card: StoryCard): Promise<Blob> {
+/** Canvas only uses a web font that is already loaded; ask for it first. */
+async function loadStoryFonts(): Promise<void> {
+  try {
+    await Promise.all([
+      document.fonts.load(font(900, 78)),
+      document.fonts.load(font(600, 46)),
+      document.fonts.load(font(800, 34)),
+    ]);
+  } catch {
+    // system font fallback is fine
+  }
+}
+
+export async function cardToPngBlob(card: StoryCard, shelly: CanvasImageSource | null = null): Promise<Blob> {
+  await loadStoryFonts();
   const canvas = document.createElement("canvas");
-  drawStoryCard(canvas, card);
+  drawStoryCard(canvas, card, shelly);
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("png failed"))), "image/png"),
   );

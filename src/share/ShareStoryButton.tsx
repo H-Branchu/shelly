@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLang, type StringKey } from "../auth/i18n";
 import { shareStory } from "./instagram";
+import { renderShellyImage } from "./shellySnapshot";
 import { cardToPngBlob, type StoryCard } from "./storyCard";
 import type { Slide } from "./wrappedSlides";
 import "./share.css";
@@ -37,7 +38,8 @@ export function ShareStoryButton({ slide, label, compact = false, onShared }: Pr
   async function onClick() {
     setState("busy");
     try {
-      const result = await shareStory(await cardToPngBlob(slideToCard(slide, t)));
+      const shelly = await renderShellyImage(slide.shellyState);
+      const result = await shareStory(await cardToPngBlob(slideToCard(slide, t), shelly));
       if (result === "instagram" || result === "shared" || result === "downloaded") onShared?.();
       setState(
         result === "downloaded"

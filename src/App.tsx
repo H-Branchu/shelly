@@ -25,12 +25,14 @@ import { PERMISSION_META } from "./permissions/PermissionsGate";
 import { usePermissions } from "./permissions/PermissionsContext";
 import { ShareStoryButton } from "./share/ShareStoryButton";
 import { WrappedPage } from "./share/WrappedPage";
-import { buildStatusSlide } from "./share/wrappedSlides";
+import { buildStatusSlide, moodFromState } from "./share/wrappedSlides";
+import { buildWrappedStats } from "./share/wrappedStats";
+import { useSyncedStats } from "./share/useSyncedStats";
 import { RewardsCard } from "./rewards/RewardsCard";
 import { useReportHealth } from "./rewards/healthReport";
 import { clearRewards, setRewards, todaysGoal, useRewards } from "./rewards/store";
 import { isWrappedUnlocked, WRAPPED_PREVIEW } from "./share/wrappedGate";
-import type { MascotStatus, WrappedStats } from "./share/types";
+import type { MascotStatus } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
 import { ShellyStage } from "./shelly/ShellyStage";
 import { useAvatarVitals } from "./shelly/useAvatarVitals";
@@ -175,6 +177,19 @@ function App() {
     advanceTimeMinutes,
     resetVitals,
   } = useAvatarVitals();
+  // Refreshed whenever Wrapped opens; cached for offline.
+  const syncedStats = useSyncedStats(wrappedOpen);
+
+  // Sync the phone's step count to the stats table (private until the user
+  // opts in), so Wrapped and the realtime table read the same numbers. The
+  // plugin only reports every few minutes, so no extra throttling is needed.
+  const liveSteps = reading?.steps ?? null;
+  useEffect(() => {
+    if (liveSteps === null || liveSteps <= 0) return;
+    api.pushStats({ steps: liveSteps }).catch(() => {
+      // offline: the next reading will try again
+    });
+  }, [liveSteps]);
 
   // Daily goals (#39): the crew's average health for the day wins sponsor rewards.
   const inCrew = Boolean(user && crew);
@@ -469,16 +484,19 @@ function App() {
   }
 
   // Wrapped is a seasonal recap, not a permanent tab: it opens over Home.
-  // Wired to what actually exists today (crew size, steps); the rest stays null
-  // so the slides say "no data yet" instead of showing made-up numbers.
-  const wrappedStats: WrappedStats = {
+  // Personal numbers come from the realtime stats sync (/stats/me) plus the
+  // phone's live step count; Shelly's festival history is not tracked yet, so
+  // those slides stay honest "no data yet".
+  const wrappedStats = buildWrappedStats({
     displayName: user?.display_name ?? null,
-    personal: { steps: reading?.steps ?? null, waterBought: null, hoursAwake: null },
-    mascot: { lowestHealth: null, sunburns: null, daysAlive: null },
-  };
+    liveSteps: reading?.steps ?? null,
+    synced: syncedStats,
+  });
+  // The status story is the crew's Shelly exactly as the avatar engine has it.
   const mascotStatus: MascotStatus = {
     crewName: crew?.name ?? null,
-    mood: null,
+    shellyState: evaluation.baseState,
+    mood: moodFromState(evaluation.baseState),
     health: evaluation.healthPercent,
     members: crew?.members.length ?? null,
   };

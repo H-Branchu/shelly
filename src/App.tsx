@@ -339,7 +339,11 @@ function App() {
 
   async function startSteps() {
     try {
-      await requestPermission();
+      if (!(await requestPermission())) {
+        setStepsError(t("stepsDenied"));
+        return;
+      }
+      setStepsError("");
       await startTracking();
     } catch (e) {
       setStepsError(String(e));

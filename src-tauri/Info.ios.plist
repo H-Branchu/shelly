@@ -4,5 +4,7 @@
 <dict>
   <key>NSLocationWhenInUseUsageDescription</key>
   <string>shelly uses your location to show your current position and track it live while the app is open.</string>
+  <key>NSHealthShareUsageDescription</key>
+  <string>Shelly reads your step count to show your daily activity.</string>
 </dict>
 </plist>

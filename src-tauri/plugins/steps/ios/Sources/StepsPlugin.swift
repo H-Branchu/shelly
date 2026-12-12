@@ -1,6 +1,5 @@
 import HealthKit
 import Tauri
-import UIKit
 
 class StepsPlugin: Plugin {
     private let store = HKHealthStore()

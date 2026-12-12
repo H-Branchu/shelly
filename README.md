@@ -97,6 +97,11 @@ uninstalling. Pull requests do not build APKs.
   `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets. Keep that
   keystore: a different key means phones have to uninstall the old app before
   installing a new build.
+- The system status bar is hidden (Shelly shows its own clock and battery).
+  `src-tauri/gen/` is regenerated, so the committed
+  `src-tauri/android/MainActivity.kt` is copied over the generated one in CI.
+  After a local `bun run tauri android init`, copy it to
+  `src-tauri/gen/android/app/src/main/java/com/bylazar/shelly/MainActivity.kt`.
 - Rebuild `main` by hand from the Actions tab (`android` → Run workflow).
 
 ## Android screen activity

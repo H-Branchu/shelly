@@ -218,10 +218,6 @@ const strings = {
     pfpSaved: "Profile picture saved!",
     close: "Close",
     // home
-    serverLabel: "Server",
-    serverChecking: "checking…",
-    serverOnline: "online",
-    serverOffline: "offline",
     greetTitle: "Test the server",
     greetPlaceholder: "Enter a name...",
     greetButton: "Greet",
@@ -696,10 +692,6 @@ const strings = {
     pfpSaved: "Poza de profil a fost salvată!",
     close: "Închide",
     // home
-    serverLabel: "Server",
-    serverChecking: "se verifică…",
-    serverOnline: "online",
-    serverOffline: "offline",
     greetTitle: "Testează serverul",
     greetPlaceholder: "Scrie un nume...",
     greetButton: "Salută",

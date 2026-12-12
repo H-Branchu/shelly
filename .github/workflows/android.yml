@@ -193,6 +193,11 @@ jobs:
             sed -i '/^[[:space:]]*compileSdk = /a\    ndkVersion = "27.2.12479018"' "$android/app/build.gradle.kts"
           fi
 
+          # Hide the system status bar (the app draws its own clock/battery).
+          # gen/ is regenerated, so the committed MainActivity replaces it.
+          cp src-tauri/android/MainActivity.kt \
+            "$android/app/src/main/java/com/bylazar/shelly/MainActivity.kt"
+
           # Reuse Gradle task outputs across branches and runs (the local
           # build cache lives in ~/.gradle and survives checkout's clean).
           grep -q '^org.gradle.caching=' "$android/gradle.properties" \

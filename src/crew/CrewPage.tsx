@@ -10,6 +10,20 @@ import "./crew.css";
 /** Check for joins/leaves this often while the crew page is on screen. */
 const PAGE_REFRESH_MS = 10_000;
 
+/** The member's picture; the initial shows when there's none or it can't load (offline). */
+function CrewAvatar({ url, name }: { url?: string | null; name: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="crew-avatar" aria-hidden>
+      {url && !failed ? (
+        <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+      ) : (
+        name.slice(0, 1).toUpperCase()
+      )}
+    </span>
+  );
+}
+
 /** "My crew": who's in it, the invite (QR + code), and crew management.
  *  `children` (the daily goals) go between the header and the members. */
 export function CrewPage({ children }: { children?: ReactNode }) {
@@ -215,9 +229,7 @@ export function CrewPage({ children }: { children?: ReactNode }) {
         <ul className="crew-members">
           {crew.members.map((m) => (
             <li key={m.id}>
-              <span className="crew-avatar" aria-hidden>
-                {m.display_name.slice(0, 1).toUpperCase()}
-              </span>
+              <CrewAvatar url={m.avatar_url} name={m.display_name} />
               <span className="crew-member-name">
                 {m.display_name}
                 <small>@{m.username}</small>

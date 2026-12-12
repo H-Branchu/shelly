@@ -68,7 +68,8 @@ def test_old_database_gets_new_column_and_keeps_data(engine: Engine) -> None:
     with engine.connect() as conn:
         row = conn.execute(text("SELECT username, avatar_url FROM user")).one()
     assert row.username == "ana"
-    assert row.avatar_url is None
+    # Migration 2 hands every picture-less account a random default.
+    assert row.avatar_url.startswith("https://api.dicebear.com/")
 
 
 def test_database_that_already_has_the_column_is_fine(engine: Engine) -> None:
@@ -99,3 +100,27 @@ def test_database_newer_than_the_code_still_boots(engine: Engine) -> None:
     init_db(engine)
 
     assert version(engine) == LATEST_VERSION + 5
+
+
+def test_backfill_keeps_chosen_avatars_and_is_stable(engine: Engine) -> None:
+    make_old_database(engine)
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE user ADD COLUMN avatar_url VARCHAR"))
+        conn.execute(
+            text(
+                "INSERT INTO user (username, display_name, password_hash, is_demo, created_at, avatar_url) "
+                "VALUES ('vlad', 'Vlad', 'x', 0, '2026-01-01 00:00:00', 'https://api.dicebear.com/9.x/thumbs/svg?seed=mine')"
+            )
+        )
+        conn.execute(text("PRAGMA user_version = 1"))
+
+    init_db(engine)
+    with engine.connect() as conn:
+        rows = dict(conn.execute(text("SELECT username, avatar_url FROM user")).all())
+    assert rows["vlad"] == "https://api.dicebear.com/9.x/thumbs/svg?seed=mine"
+    assert rows["ana"].startswith("https://api.dicebear.com/")
+
+    init_db(engine)
+    with engine.connect() as conn:
+        again = dict(conn.execute(text("SELECT username, avatar_url FROM user")).all())
+    assert again == rows

@@ -278,9 +278,17 @@ def test_user_comes_from_token_not_body(client):
     assert names(res.json()) == ["ana", "vlad"]
 
 
-def test_team_page_shows_only_names_and_roles(client):
+def test_team_page_shows_only_names_roles_and_pictures(client):
     crew = create(client, user(client, "ana")).json()
-    assert set(crew["members"][0]) == {"id", "username", "display_name", "is_owner", "joined_at"}
+    assert set(crew["members"][0]) == {
+        "id",
+        "username",
+        "display_name",
+        "avatar_url",
+        "is_owner",
+        "joined_at",
+    }
+    assert crew["members"][0]["avatar_url"].startswith("https://api.dicebear.com/")
 
 
 # --- 4. leaving / kicking / deleting ------------------------------------------------

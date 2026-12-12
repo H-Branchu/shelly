@@ -36,6 +36,7 @@ import type { MascotStatus } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
 import { ShellyStage } from "./shelly/ShellyStage";
 import { useAvatarVitals } from "./shelly/useAvatarVitals";
+import { Clock } from "./ui/Clock";
 import { Panel } from "./ui/Panel";
 import {
   CrewIcon,
@@ -555,15 +556,7 @@ function App() {
       <>
         <main className="home-full">
           <ShellyStage fill state={evaluation.baseState} action={activeAction}>
-            <span className={`chip ${online === false ? "chip-bad" : online ? "chip-good" : ""}`}>
-              <i className="chip-dot" aria-hidden />
-              {t("serverLabel")}{" "}
-              {online === null
-                ? t("serverChecking")
-                : online
-                  ? t("serverOnline")
-                  : t("serverOffline")}
-            </span>
+            <Clock />
             <span className="home-chips">
               <span
                 className={`chip ${evaluation.aboveThreshold ? "chip-high" : "chip-low"}`}

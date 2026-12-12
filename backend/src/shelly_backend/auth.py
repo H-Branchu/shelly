@@ -26,6 +26,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, delete, select
 
+from .avatars import random_default_avatar
 from .db import get_session
 from .models import (
     AuthResponse,
@@ -180,6 +181,7 @@ def signup(body: SignupRequest, session: SessionDep, request: Request) -> AuthRe
         username=username,
         display_name=(body.display_name or "").strip() or body.username.strip(),
         password_hash=hash_password(body.password),
+        avatar_url=random_default_avatar(),
     )
     session.add(user)
     try:
@@ -280,6 +282,7 @@ def seed_demo_accounts(session: Session) -> None:
                     display_name=display_name,
                     password_hash=hash_password(secrets.token_urlsafe(32)),
                     is_demo=True,
+                    avatar_url=random_default_avatar(),
                 )
             )
     session.commit()

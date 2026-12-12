@@ -5,7 +5,7 @@ const mockCheckLocation = mock(async () => true as boolean | null);
 const mockRequestLocation = mock(async () => true);
 const mockCheckNotif = mock(async () => true);
 const mockEnsureNotif = mock(async () => true);
-const mockStepsPerm = mock(async () => undefined);
+const mockStepsPerm = mock(async () => true);
 const mockStepsStart = mock(async () => undefined);
 const mockPhoneCheck = mock(async () => ({ status: "granted" as const }));
 const mockPhoneOpen = mock(async () => ({ status: "opened" as const }));
@@ -50,9 +50,11 @@ const {
   grantPermission,
   initialPermissions,
   isChecklistDone,
+  loadPermissionStates,
   markChecklistDone,
   PERMISSIONS_DONE_KEY,
   probePermissions,
+  savePermissionStates,
 } = await import("../src/permissions/permissions");
 
 const store = new Map<string, string>();
@@ -86,6 +88,7 @@ beforeEach(() => {
   mockCheckNotif.mockResolvedValue(true);
   mockEnsureNotif.mockResolvedValue(true);
   mockPhoneCheck.mockResolvedValue({ status: "granted" });
+  mockStepsPerm.mockResolvedValue(true);
 });
 
 describe("permissions checklist", () => {
@@ -110,6 +113,23 @@ describe("permissions checklist", () => {
     expect(isChecklistDone()).toBe(true);
     markChecklistDone(false);
     expect(isChecklistDone()).toBe(false);
+  });
+
+  test("checklist answers survive a reload", () => {
+    const states = initialPermissions();
+    states.location = "granted";
+    states.phoneActivity = "denied";
+    savePermissionStates(states);
+
+    const reloaded = loadPermissionStates();
+    expect(reloaded.location).toBe("granted");
+    expect(reloaded.phoneActivity).toBe("denied");
+    expect(reloaded.statsTable).toBe("pending");
+  });
+
+  test("a corrupt saved checklist falls back to a fresh one", () => {
+    store.set("shelly.permissionsState", "{not json");
+    expect(loadPermissionStates()).toEqual(initialPermissions());
   });
 
   test("on web, sensor permissions grant without calling native APIs, while statsTable calls backend", async () => {
@@ -138,6 +158,12 @@ describe("permissions checklist", () => {
     expect(mockStepsStart).toHaveBeenCalledTimes(1);
   });
 
+  test("on Android, a refused Health permission is reported as denied and never starts tracking", async () => {
+    mockStepsPerm.mockResolvedValueOnce(false);
+    expect(await grantPermission("steps", true)).toBe("denied");
+    expect(mockStepsStart).not.toHaveBeenCalled();
+  });
+
   test("probePermissions checks backend consent on web and native APIs on Android", async () => {
     mockStatsConsent.mockResolvedValueOnce({ shared: true });
     const webStates = await probePermissions(false);
@@ -151,5 +177,11 @@ describe("permissions checklist", () => {
     expect(androidStates.location).toBe("granted");
     expect(androidStates.notifications).toBe("granted");
     expect(androidStates.phoneActivity).toBe("granted");
+  });
+
+  test("an unreachable consent endpoint reports unknown, never a downgrade", async () => {
+    mockStatsConsent.mockRejectedValueOnce(new Error("network"));
+    const offline = await probePermissions(false);
+    expect(offline.statsTable).toBeNull();
   });
 });

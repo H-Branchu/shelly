@@ -248,6 +248,8 @@ const strings = {
     permContinue: "Let's go",
     permSettingsTitle: "Permissions",
     permReview: "Review checklist",
+    permSkip: "Skip for now",
+    permOfflineHint: "No signal? Skip and finish the checklist later from Settings.",
     // dev stats editor
     devStatsTitle: "Edit my stats (dev)",
     devStatsIntro: "Override your steps, sleep, and water directly on the server.",
@@ -687,6 +689,8 @@ const strings = {
     permContinue: "Hai să mergem",
     permSettingsTitle: "Permisiuni",
     permReview: "Revizuiește lista",
+    permSkip: "Sari peste deocamdată",
+    permOfflineHint: "Nu ai semnal? Sari peste și termină lista mai târziu din Setări.",
     // dev stats editor
     devStatsTitle: "Editează statisticile (dev)",
     devStatsIntro: "Suprascrie direct pe server pașii, orele de somn și apa.",

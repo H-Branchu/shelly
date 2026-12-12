@@ -54,7 +54,8 @@ function statusLabel(state: PermissionState, t: (key: StringKey) => string): str
  * permission (including the realtime stats table opt-in) before entering Shelly.
  */
 export function PermissionsGate({ children }: { children: ReactNode }) {
-  const { android, done, states, busyId, error, canContinue, request, complete } = usePermissions();
+  const { android, done, states, busyId, error, canContinue, request, complete, skip } =
+    usePermissions();
   const { t } = useLang();
 
   if (done) return <>{children}</>;
@@ -109,22 +110,31 @@ export function PermissionsGate({ children }: { children: ReactNode }) {
 
         {error && (
           <p className="auth-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
+
+        {error && <p className="perm-offline-hint">{t("permOfflineHint")}</p>}
 
         <footer className="perm-footer">
           <span className="perm-progress">
             {grantedCount} / {PERMISSION_IDS.length}
           </span>
-          <button
-            type="button"
-            className="auth-submit perm-continue"
-            onClick={complete}
-            disabled={!canContinue}
-          >
-            {t("permContinue")}
-          </button>
+          <div className="perm-actions">
+            {/* Never trap a user behind a prompt: no signal, or a permission
+                the OS refuses, must not hide the map and the SOS button. */}
+            <button type="button" className="auth-link perm-skip" onClick={skip}>
+              {t("permSkip")}
+            </button>
+            <button
+              type="button"
+              className="auth-submit perm-continue"
+              onClick={complete}
+              disabled={!canContinue}
+            >
+              {t("permContinue")}
+            </button>
+          </div>
         </footer>
       </div>
     </main>

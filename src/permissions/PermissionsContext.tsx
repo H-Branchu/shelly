@@ -7,14 +7,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { authErrorKey, type StringKey } from "../auth/i18n";
 import {
   canCompleteChecklist,
   grantPermission,
-  initialPermissions,
   isAndroidTauri,
   isChecklistDone,
+  loadPermissionStates,
   markChecklistDone,
   probePermissions,
+  savePermissionStates,
   type PermissionId,
   type PermissionsMap,
 } from "./permissions";
@@ -24,11 +26,14 @@ type PermissionsContextValue = {
   done: boolean;
   states: PermissionsMap;
   busyId: PermissionId | null;
-  error: string | null;
+  /** Already translated by the caller; kept as a key so the language can switch. */
+  error: StringKey | null;
   canContinue: boolean;
   request: (id: PermissionId) => Promise<void>;
   refresh: () => Promise<void>;
   complete: () => void;
+  /** Escape hatch: no signal or a permission the OS refuses must never trap a user. */
+  skip: () => void;
   reopenChecklist: () => void;
 };
 
@@ -37,9 +42,9 @@ const PermissionsContext = createContext<PermissionsContextValue | null>(null);
 export function PermissionsProvider({ children }: { children: ReactNode }) {
   const android = useMemo(() => isAndroidTauri(), []);
   const [done, setDone] = useState<boolean>(() => isChecklistDone());
-  const [states, setStates] = useState<PermissionsMap>(initialPermissions);
+  const [states, setStates] = useState<PermissionsMap>(loadPermissionStates);
   const [busyId, setBusyId] = useState<PermissionId | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<StringKey | null>(null);
 
   const refresh = useCallback(async () => {
     const probed = await probePermissions(android);
@@ -56,7 +61,8 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
             : probed.phoneActivity === "denied"
               ? "denied"
               : prev.phoneActivity,
-        statsTable: probed.statsTable,
+        // null means the server could not be asked: keep what we know.
+        statsTable: probed.statsTable ?? prev.statsTable,
       };
     });
   }, [android]);
@@ -64,6 +70,10 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    savePermissionStates(states);
+  }, [states]);
 
   // Returning from Android Settings (e.g. Usage Access) does not fire a callback;
   // re-probe on window focus so the checklist updates automatically.
@@ -86,7 +96,9 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
         setStates((prev) => ({ ...prev, [id]: nextState }));
       } catch (err) {
         setStates((prev) => ({ ...prev, [id]: "denied" }));
-        setError(err instanceof Error ? err.message : String(err));
+        // Raw errors are network/timeout noise ("network", "The operation was
+        // aborted") in a language the audience may not read; show real copy.
+        setError(authErrorKey(err));
       } finally {
         setBusyId(null);
       }
@@ -108,6 +120,15 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  // Festival wifi dies, and an OS can refuse a permission for good. Neither may
+  // lock a logged-in user out of the offline map or the SOS button: skipping
+  // just records that the checklist is done, and Settings keeps a "Review
+  // checklist" button for later.
+  const skip = useCallback(() => {
+    markChecklistDone(true);
+    setDone(true);
+  }, []);
+
   const value = useMemo<PermissionsContextValue>(
     () => ({
       android,
@@ -119,9 +140,10 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
       request,
       refresh,
       complete,
+      skip,
       reopenChecklist,
     }),
-    [android, done, states, busyId, error, canContinue, request, refresh, complete, reopenChecklist],
+    [android, done, states, busyId, error, canContinue, request, refresh, complete, skip, reopenChecklist],
   );
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;

@@ -105,10 +105,24 @@
 
 .perm-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.6rem 1rem;
   padding-top: 0.25rem;
+}
+
+.perm-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.perm-offline-hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
 }
 
 .perm-progress {
@@ -118,6 +132,61 @@
 
 .perm-continue {
   min-width: 10rem;
+}
+
+/* A 360px phone squeezes the copy into 4-word lines with the button beside it;
+   let the button drop to its own row and give the description the width. */
+@media (max-width: 420px) {
+  .perm-card {
+    padding: 1.15rem 0.9rem;
+  }
+
+  .perm-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "icon copy"
+      "btn btn";
+    column-gap: 0.6rem;
+    row-gap: 0.5rem;
+    align-items: start;
+  }
+
+  .perm-icon {
+    grid-area: icon;
+  }
+
+  .perm-copy {
+    grid-area: copy;
+  }
+
+  .perm-btn {
+    grid-area: btn;
+    justify-self: end;
+  }
+
+  .perm-continue {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  /* Stack: progress, full-width "Let's go", then the quiet skip link under it.
+     At 360px a side-by-side row breaks both labels onto two lines. */
+  .perm-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .perm-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    margin-left: 0;
+  }
+
+  .perm-skip {
+    align-self: center;
+    white-space: nowrap;
+  }
 }
 
 /* Compact summary list inside Settings */

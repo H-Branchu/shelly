@@ -50,6 +50,39 @@ export function markChecklistDone(done: boolean): void {
   }
 }
 
+/**
+ * The checklist answers are cached too: on web the sensor items are simulated
+ * toggles with no OS to ask afterwards, so without this the Settings summary
+ * would read "Pending" for everything after every reload.
+ */
+export const PERMISSIONS_STATE_KEY = `${STORAGE_PREFIX}permissionsState`;
+
+export function loadPermissionStates(): PermissionsMap {
+  const states = initialPermissions();
+  try {
+    const raw = localStorage.getItem(PERMISSIONS_STATE_KEY);
+    if (!raw) return states;
+    const saved = JSON.parse(raw) as Partial<Record<PermissionId, PermissionState>>;
+    for (const id of PERMISSION_IDS) {
+      const value = saved[id];
+      if (value === "granted" || value === "denied" || value === "pending") {
+        states[id] = value;
+      }
+    }
+  } catch {
+    // Corrupt or unavailable storage: fall back to a fresh checklist.
+  }
+  return states;
+}
+
+export function savePermissionStates(states: PermissionsMap): void {
+  try {
+    localStorage.setItem(PERMISSIONS_STATE_KEY, JSON.stringify(states));
+  } catch {
+    // Storage unavailable; the current session still works.
+  }
+}
+
 export function initialPermissions(): PermissionsMap {
   return {
     location: "pending",
@@ -71,15 +104,21 @@ export function canCompleteChecklist(states: PermissionsMap): boolean {
 }
 
 /** Probe current permission states without triggering OS prompts. */
-export async function probePermissions(android: boolean): Promise<PermissionsMap> {
-  const next = initialPermissions();
+export type ProbedPermissions = Omit<PermissionsMap, "statsTable"> & {
+  /** null when the consent check could not reach the server (no signal). */
+  statsTable: PermissionState | null;
+};
+
+export async function probePermissions(android: boolean): Promise<ProbedPermissions> {
+  const next: ProbedPermissions = { ...initialPermissions(), statsTable: null };
 
   // Stats consent is real on both Android and Web.
   try {
     const res = await api.statsConsent();
-    if (res.shared) next.statsTable = "granted";
+    next.statsTable = res.shared ? "granted" : "pending";
   } catch {
-    // Offline or unreachable: keep pending so the user can retry.
+    // Offline or unreachable: report "unknown" instead of pretending the user
+    // never opted in, so a cached consent survives a flaky festival network.
   }
 
   if (!android) {
@@ -135,7 +174,11 @@ export async function grantPermission(
       return ok ? "granted" : "denied";
     }
     case "steps": {
-      await requestStepsPermission();
+      // The plugin resolves whether the OS actually granted Health Connect /
+      // HealthKit access; starting the tracker without it would silently show
+      // 0 steps while the checklist claims the permission is fine.
+      const granted = await requestStepsPermission();
+      if (!granted) return "denied";
       await startTracking();
       return "granted";
     }

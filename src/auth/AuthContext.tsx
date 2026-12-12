@@ -1,40 +1,78 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, tokenStore, type AuthResponse, type User } from "../api";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { api, session, setUnauthorizedHandler, type AuthResponse, type User } from "../api";
 
 type AuthState = {
-  /** The logged-in user, or null when logged out. */
+  /** The logged-in user, or null when logged out. Available offline from the cache. */
   user: User | null;
-  /** True while we check a saved token on startup. */
-  loading: boolean;
+  /** False when the device has no connection. */
+  online: boolean;
   login: (username: string, password: string) => Promise<void>;
-  signup: (username: string, password: string, displayName?: string) => Promise<void>;
+  signup: (
+    username: string,
+    password: string,
+    displayName: string,
+    is16OrOlder: boolean,
+  ) => Promise<void>;
+  demoLogin: (username: string) => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Start from the cached session: the app opens instantly, even with no signal.
+  const [user, setUser] = useState<User | null>(() =>
+    session.token() ? session.cachedUser() : null,
+  );
+  const [online, setOnline] = useState(navigator.onLine);
 
-  // On startup, if a token was saved, ask the backend who it belongs to.
-  useEffect(() => {
-    if (!tokenStore.get()) {
-      setLoading(false);
-      return;
-    }
-    api
-      .me()
-      .then(setUser)
-      .catch((e) => {
-        // Only forget the token if the backend rejected it (not if it's offline).
-        if (e instanceof ApiError && e.status === 401) tokenStore.clear();
-      })
-      .finally(() => setLoading(false));
+  const forget = useCallback(() => {
+    session.wipe();
+    setUser(null);
   }, []);
 
+  // Track connectivity.
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+
+  // Any request that gets 401 with our token means the session is gone server-side
+  // (expired, logged out elsewhere, account deleted): log out on this device too.
+  useEffect(() => {
+    setUnauthorizedHandler(forget);
+    return () => setUnauthorizedHandler(null);
+  }, [forget]);
+
+  // Whenever we're (back) online, quietly re-check the saved session and refresh
+  // the cached profile. Network errors keep the cached session; only a 401 logs out.
+  useEffect(() => {
+    if (!online || !session.token()) return;
+    api
+      .me()
+      .then((fresh) => {
+        session.saveUser(fresh);
+        setUser(fresh);
+      })
+      .catch(() => {});
+  }, [online]);
+
   const accept = useCallback((res: AuthResponse) => {
-    tokenStore.set(res.token);
+    session.save(res.token, res.user);
     setUser(res.user);
   }, []);
 
@@ -44,23 +82,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signup = useCallback(
-    async (username: string, password: string, displayName?: string) =>
-      accept(await api.signup(username, password, displayName)),
+    async (username: string, password: string, displayName: string, is16OrOlder: boolean) =>
+      accept(await api.signup(username, password, displayName, is16OrOlder)),
+    [accept],
+  );
+
+  const demoLogin = useCallback(
+    async (username: string) => accept(await api.demoLogin(username)),
     [accept],
   );
 
   const logout = useCallback(async () => {
     try {
-      await api.logout();
+      await api.logout(); // revoke the token server-side when we can
     } catch {
-      // Logging out locally is what matters.
+      // offline: still log out on this device
     }
-    tokenStore.clear();
-    setUser(null);
-  }, []);
+    forget();
+  }, [forget]);
+
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await api.deleteAccount(password);
+      forget();
+    },
+    [forget],
+  );
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider
+      value={{ user, online, login, signup, demoLogin, logout, deleteAccount }}
+    >
       {children}
     </AuthContext.Provider>
   );

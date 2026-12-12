@@ -1,55 +1,89 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api, type User } from "../api";
 import { useAuth } from "./AuthContext";
+import { authErrorKey, useLang, type StringKey } from "./i18n";
 import "./auth.css";
 
 type Mode = "login" | "signup";
 
+/** One-tap demo logins: only shown when built with VITE_DEMO_LOGIN=1 AND the backend runs with SHELLY_DEMO=1. */
+const DEMO_UI = import.meta.env.VITE_DEMO_LOGIN === "1";
+
 export function LoginPage() {
-  const { login, signup } = useAuth();
+  const { login, signup, demoLogin, online } = useAuth();
+  const { lang, setLang, t } = useLang();
   const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [is16, setIs16] = useState(false);
+  const [error, setError] = useState<StringKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false); // blocks double taps before React re-renders
+  const [demoAccounts, setDemoAccounts] = useState<User[]>([]);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError("");
+  useEffect(() => {
+    if (DEMO_UI && online) api.demoAccounts().then(setDemoAccounts).catch(() => {});
+  }, [online]);
+
+  async function run(action: () => Promise<void>) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setError(null);
     setBusy(true);
     try {
-      if (mode === "login") await login(username.trim(), password);
-      else await signup(username.trim(), password, displayName.trim());
+      await action();
     } catch (err) {
-      setError(
-        err instanceof TypeError
-          ? "Can't reach the server. Is the backend running?"
-          : err instanceof Error
-            ? err.message
-            : String(err),
-      );
+      setError(authErrorKey(err));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
 
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (mode === "signup" && !is16) {
+      setError("errAge");
+      return;
+    }
+    run(() =>
+      mode === "login"
+        ? login(username.trim(), password)
+        : signup(username.trim(), password, displayName.trim(), is16),
+    );
+  }
+
   function switchMode(next: Mode) {
     setMode(next);
-    setError("");
+    setError(null);
   }
 
   return (
     <main className="auth">
       <div className="auth-card">
+        <div className="auth-lang">
+          <button
+            type="button"
+            className={lang === "en" ? "active" : ""}
+            onClick={() => setLang("en")}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            className={lang === "ro" ? "active" : ""}
+            onClick={() => setLang("ro")}
+          >
+            RO
+          </button>
+        </div>
+
         <div className="auth-shell" aria-hidden>
           🐚
         </div>
         <h1 className="auth-title">Shelly</h1>
-        <p className="auth-tagline">
-          {mode === "login"
-            ? "Welcome back. Shelly missed you (and your water bottle)."
-            : "Make an account and adopt your festival shell."}
-        </p>
+        <p className="auth-tagline">{mode === "login" ? t("taglineLogin") : t("taglineSignup")}</p>
 
         <div className="auth-tabs" role="tablist">
           <button
@@ -59,7 +93,7 @@ export function LoginPage() {
             className={mode === "login" ? "active" : ""}
             onClick={() => switchMode("login")}
           >
-            Log in
+            {t("login")}
           </button>
           <button
             type="button"
@@ -68,39 +102,44 @@ export function LoginPage() {
             className={mode === "signup" ? "active" : ""}
             onClick={() => switchMode("signup")}
           >
-            Sign up
+            {t("signup")}
           </button>
         </div>
 
+        {!online && <p className="auth-offline">{t("offline")}</p>}
+
         <form className="auth-form" onSubmit={submit}>
           <label>
-            Username
+            {t("username")}
             <input
               value={username}
               onChange={(e) => setUsername(e.currentTarget.value)}
               autoComplete="username"
               autoCapitalize="none"
-              placeholder="e.g. sunburnt_sam"
+              placeholder={t("usernamePlaceholder")}
               required
               minLength={mode === "signup" ? 3 : 1}
               maxLength={30}
+              pattern={mode === "signup" ? "\\s*[A-Za-z0-9_.]+\\s*" : undefined}
             />
           </label>
 
           {mode === "signup" && (
             <label>
-              Display name <span className="auth-optional">(optional)</span>
+              <span>
+                {t("displayName")} <span className="auth-optional">{t("optional")}</span>
+              </span>
               <input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.currentTarget.value)}
-                placeholder="What Shelly calls you"
+                placeholder={t("displayNamePlaceholder")}
                 maxLength={50}
               />
             </label>
           )}
 
           <label>
-            Password
+            {t("password")}
             <input
               type="password"
               value={password}
@@ -112,16 +151,45 @@ export function LoginPage() {
             />
           </label>
 
+          {mode === "signup" && (
+            <label className="auth-check">
+              <input
+                type="checkbox"
+                checked={is16}
+                onChange={(e) => setIs16(e.currentTarget.checked)}
+              />
+              {t("ageCheck")}
+            </label>
+          )}
+
           {error && (
             <p className="auth-error" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
 
-          <button type="submit" className="auth-submit" disabled={busy}>
-            {busy ? "One sec…" : mode === "login" ? "Log in" : "Create account"}
+          <button type="submit" className="auth-submit" disabled={busy || !online}>
+            {busy ? t("busy") : mode === "login" ? t("login") : t("createAccount")}
           </button>
         </form>
+
+        {demoAccounts.length > 0 && (
+          <div className="auth-demo">
+            <p>{t("demoTitle")}</p>
+            <div>
+              {demoAccounts.map((u) => (
+                <button
+                  key={u.username}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => run(() => demoLogin(u.username))}
+                >
+                  {u.display_name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );

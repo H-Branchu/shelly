@@ -24,6 +24,7 @@ class User(SQLModel, table=True):
     username: str = Field(index=True, unique=True)
     display_name: str
     password_hash: str
+    is_demo: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -44,17 +45,30 @@ class SignupRequest(SQLModel):
     username: str = Field(min_length=3, max_length=30)
     password: str = Field(min_length=6, max_length=128)
     display_name: str | None = Field(default=None, max_length=50)
+    # Romania's digital consent age is 16 (GDPR art. 8).
+    is_16_or_older: bool
 
     @field_validator("username")
     @classmethod
     def username_chars(cls, v: str) -> str:
-        if not USERNAME_RE.match(v):
+        if not USERNAME_RE.match(v.strip()):
             raise ValueError("Use only letters, numbers, dots and underscores")
+        return v
+
+    @field_validator("is_16_or_older")
+    @classmethod
+    def must_be_16(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError("You must be 16 or older to use Shelly")
         return v
 
 
 class LoginRequest(SQLModel):
     username: str = Field(min_length=1, max_length=30)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class DeleteAccountRequest(SQLModel):
     password: str = Field(min_length=1, max_length=128)
 
 

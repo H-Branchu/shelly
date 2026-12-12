@@ -1,7 +1,18 @@
+import pytest
+
+from shelly_backend import auth as auth_module
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    auth_module.failed_logins.reset()
+    auth_module.signups.reset()
+    yield
+
+
 def signup(client, username="shelly", password="beachplease", **extra):
-    return client.post(
-        "/api/auth/signup", json={"username": username, "password": password, **extra}
-    )
+    body = {"username": username, "password": password, "is_16_or_older": True, **extra}
+    return client.post("/api/auth/signup", json=body)
 
 
 def auth(token):
@@ -18,8 +29,8 @@ def test_signup_returns_token_and_user(client):
     assert "password_hash" not in body["user"]
 
 
-def test_duplicate_username_rejected(client):
-    signup(client)
+def test_username_is_trimmed_and_lowercased(client):
+    assert signup(client, username="  Shelly ").json()["user"]["username"] == "shelly"
     assert signup(client, username="SHELLY").status_code == 409
 
 
@@ -27,6 +38,14 @@ def test_signup_validation(client):
     assert signup(client, username="ab").status_code == 422
     assert signup(client, password="123").status_code == 422
     assert signup(client, username="has space").status_code == 422
+
+
+def test_signup_requires_age_16(client):
+    res = client.post(
+        "/api/auth/signup", json={"username": "kiddo", "password": "beachplease"}
+    )
+    assert res.status_code == 422
+    assert signup(client, username="kiddo", is_16_or_older=False).status_code == 422
 
 
 def test_login_and_me(client):
@@ -39,12 +58,36 @@ def test_login_and_me(client):
     assert me.json()["username"] == "shelly"
 
 
-def test_wrong_password(client):
+def test_wrong_password_and_unknown_user_look_the_same(client):
     signup(client)
-    res = client.post("/api/auth/login", json={"username": "shelly", "password": "nope123"})
-    assert res.status_code == 401
-    res = client.post("/api/auth/login", json={"username": "ghost", "password": "nope123"})
-    assert res.status_code == 401
+    wrong = client.post("/api/auth/login", json={"username": "shelly", "password": "nope123"})
+    ghost = client.post("/api/auth/login", json={"username": "ghost", "password": "nope123"})
+    assert wrong.status_code == ghost.status_code == 401
+    assert wrong.json() == ghost.json()
+
+
+def test_login_rate_limited_per_username(client):
+    signup(client)
+    bad = {"username": "shelly", "password": "wrongpass"}
+    for _ in range(10):
+        assert client.post("/api/auth/login", json=bad).status_code == 401
+    assert client.post("/api/auth/login", json=bad).status_code == 429
+    # even the right password is blocked until the window passes
+    good = {"username": "shelly", "password": "beachplease"}
+    assert client.post("/api/auth/login", json=good).status_code == 429
+    # other users are not affected
+    signup(client, username="other")
+    assert (
+        client.post("/api/auth/login", json={"username": "other", "password": "beachplease"})
+        .status_code
+        == 200
+    )
+
+
+def test_signup_rate_limited(client):
+    for i in range(30):
+        signup(client, username=f"user{i}")
+    assert signup(client, username="onemore").status_code == 429
 
 
 def test_me_requires_token(client):
@@ -52,10 +95,51 @@ def test_me_requires_token(client):
     assert client.get("/api/auth/me", headers=auth("bogus")).status_code == 401
 
 
-def test_logout_invalidates_token(client):
+def test_logout_invalidates_only_that_device(client):
+    phone = signup(client).json()["token"]
+    laptop = client.post(
+        "/api/auth/login", json={"username": "shelly", "password": "beachplease"}
+    ).json()["token"]
+    assert client.post("/api/auth/logout", headers=auth(phone)).status_code == 204
+    assert client.get("/api/auth/me", headers=auth(phone)).status_code == 401
+    assert client.get("/api/auth/me", headers=auth(laptop)).status_code == 200
+
+
+def test_delete_account(client):
     token = signup(client).json()["token"]
-    assert client.post("/api/auth/logout", headers=auth(token)).status_code == 204
+    url = "/api/auth/delete-account"
+    assert client.post(url, json={"password": "wrong"}, headers=auth(token)).status_code == 403
+    assert client.post(url, json={"password": "beachplease"}).status_code == 401
+    res = client.post(url, json={"password": "beachplease"}, headers=auth(token))
+    assert res.status_code == 204
     assert client.get("/api/auth/me", headers=auth(token)).status_code == 401
+    login = client.post("/api/auth/login", json={"username": "shelly", "password": "beachplease"})
+    assert login.status_code == 401
+    # username is free again
+    assert signup(client).status_code == 201
+
+
+def test_demo_login_off_by_default(client, monkeypatch):
+    monkeypatch.delenv("SHELLY_DEMO", raising=False)
+    assert client.get("/api/auth/demo").status_code == 404
+    assert client.post("/api/auth/demo/demo_shelly").status_code == 404
+
+
+def test_demo_login_only_for_demo_accounts(client, monkeypatch):
+    from shelly_backend.db import get_session
+
+    monkeypatch.setenv("SHELLY_DEMO", "1")
+    session = next(client.app.dependency_overrides[get_session]())
+    auth_module.seed_demo_accounts(session)
+    signup(client, username="real_user")
+
+    names = [u["username"] for u in client.get("/api/auth/demo").json()]
+    assert names == ["demo_shelly", "demo_ana", "demo_vlad"]
+    res = client.post("/api/auth/demo/demo_ana")
+    assert res.status_code == 200
+    assert res.json()["user"]["display_name"] == "Ana"
+    # a real account can never be logged into without its password
+    assert client.post("/api/auth/demo/real_user").status_code == 404
 
 
 def test_password_is_hashed():

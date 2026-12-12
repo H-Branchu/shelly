@@ -21,7 +21,19 @@ bun run tauri dev
 ## Login
 Users sign up / log in with a username and password (`src/auth/`, `backend/src/shelly_backend/auth.py`).
 
-- API: `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`.
-- Login returns a token; the app saves it in `localStorage` and `src/api.ts` sends it as `Authorization: Bearer <token>` on every request.
-- Frontend: `useAuth()` (from `src/auth/AuthContext.tsx`) gives you `user`, `login`, `signup`, `logout` anywhere in the app.
-- Backend: add `user: CurrentUser` (from `shelly_backend.auth`) to any route that needs a logged-in user.
+- API: `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/delete-account`.
+- **Backend:** add `user: CurrentUser` (from `shelly_backend.auth`) to any route that needs a logged-in user, and only ever read/write data for `user.id` (or that user's crew) — never trust a `user_id` from the request. If your feature stores per-user data, delete it in `delete_account`.
+- **Frontend:** `useAuth()` (from `src/auth/AuthContext.tsx`) gives you `user`, `online`, `login`, `logout`, ... anywhere in the app. Store anything cached on the device under the `shelly.` key prefix so logout wipes it.
+- **Offline:** the session is cached on the device, so the app opens with no signal. Only a real `401` from the server logs you out. Features that must work without an account (call for help, map) go outside `<AuthGate>` in `src/main.tsx`.
+- Sessions last 30 days; logging in on several devices is allowed, and logout only ends that device's session.
+- Failed logins are rate limited per username (10 per 5 min), sign-ups per IP (30 per 10 min).
+- UI is in English and Romanian (`src/auth/i18n.ts`).
+
+### Demo mode (for the pitch)
+One-tap login for seeded demo accounts, so nobody types a password on stage. **Off by default.**
+
+```sh
+SHELLY_DEMO=1 bun run backend        # seeds demo_shelly, demo_ana, demo_vlad
+VITE_DEMO_LOGIN=1 bun run dev        # shows the demo buttons on the login page
+```
+Demo accounts have random passwords: they can only be used through demo login, and demo login only works for them.

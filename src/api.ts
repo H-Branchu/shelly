@@ -3,6 +3,9 @@ const API_URL =
   import.meta.env.VITE_API_URL ??
   (import.meta.env.DEV || "__TAURI_INTERNALS__" in window ? LOCAL_API : "/api");
 
+/** Give up on a request after this long (festival wifi can hang forever). */
+const REQUEST_TIMEOUT_MS = 15_000;
+
 export type Greeting = {
   id: number;
   name: string;
@@ -18,12 +21,38 @@ export type User = {
 
 export type AuthResponse = { token: string; user: User };
 
-const TOKEN_KEY = "shelly.token";
+/**
+ * Everything the app saves on the device uses keys starting with "shelly.".
+ * Logout wipes all of them, so put cached personal data (health, location, crew)
+ * under this prefix too.
+ */
+export const STORAGE_PREFIX = "shelly.";
+const TOKEN_KEY = `${STORAGE_PREFIX}token`;
+const USER_KEY = `${STORAGE_PREFIX}user`;
 
-export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+export const session = {
+  token: () => localStorage.getItem(TOKEN_KEY),
+  /** The last known user, so the app opens offline without a network check. */
+  cachedUser: (): User | null => {
+    try {
+      return JSON.parse(localStorage.getItem(USER_KEY) ?? "null");
+    } catch {
+      return null;
+    }
+  },
+  save: (token: string, user: User) => {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  },
+  saveUser: (user: User) => localStorage.setItem(USER_KEY, JSON.stringify(user)),
+  /** Remove the token AND every other piece of Shelly data stored on this device. */
+  wipe: () => {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(STORAGE_PREFIX) && key !== `${STORAGE_PREFIX}lang`) {
+        localStorage.removeItem(key);
+      }
+    }
+  },
 };
 
 /** Error carrying the HTTP status and the backend's `detail` message. */
@@ -34,6 +63,15 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+
+/** The request never reached the server, or it timed out. */
+export class NetworkError extends Error {}
+
+let onUnauthorized: (() => void) | null = null;
+/** Called when the server says our token is no longer valid (expired, revoked, account deleted). */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
 }
 
 async function errorMessage(res: Response): Promise<string> {
@@ -51,16 +89,28 @@ async function errorMessage(res: Response): Promise<string> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = tokenStore.get();
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init?.headers,
-    },
-  });
+  const token = session.token();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init?.headers,
+      },
+    });
+  } catch {
+    throw new NetworkError("network");
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) {
+    // A logged-in request rejected as 401 means the session is dead: log out.
+    if (res.status === 401 && token && !path.startsWith("/auth/login")) onUnauthorized?.();
     throw new ApiError(res.status, await errorMessage(res));
   }
   if (res.status === 204) return undefined as T;
@@ -76,10 +126,15 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
 
-  signup: (username: string, password: string, display_name?: string) =>
+  signup: (username: string, password: string, display_name: string, is_16_or_older: boolean) =>
     request<AuthResponse>("/auth/signup", {
       method: "POST",
-      body: JSON.stringify({ username, password, display_name: display_name || null }),
+      body: JSON.stringify({
+        username,
+        password,
+        display_name: display_name || null,
+        is_16_or_older,
+      }),
     }),
   login: (username: string, password: string) =>
     request<AuthResponse>("/auth/login", {
@@ -88,4 +143,12 @@ export const api = {
     }),
   me: () => request<User>("/auth/me"),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
+  deleteAccount: (password: string) =>
+    request<void>("/auth/delete-account", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    }),
+  demoAccounts: () => request<User[]>("/auth/demo"),
+  demoLogin: (username: string) =>
+    request<AuthResponse>(`/auth/demo/${encodeURIComponent(username)}`, { method: "POST" }),
 };

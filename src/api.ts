@@ -26,6 +26,7 @@ export type User = {
   id: number;
   username: string;
   display_name: string;
+  avatar_url?: string | null;
 };
 
 export type AuthResponse = { token: string; user: User };
@@ -151,6 +152,11 @@ export const api = {
       body: JSON.stringify({ username, password }),
     }),
   me: () => request<User>("/auth/me"),
+  updateAvatar: (avatar_url: string) =>
+    request<User>("/auth/avatar", {
+      method: "PATCH",
+      body: JSON.stringify({ avatar_url }),
+    }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   deleteAccount: (password: string) =>
     request<void>("/auth/delete-account", {

@@ -34,6 +34,7 @@ from .models import (
     LoginRequest,
     Notification,
     SignupRequest,
+    UpdateAvatarRequest,
     User,
     UserPublic,
 )
@@ -208,6 +209,19 @@ def login(body: LoginRequest, session: SessionDep) -> AuthResponse:
 
 @router.get("/me", response_model=UserPublic)
 def me(user: CurrentUser) -> User:
+    return user
+
+
+@router.patch("/avatar", response_model=UserPublic)
+def update_avatar(
+    body: UpdateAvatarRequest,
+    user: CurrentUser,
+    session: SessionDep,
+) -> User:
+    user.avatar_url = body.avatar_url
+    session.add(user)
+    session.commit()
+    session.refresh(user)
     return user
 
 

@@ -185,3 +185,26 @@ def test_password_is_hashed():
     assert "beachplease" not in stored
     assert verify_password("beachplease", stored)
     assert not verify_password("wrong", stored)
+
+
+def test_update_avatar(client):
+    token = signup(client).json()["token"]
+    url = "https://api.dicebear.com/9.x/fun-emoji/svg?seed=shelly123"
+
+    res = client.patch("/api/auth/avatar", json={"avatar_url": url}, headers=auth(token))
+    assert res.status_code == 200
+    assert res.json()["avatar_url"] == url
+
+    me = client.get("/api/auth/me", headers=auth(token))
+    assert me.status_code == 200
+    assert me.json()["avatar_url"] == url
+
+    bad = client.patch(
+        "/api/auth/avatar",
+        json={"avatar_url": "https://evil.example.com/pfp.png"},
+        headers=auth(token),
+    )
+    assert bad.status_code == 422
+
+    unauth = client.patch("/api/auth/avatar", json={"avatar_url": url})
+    assert unauth.status_code == 401

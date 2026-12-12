@@ -249,3 +249,37 @@ export type ShellyDeathAnimation =
   | "glitch"
   | "ascend"
   | "crumble";
+
+export interface ShellyDeathMeta {
+  id: ShellyDeathAnimation;
+  name: string;
+  emoji: string;
+  caption: string;
+}
+
+export const SHELLY_DEATHS: ShellyDeathMeta[] = [
+  {
+    id: "ufo",
+    name: "UFO Abduction",
+    emoji: "🛸",
+    caption: "aight imma head out",
+  },
+  {
+    id: "glitch",
+    name: "Glitch / BSOD",
+    emoji: "👾",
+    caption: "shelly.exe stopped responding",
+  },
+  {
+    id: "ascend",
+    name: "Melted Puddle",
+    emoji: "🫠",
+    caption: "literally melted · too hot fr",
+  },
+  {
+    id: "crumble",
+    name: "Thanos Snap",
+    emoji: "🫰",
+    caption: "i don't feel so good...",
+  },
+];

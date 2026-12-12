@@ -26,6 +26,7 @@ export type RigBoneRefs = Record<keyof RigPose, SVGGElement | null>;
 export function useShellyRigMotion(
   state: ShellyBaseState,
   action: ShellyActionAnimation | null,
+  paused = false,
 ) {
   const boneRefs = useRef<RigBoneRefs>({
     root: null,
@@ -43,10 +44,12 @@ export function useShellyRigMotion(
   const currentPoseRef = useRef<RigPose>(neutralPose());
   const stateRef = useRef(state);
   const actionRef = useRef(action);
+  const pausedRef = useRef(paused);
   const actionStartRef = useRef<number>(0);
   const actionDurationRef = useRef<number>(1800);
 
   stateRef.current = state;
+  pausedRef.current = paused;
 
   useEffect(() => {
     actionRef.current = action;
@@ -84,6 +87,14 @@ export function useShellyRigMotion(
       const alpha = 1 - Math.exp(-speed * dt);
 
       const cur = currentPoseRef.current;
+      if (pausedRef.current) {
+        // Release inline SVG transform on root so CSS death choreography has full control
+        const rootEl = boneRefs.current.root;
+        if (rootEl) rootEl.removeAttribute("transform");
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+
       for (const key of BONE_KEYS) {
         dampBone(cur[key], target[key], alpha);
         const el = boneRefs.current[key];

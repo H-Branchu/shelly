@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   GLASSES_OPTIONS,
   HAT_OPTIONS,
   PANTS_OPTIONS,
   SHELL_SKINS,
   SHELLY_ACTIONS,
+  SHELLY_DEATHS,
   SHELLY_STATES,
   SHIRT_OPTIONS,
   type ShellSkinId,
   type WardrobeSelection,
 } from "../shelly/types";
 import { ShellyRig } from "../shelly/ShellyRig";
+import { PearlRevealOverlay } from "../shelly/PearlRevealOverlay";
 import { useShellyStateMachine } from "../shelly/useShellyStateMachine";
 import "./ShellyStudio.css";
 
@@ -21,6 +23,7 @@ interface ShellyStudioProps {
 type PanelTab =
   | "states"
   | "actions"
+  | "specials"
   | "shells"
   | "hats"
   | "glasses"
@@ -28,8 +31,10 @@ type PanelTab =
   | "pants";
 
 export function ShellyStudio({ onBack }: ShellyStudioProps) {
-  const [tab, setTab] = useState<PanelTab>("actions");
+  const [tab, setTab] = useState<PanelTab>("specials");
   const [skin, setSkin] = useState<ShellSkinId>("scallop");
+  const [pearlOpening, setPearlOpening] = useState(false);
+  const pearlTimerRef = useRef<number | null>(null);
   const [wardrobe, setWardrobe] = useState<WardrobeSelection>({
     hat: "none",
     glasses: "none",
@@ -37,6 +42,22 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
     pants: "none",
   });
   const machine = useShellyStateMachine("idle");
+
+  function handleOpenPearl() {
+    if (pearlTimerRef.current !== null) {
+      window.clearTimeout(pearlTimerRef.current);
+    }
+    setPearlOpening(true);
+    pearlTimerRef.current = window.setTimeout(() => {
+      machine.openPearl();
+      pearlTimerRef.current = null;
+    }, 780);
+  }
+
+  function handleClosePearl() {
+    setPearlOpening(false);
+    machine.closePearl();
+  }
 
   const currentSkin = SHELL_SKINS.find((s) => s.id === skin)!;
   const currentState = SHELLY_STATES.find(
@@ -54,13 +75,20 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
     });
   }
 
-  function clearOutfit() {
+  function resetAll() {
+    if (pearlTimerRef.current !== null) {
+      window.clearTimeout(pearlTimerRef.current);
+      pearlTimerRef.current = null;
+    }
+    setPearlOpening(false);
+    setSkin("scallop");
     setWardrobe({
       hat: "none",
       glasses: "none",
       shirt: "none",
       pants: "none",
     });
+    machine.revive();
   }
 
   return (
@@ -71,7 +99,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
         </button>
         <div className="studio-title-group">
           <h1>Shelly Studio</h1>
-          <span className="studio-badge">Step 4 · 6 Action Animations</span>
+          <span className="studio-badge">Step 5 · Pearl Reveal &amp; 4 Deaths</span>
         </div>
       </header>
 
@@ -82,6 +110,8 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               skin={skin}
               state={machine.state.baseState}
               action={machine.state.activeAction}
+              death={machine.state.activeDeath}
+              pearlOpening={pearlOpening}
               wardrobe={wardrobe}
               size={310}
             />
@@ -101,7 +131,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               >
                 🎲 Randomize
               </button>
-              <button type="button" className="mini-btn" onClick={clearOutfit}>
+              <button type="button" className="mini-btn" onClick={resetAll}>
                 Reset
               </button>
             </div>
@@ -114,6 +144,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               [
                 ["states", "🎭 States"],
                 ["actions", "✨ Actions"],
+                ["specials", "🫧 Pearl & Deaths"],
                 ["shells", "🐚 Shells"],
                 ["hats", "🎩 Hats"],
                 ["glasses", "🕶️ Glasses"],
@@ -133,6 +164,58 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               </button>
             ))}
           </div>
+
+          {tab === "specials" && (
+            <>
+              <h2>Pearl Reveal</h2>
+              <p className="studio-hint">
+                Works on any of the 6 shell skins — hinges open the shell and
+                launches the pearl full-screen.
+              </p>
+              <button
+                type="button"
+                className="skin-card"
+                style={{ width: "100%", marginBottom: "18px" }}
+                onClick={handleOpenPearl}
+              >
+                <span className="skin-name">🫧 Open Shell &amp; Reveal Pearl</span>
+                <span className="skin-tag">
+                  Full-screen iridescent pearl takeover with Next button
+                </span>
+              </button>
+
+              <h2>Gen-Z Death Animations (4)</h2>
+              <p className="studio-hint">
+                Pick a dramatic demise — hit Revive anytime to bring Shelly back.
+              </p>
+              <div className="skin-grid">
+                {SHELLY_DEATHS.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={`skin-card ${machine.state.activeDeath === d.id ? "is-active" : ""}`}
+                    onClick={() => machine.triggerDeath(d.id)}
+                  >
+                    <span className="skin-name">
+                      {d.emoji} {d.name}
+                    </span>
+                    <span className="skin-tag">{d.caption}</span>
+                  </button>
+                ))}
+              </div>
+
+              {machine.state.isDead && (
+                <button
+                  type="button"
+                  className="mini-btn"
+                  style={{ marginTop: "14px", width: "100%", padding: "10px" }}
+                  onClick={machine.revive}
+                >
+                  ✨ Revive Shelly
+                </button>
+              )}
+            </>
+          )}
 
           {tab === "actions" && (
             <>
@@ -323,6 +406,11 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
           )}
         </aside>
       </div>
+
+      <PearlRevealOverlay
+        open={machine.state.pearlOpen}
+        onNext={handleClosePearl}
+      />
     </div>
   );
 }

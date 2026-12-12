@@ -2,6 +2,7 @@ import type {
   ShellSkinId,
   ShellyActionAnimation,
   ShellyBaseState,
+  ShellyDeathAnimation,
   WardrobeSelection,
 } from "./types";
 import { ShellBottom, ShellDefs, ShellTop } from "./ShellSkins";
@@ -18,6 +19,8 @@ interface ShellyRigProps {
   skin: ShellSkinId;
   state?: ShellyBaseState;
   action?: ShellyActionAnimation | null;
+  death?: ShellyDeathAnimation | null;
+  pearlOpening?: boolean;
   wardrobe?: WardrobeSelection;
   size?: number;
 }
@@ -760,19 +763,345 @@ function ShellyActionProps({ action }: { action: ShellyActionAnimation | null })
   );
 }
 
+function ShellyDeathOverlay({ death }: { death: ShellyDeathAnimation | null }) {
+  if (!death) return null;
+
+  return (
+    <g className={`shelly-death-fx shelly-death-fx-${death}`}>
+      {/* 1. UFO Abduction — multi-stage: fly-in, beam + sparkles, mini-Shelly in dome, warp-out, 1-star review sign */}
+      {death === "ufo" && (
+        <g>
+          <defs>
+            <linearGradient id="ufo-beam-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#8ce99a" stopOpacity="0.82" />
+              <stop offset="55%" stopColor="#69db7c" stopOpacity="0.38" />
+              <stop offset="100%" stopColor="#69db7c" stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
+
+          {/* Tractor beam starting high above */}
+          <polygon
+            points="128,-4 192,-4 248,274 72,274"
+            fill="url(#ufo-beam-grad)"
+            className="fx-ufo-beam"
+          />
+
+          {/* Rising abduction sparkles inside beam */}
+          <g className="fx-ufo-sparkles" fill="#fff9db">
+            <circle cx="136" cy="210" r="3.5" />
+            <circle cx="182" cy="184" r="3" />
+            <circle cx="154" cy="132" r="4" />
+            <circle cx="174" cy="232" r="2.8" />
+            <circle cx="144" cy="76" r="2.8" />
+          </g>
+
+          {/* Detailed UFO positioned high above Shelly */}
+          <g className="fx-ufo-ship" transform="translate(0 -52)">
+            {/* Mini Shelly inside dome after abduction */}
+            <g className="fx-ufo-mini-shelly">
+              <circle cx="160" cy="30" r="10" fill="#ffb399" stroke={OUTLINE} strokeWidth="2.4" />
+              <circle cx="156.5" cy="29" r="2" fill={OUTLINE} />
+              <circle cx="163.5" cy="29" r="2" fill={OUTLINE} />
+              <circle cx="160" cy="34" r="2" fill="#ff758f" />
+            </g>
+            {/* Glass dome */}
+            <path
+              d="M 130 42 C 130 10, 190 10, 190 42 Z"
+              fill="#a5d8ff"
+              fillOpacity="0.58"
+              stroke={OUTLINE}
+              strokeWidth="4"
+            />
+            <path
+              d="M 140 24 Q 148 16, 160 16"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              opacity="0.85"
+            />
+            {/* Metallic saucer body */}
+            <ellipse
+              cx="160"
+              cy="44"
+              rx="58"
+              ry="15"
+              fill="#adb5bd"
+              stroke={OUTLINE}
+              strokeWidth="4.2"
+            />
+            <ellipse cx="160" cy="40" rx="44" ry="8" fill="#ced4da" />
+            {/* Blinking chasing saucer lights */}
+            <circle cx="118" cy="45" r="4.2" fill="#ffe066" className="fx-ufo-light l1" />
+            <circle cx="139" cy="49" r="4.2" fill="#ff6b6b" className="fx-ufo-light l2" />
+            <circle cx="160" cy="51" r="4.2" fill="#69db7c" className="fx-ufo-light l3" />
+            <circle cx="181" cy="49" r="4.2" fill="#ff6b6b" className="fx-ufo-light l2" />
+            <circle cx="202" cy="45" r="4.2" fill="#ffe066" className="fx-ufo-light l1" />
+          </g>
+
+          {/* 1-star review sign that drops into the sand after UFO warps away */}
+          <g className="fx-ufo-sign">
+            <rect x="157" y="236" width="6" height="36" fill="#8d5524" stroke={OUTLINE} strokeWidth="2.5" />
+            <rect
+              x="66"
+              y="178"
+              width="188"
+              height="62"
+              rx="10"
+              fill="#ffffff"
+              stroke={OUTLINE}
+              strokeWidth="3.8"
+            />
+            {/* 1 filled star + 4 empty stars */}
+            <text x="160" y="206" textAnchor="middle" fontSize="18" fill="#f5b700">
+              ★☆☆☆☆
+            </text>
+            <text
+              x="160"
+              y="227"
+              textAnchor="middle"
+              fontSize="10.5"
+              fontWeight="800"
+              fill={OUTLINE}
+            >
+              Too sandy. Would not abduct again.
+            </text>
+          </g>
+        </g>
+      )}
+
+      {/* 2. Glitch / BSOD — scanlines, RGB pixel artifacts, detailed BSOD card */}
+      {death === "glitch" && (
+        <g>
+          {/* Corrupted RGB glitch bars */}
+          <g className="fx-glitch-bars">
+            <rect x="34" y="88" width="96" height="10" fill="#ff2a6d" opacity="0.85" />
+            <rect x="172" y="114" width="112" height="8" fill="#05d9e8" opacity="0.85" />
+            <rect x="52" y="164" width="128" height="12" fill="#ffd43b" opacity="0.85" />
+            <rect x="184" y="196" width="84" height="9" fill="#ff2a6d" opacity="0.8" />
+            <rect x="78" y="226" width="110" height="7" fill="#05d9e8" opacity="0.8" />
+          </g>
+
+          {/* Detailed BSOD window */}
+          <g className="fx-bsod-card">
+            <rect
+              x="44"
+              y="76"
+              width="232"
+              height="156"
+              rx="14"
+              fill="#1864ab"
+              stroke={OUTLINE}
+              strokeWidth="4.5"
+            />
+            {/* Top window bar */}
+            <path
+              d="M 46 94 Q 46 78, 60 78 L 260 78 Q 274 78, 274 94 L 274 98 L 46 98 Z"
+              fill="#1971c2"
+            />
+            <circle cx="62" cy="88" r="3.5" fill="#ff6b6b" />
+            <circle cx="74" cy="88" r="3.5" fill="#ffd43b" />
+            <circle cx="86" cy="88" r="3.5" fill="#69db7c" />
+
+            <g fill="#ffffff" fontFamily="monospace">
+              <text x="60" y="128" fontSize="28" fontWeight="900">
+                :(
+              </text>
+              <text x="60" y="150" fontSize="11.5" fontWeight="800">
+                shelly.exe ran into a vibe error
+              </text>
+              <text x="60" y="167" fontSize="9.5" opacity="0.9">
+                Stop code: CRITICAL_SHELL_DIED
+              </text>
+              <text x="60" y="182" fontSize="9.5" opacity="0.8">
+                Collecting sand dump... 100%
+              </text>
+
+              {/* Mini fake QR code */}
+              <g transform="translate(60 192)">
+                <rect width="26" height="26" rx="2" fill="#ffffff" />
+                <rect x="3" y="3" width="7" height="7" fill="#1864ab" />
+                <rect x="16" y="3" width="7" height="7" fill="#1864ab" />
+                <rect x="3" y="16" width="7" height="7" fill="#1864ab" />
+                <rect x="13" y="13" width="4" height="4" fill="#1864ab" />
+                <rect x="19" y="18" width="4" height="5" fill="#1864ab" />
+              </g>
+              <text x="96" y="204" fontSize="9" opacity="0.85">
+                Press Revive to reboot
+              </text>
+              <text x="96" y="216" fontSize="8.5" opacity="0.7">
+                ERR_NO_PEARL_FOUND
+              </text>
+            </g>
+          </g>
+        </g>
+      )}
+
+      {/* 3. Melted into a Puddle — Shelly melts down with cute blinking eyes floating in the puddle */}
+      {death === "ascend" && (
+        <g>
+          {/* Expanding shiny puddle */}
+          <g className="fx-melt-puddle">
+            <ellipse
+              cx="160"
+              cy="266"
+              rx="86"
+              ry="16"
+              fill="#ffb399"
+              stroke={OUTLINE}
+              strokeWidth="4"
+            />
+            <ellipse cx="142" cy="262" rx="28" ry="5" fill="#ffe0d4" opacity="0.7" />
+          </g>
+
+          {/* Cute floating eyes still blinking in the puddle */}
+          <g className="fx-melt-eyes">
+            <ellipse cx="140" cy="260" rx="8.5" ry="9.5" fill={OUTLINE} />
+            <circle cx="137" cy="256" r="3" fill="#ffffff" />
+            <ellipse cx="180" cy="260" rx="8.5" ry="9.5" fill={OUTLINE} />
+            <circle cx="177" cy="256" r="3" fill="#ffffff" />
+          </g>
+
+          <text
+            x="160"
+            y="298"
+            textAnchor="middle"
+            fontSize="13.5"
+            fontWeight="900"
+            fill="#c92a2a"
+            className="fx-death-caption"
+          >
+            literally melted · too hot fr 🫠
+          </text>
+        </g>
+      )}
+
+      {/* 4. Thanos Snap — chunky Infinity Gauntlet snap + golden flash + drifting ash */}
+      {death === "crumble" && (
+        <g>
+          {/* Chunky kawaii Infinity Gauntlet snapping in top-right */}
+          <g className="fx-gauntlet" transform="translate(242 74)">
+            {/* Wrist cuff */}
+            <rect
+              x="-16"
+              y="14"
+              width="32"
+              height="16"
+              rx="4"
+              fill="#e6a817"
+              stroke={OUTLINE}
+              strokeWidth="3.2"
+            />
+            {/* Fist / hand */}
+            <rect
+              x="-18"
+              y="-14"
+              width="36"
+              height="30"
+              rx="10"
+              fill="#ffd43b"
+              stroke={OUTLINE}
+              strokeWidth="3.5"
+            />
+            {/* Snapping thumb & index finger */}
+            <path
+              d="M -18 0 C -28 -6, -26 -18, -14 -14"
+              fill="#ffd43b"
+              stroke={OUTLINE}
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            />
+            {/* 6 Infinity Stones */}
+            <circle cx="-11" cy="-5" r="3" fill="#be4bdb" />
+            <circle cx="-4" cy="-7" r="3" fill="#339af0" />
+            <circle cx="3" cy="-7" r="3" fill="#fa5252" />
+            <circle cx="10" cy="-5" r="3" fill="#fd7e14" />
+            <circle cx="-13" cy="4" r="2.8" fill="#51cf66" />
+            <circle cx="0" cy="4" r="4" fill="#fff3bf" stroke={OUTLINE} strokeWidth="1.5" />
+          </g>
+
+          {/* Golden snap burst lines */}
+          <g className="fx-snap-flash">
+            <path
+              d="M 218 46 L 222 56 L 232 60 L 222 64 L 218 74 L 214 64 L 204 60 L 214 56 Z"
+              fill="#ffd43b"
+              stroke={OUTLINE}
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <circle cx="218" cy="60" r="24" fill="none" stroke="#ffe066" strokeWidth="3.8" opacity="0.85" />
+          </g>
+
+          {/* Dense drifting Thanos-snap ash triangles, squares & dust specks blowing up-right */}
+          <g opacity="0.9">
+            <polygon points="118,128 128,132 122,140" fill="#5c5470" className="fx-ash a1" />
+            <polygon points="138,112 148,116 142,124" fill="#495057" className="fx-ash a2" />
+            <polygon points="158,118 168,122 162,130" fill="#5c5470" className="fx-ash a1" />
+            <polygon points="178,136 190,140 182,148" fill="#868e96" className="fx-ash a2" />
+            <polygon points="146,154 156,150 154,162" fill="#495057" className="fx-ash a3" />
+            <polygon points="194,162 206,166 198,174" fill="#5c5470" className="fx-ash a1" />
+            <polygon points="166,184 178,180 174,192" fill="#868e96" className="fx-ash a4" />
+            <polygon points="134,174 144,178 138,186" fill="#495057" className="fx-ash a2" />
+            <polygon points="184,202 194,198 190,210" fill="#5c5470" className="fx-ash a5" />
+            <polygon points="114,194 124,190 120,202" fill="#868e96" className="fx-ash a3" />
+            <polygon points="152,214 162,210 158,222" fill="#495057" className="fx-ash a4" />
+            <polygon points="208,148 218,152 212,160" fill="#5c5470" className="fx-ash a5" />
+
+            <rect x="124" y="148" width="6" height="6" rx="1.5" fill="#adb5bd" className="fx-ash a3" />
+            <rect x="150" y="132" width="7" height="7" rx="1.5" fill="#868e96" className="fx-ash a4" />
+            <rect x="196" y="144" width="6" height="6" rx="1.5" fill="#adb5bd" className="fx-ash a3" />
+            <rect x="162" y="168" width="8" height="8" rx="2" fill="#495057" className="fx-ash a5" />
+            <rect x="128" y="206" width="6" height="6" rx="1.5" fill="#868e96" className="fx-ash a1" />
+            <rect x="176" y="152" width="5.5" height="5.5" rx="1" fill="#5c5470" className="fx-ash a2" />
+            <rect x="140" y="188" width="7" height="7" rx="1.5" fill="#adb5bd" className="fx-ash a4" />
+            <rect x="192" y="186" width="6" height="6" rx="1.5" fill="#495057" className="fx-ash a2" />
+
+            <circle cx="174" cy="116" r="3.5" fill="#adb5bd" className="fx-ash a2" />
+            <circle cx="204" cy="182" r="4" fill="#868e96" className="fx-ash a1" />
+            <circle cx="142" cy="196" r="3.5" fill="#5c5470" className="fx-ash a3" />
+            <circle cx="188" cy="126" r="3" fill="#ffd43b" className="fx-ash a4" />
+            <circle cx="110" cy="162" r="3" fill="#adb5bd" className="fx-ash a5" />
+            <circle cx="164" cy="142" r="3.5" fill="#ffd43b" className="fx-ash a1" />
+            <circle cx="122" cy="176" r="2.8" fill="#868e96" className="fx-ash a4" />
+            <circle cx="212" cy="168" r="3" fill="#adb5bd" className="fx-ash a3" />
+            <circle cx="154" cy="198" r="3.2" fill="#495057" className="fx-ash a5" />
+            <circle cx="180" cy="216" r="2.8" fill="#868e96" className="fx-ash a2" />
+          </g>
+
+          <text
+            x="160"
+            y="296"
+            textAnchor="middle"
+            fontSize="13.5"
+            fontWeight="900"
+            fill="#495057"
+            className="fx-death-caption"
+          >
+            i don&apos;t feel so good... 🫰
+          </text>
+        </g>
+      )}
+    </g>
+  );
+}
+
 export function ShellyRig({
   skin,
   state = "idle",
   action = null,
+  death = null,
+  pearlOpening = false,
   wardrobe = DEFAULT_WARDROBE,
   size = 280,
 }: ShellyRigProps) {
-  const { bindBone } = useShellyRigMotion(state, action);
+  const { bindBone } = useShellyRigMotion(state, action, death !== null);
 
   const stageClass = [
     "shelly-stage",
     `shelly-state-${state}`,
     action ? `shelly-action-${action}` : "",
+    death ? `shelly-death-${death}` : "",
+    pearlOpening ? "shelly-pearl-opening" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -867,7 +1196,66 @@ export function ShellyRig({
               />
             </g>
 
-            {/* Bottom shell */}
+            {/* Dark 3D inner shell cavity BEHIND the pearl and lower shell */}
+            {pearlOpening && (
+              <g className="shelly-pearl-cavity">
+                <path
+                  d="M 74 166 C 74 114, 112 88, 160 88 C 208 88, 246 114, 246 166 Q 160 194, 74 166 Z"
+                  fill="#331832"
+                  stroke={OUTLINE}
+                  strokeWidth="4.5"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M 92 168 Q 160 152, 228 168 Q 160 186, 92 168 Z"
+                  fill="#ffdeeb"
+                  opacity="0.65"
+                />
+                <circle
+                  cx="160"
+                  cy="162"
+                  r="36"
+                  fill="#fff3bf"
+                  opacity="0.5"
+                />
+              </g>
+            )}
+
+            {/* Iridescent pearl nestled INSIDE the shell (behind bottom shell lip for 3D depth) */}
+            {pearlOpening && (
+              <g className="shelly-inner-pearl">
+                <defs>
+                  <radialGradient id="inner-pearl-grad" cx="32%" cy="28%" r="72%">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="40%" stopColor="#ffeaf6" />
+                    <stop offset="76%" stopColor="#d8e2ff" />
+                    <stop offset="100%" stopColor="#b8dcff" />
+                  </radialGradient>
+                </defs>
+                <circle
+                  cx="160"
+                  cy="168"
+                  r="23"
+                  fill="url(#inner-pearl-grad)"
+                  stroke={OUTLINE}
+                  strokeWidth="3.8"
+                />
+                <ellipse
+                  cx="151"
+                  cy="159"
+                  rx="7"
+                  ry="4"
+                  transform="rotate(-28 151 159)"
+                  fill="#ffffff"
+                />
+                <path
+                  d="M 188 144 L 190 150 L 196 152 L 190 154 L 188 160 L 186 154 L 180 152 L 186 150 Z"
+                  fill="#ffe066"
+                />
+              </g>
+            )}
+
+            {/* Bottom shell (in front of pearl for 3D depth) */}
             <ShellBottom skin={skin} fat={state === "fat"} />
 
             {/* Pants */}
@@ -969,6 +1357,9 @@ export function ShellyRig({
 
         {/* Action-specific props & FX */}
         <ShellyActionProps action={action} />
+
+        {/* Death animations overlay */}
+        <ShellyDeathOverlay death={death} />
       </svg>
     </div>
   );

@@ -3,12 +3,13 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlmodel import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import delete, func, select
 
 from shelly_backend import auth as auth_module
 from shelly_backend import crews as crews_module
 from shelly_backend.db import get_session
-from shelly_backend.models import Crew, CrewMember
+from shelly_backend.models import Crew, CrewMember, User
 
 
 @pytest.fixture(autouse=True)
@@ -76,6 +77,8 @@ def test_create_makes_owner_and_first_member(client):  # [TEST 1.1]
     assert names(crew) == ["ana"]
     assert crew["members"][0]["is_owner"]
     assert crew["owner_id"] == crew["members"][0]["id"]
+    # Timezone-aware on the wire so the app shows the real local expiry time.
+    assert crew["invite_expires_at"].endswith("Z")
 
 
 def test_already_in_team_cannot_create_another(client):  # [TEST 1.2]
@@ -241,6 +244,16 @@ def test_member_cannot_do_owner_actions(client):  # [TEST 3.2]
     assert names(after) == ["ana", "vlad"]
 
 
+def test_owner_of_another_crew_cannot_kick(client):
+    ana, vlad, eve = user(client, "ana"), user(client, "vlad"), user(client, "eve")
+    code = create(client, ana).json()["invite_code"]
+    vlad_id = join(client, vlad, code).json()["members"][1]["id"]
+    create(client, eve, "Eve's crew")
+    res = client.delete(f"/api/crew/members/{vlad_id}", headers=eve)
+    assert res.status_code == 404 and "isn't in your crew" in res.json()["detail"]
+    assert names(crew_of(client, ana)) == ["ana", "vlad"]
+
+
 def test_kicked_user_loses_access_immediately(client):  # [TEST 3.3 + 4.4]
     ana, vlad = user(client, "ana"), user(client, "vlad")
     crew = create(client, ana).json()
@@ -332,6 +345,61 @@ def test_seat_is_reused_after_someone_leaves(client, monkeypatch):
     assert join(client, ion, code).status_code == 409
     client.post("/api/crew/leave", headers=vlad)
     assert join(client, ion, code).status_code == 200
+
+
+# --- data integrity ------------------------------------------------------------
+
+
+def test_crew_membership_foreign_key_is_enforced(client):
+    ana = user(client, "ana")
+    s = db(client)
+    uid = s.exec(select(User).where(User.username == "ana")).one().id
+    s.add(CrewMember(user_id=uid, crew_id=9999, seat=0))
+    with pytest.raises(IntegrityError):
+        s.commit()
+    s.rollback()
+    assert count(client, CrewMember) == 0
+
+
+def test_join_while_crew_disappears_is_404_not_500(client, monkeypatch):
+    """A disband racing a join must not leave a membership or a 500."""
+    ana, vlad = user(client, "ana"), user(client, "vlad")
+    code = create(client, ana).json()["invite_code"]
+
+    def vanish(session, crew_id):
+        # The owner disbands between our invite lookup and our seat insert.
+        session.exec(delete(CrewMember).where(CrewMember.crew_id == crew_id))  # type: ignore[arg-type]
+        session.exec(delete(Crew).where(Crew.id == crew_id))  # type: ignore[arg-type]
+        session.commit()
+        return 0
+
+    monkeypatch.setattr(crews_module, "_free_seat", vanish)
+    res = join(client, vlad, code)
+    assert res.status_code == 404, res.text
+    assert "wrong or expired" in res.json()["detail"]
+    assert count(client, CrewMember) == 0
+    assert crew_of(client, vlad) is None
+
+
+def test_legacy_orphans_do_not_block_creating_a_crew(client):
+    """Rows left by older builds must be healed, not break every new crew."""
+    ana = user(client, "ana")
+    create(client, ana)
+    s = db(client)
+    # Simulate a database written before foreign keys were enforced: the crew is
+    # gone but its membership row (crew_id=1, seat=0) stayed behind.
+    s.connection().exec_driver_sql("PRAGMA foreign_keys=OFF")
+    s.connection().exec_driver_sql("DELETE FROM crew")
+    s.commit()
+    s.connection().exec_driver_sql("PRAGMA foreign_keys=ON")
+    assert count(client, Crew) == 0 and count(client, CrewMember) == 1
+
+    crews_module.cleanup_orphans(s)
+    assert count(client, Crew) == 0 and count(client, CrewMember) == 0
+
+    # SQLite reuses crew id 1; without the cleanup seat 0 would collide.
+    assert create(client, ana, "Rebuilt").status_code == 201
+    assert names(crew_of(client, ana)) == ["ana"]
 
 
 # --- demo ----------------------------------------------------------------------

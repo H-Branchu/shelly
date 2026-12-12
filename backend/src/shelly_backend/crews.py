@@ -105,7 +105,7 @@ def _crew_out(session: Session, crew: Crew) -> CrewOut:
                 username=u.username,
                 display_name=u.display_name,
                 is_owner=u.id == crew.owner_id,
-                joined_at=m.joined_at,
+                joined_at=_utc(m.joined_at),
             )
         )
     return CrewOut(
@@ -113,7 +113,7 @@ def _crew_out(session: Session, crew: Crew) -> CrewOut:
         name=crew.name,
         owner_id=crew.owner_id,
         invite_code=crew.invite_code,
-        invite_expires_at=crew.invite_expires_at,
+        invite_expires_at=_utc(crew.invite_expires_at),
         max_size=MAX_CREW_SIZE,
         members=members,
     )
@@ -161,6 +161,21 @@ def remove_from_crew(session: Session, user: User) -> None:
 
 # Deleting an account takes the user out of their crew first.
 account_deletion_hooks.append(remove_from_crew)
+
+
+def cleanup_orphans(session: Session) -> None:
+    """Heal rows an older build could leave when a join raced a disband.
+
+    With foreign keys enforced (db.py) new orphan memberships and empty crews
+    are impossible. This cleans databases written before that: not just tidy,
+    the rows could block crew creation, because SQLite reuses a freed crew id
+    and (crew_id, seat) then collides with the orphan.
+    """
+    crew_ids = select(Crew.id)
+    member_crew_ids = select(CrewMember.crew_id)
+    session.exec(delete(CrewMember).where(col(CrewMember.crew_id).not_in(crew_ids)))  # type: ignore[arg-type]
+    session.exec(delete(Crew).where(col(Crew.id).not_in(member_crew_ids)))  # type: ignore[arg-type]
+    session.commit()
 
 
 # --- routes --------------------------------------------------------------------
@@ -226,10 +241,24 @@ def join_crew(body: CrewJoin, user: CurrentUser, session: SessionDep) -> CrewOut
             session.rollback()
             if _membership(session, user):
                 raise _conflict(ALREADY_IN_CREW) from None
+            if session.get(Crew, crew_id) is None:
+                # The crew was disbanded / emptied while this request was in
+                # flight. Foreign keys stop the seat insert; the invite is gone.
+                raise HTTPException(
+                    status.HTTP_404_NOT_FOUND, "That invite code is wrong or expired"
+                ) from None
     else:
         raise _conflict(CREW_FULL)
     crew = session.get(Crew, crew_id)
-    return _crew_out(session, crew)  # type: ignore[arg-type]
+    if crew is None:
+        # Same race, but the disband committed after our join: drop any seat we
+        # got into the deleted crew so the caller isn't stuck with a ghost crew.
+        membership = _membership(session, user)
+        if membership is not None:
+            session.delete(membership)
+            session.commit()
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That invite code is wrong or expired")
+    return _crew_out(session, crew)
 
 
 @router.patch("", response_model=CrewOut)

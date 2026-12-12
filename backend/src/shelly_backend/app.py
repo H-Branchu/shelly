@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, col, select
 
 from .auth import demo_enabled, router as auth_router, seed_demo_accounts
-from .crews import router as crew_router, seed_demo_crew
+from .crews import cleanup_orphans, router as crew_router, seed_demo_crew
 from .db import engine, get_session, init_db
 from .models import Greeting, GreetingCreate
 from .notifications import router as notifications_router
@@ -22,8 +22,9 @@ SessionDep = Annotated[Session, Depends(get_session)]
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     init_db()
-    if demo_enabled():
-        with Session(engine) as session:
+    with Session(engine) as session:
+        cleanup_orphans(session)  # heal rows from older builds
+        if demo_enabled():
             seed_demo_accounts(session)
             seed_demo_crew(session)
     yield

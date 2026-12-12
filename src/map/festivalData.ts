@@ -134,6 +134,12 @@ export function walkingMinutes(meters: number): number {
   return Math.max(1, Math.round(meters / 75));
 }
 
+/**
+ * Beyond this spread the crew counts as apart. The backend's proximity timer
+ * (backend/src/shelly_backend/proximity.py, APART_METERS) uses the same line.
+ */
+export const CREW_APART_METERS = 150;
+
 /** Maximum pairwise distance (m) across a group of coordinates, or null if < 2 points. */
 export function maxCrewSpreadMeters(
   points: ReadonlyArray<{ lat: number; lon: number }>,

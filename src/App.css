@@ -162,6 +162,14 @@
   background: var(--danger);
 }
 
+.vitals-pill.crew.together {
+  background: var(--mint);
+}
+
+.vitals-pill.crew.apart {
+  background: var(--sun);
+}
+
 /* One swipeable row of quick actions instead of a 3-row wall of buttons. */
 .vitals-actions {
   display: flex;

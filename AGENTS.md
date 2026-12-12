@@ -82,6 +82,9 @@ Environment overrides:
 - `src/alerts/` — crew alert buttons (SOS, water, artist on stage, meet at our
   spot). `outbox.ts` keeps unsent alerts in localStorage with backoff, and
   `lastLocation.ts` keeps the SOS fallback fix on the phone only.
+- `src/crew/crewAvatar.ts`, `src/crew/useCrewAvatar.ts` — the shared crew
+  Shelly on the phone: reports own vitals, draws the crew average, cached under
+  `shelly.crewAvatar`; the apart timer keeps counting offline from `apart_since`.
 - `src/wristband/` — the Beach Please wristband tab. `WristbandPage.tsx` polls
   `GET /api/wristband` while it's open and caches the last answer under
   `shelly.wristband`; `poll.ts` is the backoff schedule (4 s → 1 min).
@@ -96,7 +99,11 @@ Environment overrides:
   `wristband_provider.py` (the two-method boundary a real Beach Please API will
   implement), `wristband_mock.py` (the SIMULATED API behind that boundary, never
   imported by `wristband.py`), `wristband_sim.py` (dev/demo-only simulator),
-  `clock.py` (festival time: days run 08:00 to 08:00).
+  `clock.py` (festival time: days run 08:00 to 08:00),
+  `proximity.py` (crew "apart" timer from live locations: >150 m apart,
+  together again <100 m, only fresh in-festival positions count),
+  `crew_avatar.py` (the crew's shared Shelly: average of members' reported
+  vitals + apart timer + opted-in crew totals).
 - `src-tauri/` — Rust shell. Capabilities: `capabilities/default.json`
   (desktop), `capabilities/mobile.json` (geolocation, android/iOS only).
   `src-tauri/plugins/steps/` is a local plugin exposing the phone's step count

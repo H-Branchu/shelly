@@ -28,8 +28,9 @@ export function shouldReport(last: LastReport, percent: number, now: number): bo
 
 /**
  * While the app is open, tell the server how Shelly is doing, so the crew's
- * daily goal can be judged. Health is still worked out on the phone; when the
- * shared avatar (#38) moves it to the server this can go.
+ * daily goal can be judged. Health is worked out on the phone, but in a crew
+ * every phone draws the same shared Shelly (#38, crew/crewAvatar.ts), so the
+ * crew's phones report the same number.
  *
  * No signal: the reading is skipped, the next one tries again. A few missing
  * minutes don't change a day's average.

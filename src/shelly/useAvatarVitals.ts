@@ -5,6 +5,8 @@ import { useClockOffset } from "../god/useClock";
 import { applyPins } from "../god/pins";
 import { registerPurchaseHandlers } from "../god/purchases";
 import { usePins } from "../god/usePins";
+import { mergeSharedVitals, toVitalsReport } from "../crew/crewAvatar";
+import { useCrewAvatar } from "../crew/useCrewAvatar";
 import {
   evaluateAvatarState,
   SURVIVAL_THRESHOLD,
@@ -44,7 +46,14 @@ function readStoredVitals(): StoredVitals {
   }
 }
 
-export function useAvatarVitals() {
+export type CrewLink = { inCrew: boolean; online: boolean };
+
+/**
+ * Shelly's vitals. Solo, they're this phone's own. In a crew, Shelly is shared
+ * (#38): this phone reports its own vitals and draws the crew average, with the
+ * "crew apart" timer from live locations instead of the demo toggle.
+ */
+export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: false }) {
   const [vitals, setVitals] = useState<StoredVitals>(readStoredVitals);
   const [clockMs, setClockMs] = useState(() => Date.now());
   const [activeAction, setActiveAction] = useState<ShellyActionAnimation | null>(null);
@@ -77,7 +86,17 @@ export function useAvatarVitals() {
   const nowMs = clockMs + clockOffsetMs + vitals.simOffsetMs;
 
   // Pinned values win over what the phone computed, until they are cleared.
-  const effective = useMemo(() => applyPins(vitals, pins), [vitals, pins]);
+  // They count as this person's own numbers in the crew average too.
+  const own = useMemo(() => applyPins(vitals, pins), [vitals, pins]);
+  const report = useMemo(() => toVitalsReport(own), [own]);
+  const shared = useCrewAvatar(crewLink.inCrew, crewLink.online, report);
+
+  // The crew's Shelly when there is one. Pins are applied again on top, so the
+  // god panel still moves the Shelly on this phone straight away in a demo.
+  const effective = useMemo(
+    () => applyPins(mergeSharedVitals(own, shared, clockMs), pins),
+    [own, shared, clockMs, pins],
+  );
 
   const evaluation = useMemo(
     () => evaluateAvatarState({ ...effective, nowMs }),
@@ -198,6 +217,8 @@ export function useAvatarVitals() {
 
   return {
     vitals: effective,
+    /** The crew's shared Shelly answer (null solo), for the crew pill and totals. */
+    crewAvatar: shared,
     evaluation,
     activeAction,
     threshold: SURVIVAL_THRESHOLD,

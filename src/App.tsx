@@ -123,7 +123,7 @@ function describeActivity(result: ActivityResult, t: Translate): string {
 type Tab = "home" | "map" | "crew" | "wristband" | "settings";
 
 function App() {
-  const { user } = useAuth();
+  const { user, online: netOnline } = useAuth();
   const { t } = useLang();
   const { states: permStates, reopenChecklist } = usePermissions();
   // Notifications are private to the logged-in account (AuthGate guarantees a user).
@@ -180,7 +180,8 @@ function App() {
     toggleCrewSplit,
     advanceTimeMinutes,
     resetVitals,
-  } = useAvatarVitals();
+    crewAvatar,
+  } = useAvatarVitals({ inCrew: Boolean(user && crew), online: netOnline });
   // Refreshed whenever Wrapped opens; cached for offline.
   const syncedStats = useSyncedStats(wrappedOpen);
 
@@ -196,6 +197,8 @@ function App() {
   }, [liveSteps]);
 
   // Daily goals (#39): the crew's average health for the day wins sponsor rewards.
+  // In a crew every phone draws the same shared Shelly (#38), so they all report
+  // the same health.
   const inCrew = Boolean(user && crew);
   useReportHealth(inCrew ? evaluation.healthPercent : null);
   const { rewards } = useRewards(inCrew);
@@ -640,7 +643,29 @@ function App() {
                 {evaluation.crashRemainingMin !== null && (
                   <span className="vitals-pill nerf">💤 -{evaluation.crashRemainingMin}m</span>
                 )}
+                {crewAvatar && (
+                  <span
+                    className={`vitals-pill crew ${vitals.crewSplitMinutes > 0 ? "apart" : "together"}`}
+                    title={
+                      crewAvatar.members_located < 2 ? t("vitalsCrewNeedsLocations") : undefined
+                    }
+                  >
+                    👥{" "}
+                    {vitals.crewSplitMinutes > 0
+                      ? t("vitalsCrewApartFor").replace("{m}", String(vitals.crewSplitMinutes))
+                      : t("vitalsCrewTogetherPill")}
+                  </span>
+                )}
               </div>
+              {crewAvatar && crewAvatar.totals.members_counted > 0 && (
+                <div className="vitals-meta vitals-crew-totals">
+                  <span>
+                    {t("vitalsCrewTotals")
+                      .replace("{steps}", crewAvatar.totals.steps.toLocaleString())
+                      .replace("{water}", (crewAvatar.totals.water_ml / 1000).toFixed(1))}
+                  </span>
+                </div>
+              )}
 
               <div className="vitals-actions">
                 <button type="button" onClick={drinkWater}>
@@ -664,9 +689,12 @@ function App() {
                 <button type="button" onClick={toggleDehydration}>
                   🏜️ {t("vitalsDryBtn")}
                 </button>
-                <button type="button" onClick={toggleCrewSplit}>
-                  👥 {vitals.crewSplitMinutes > 30 ? t("vitalsSplitBtn") : t("vitalsTogetherBtn")}
-                </button>
+                {/* In a crew the apart timer comes from live locations (pill above). */}
+                {!crewAvatar && (
+                  <button type="button" onClick={toggleCrewSplit}>
+                    👥 {vitals.crewSplitMinutes > 30 ? t("vitalsSplitBtn") : t("vitalsTogetherBtn")}
+                  </button>
+                )}
                 <button type="button" onClick={() => advanceTimeMinutes(60)}>
                   ⏩ {t("vitalsSkipHourBtn")}
                 </button>

@@ -22,6 +22,7 @@ import {
   MAIN_STAGE_PREVIEW,
   MAP_SIZE,
   matchesPlaceQuery,
+  CREW_APART_METERS,
   maxCrewSpreadMeters,
   SERVICE_POIS,
   walkingMinutes,
@@ -1599,8 +1600,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                 </button>
               )}
               {showFriends && crewSpreadMeters !== null && (
-                <span className={`fmap-spread-pill ${crewSpreadMeters > 150 ? "far" : "near"}`}>
-                  {(crewSpreadMeters > 150 ? t("mapCrewSpread") : t("mapCrewTogether")).replace(
+                <span className={`fmap-spread-pill ${crewSpreadMeters > CREW_APART_METERS ? "far" : "near"}`}>
+                  {(crewSpreadMeters > CREW_APART_METERS ? t("mapCrewSpread") : t("mapCrewTogether")).replace(
                     "{m}",
                     String(crewSpreadMeters),
                   )}

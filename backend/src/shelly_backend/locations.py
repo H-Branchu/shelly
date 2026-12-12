@@ -17,6 +17,7 @@ from sqlmodel import Session, delete, select
 from .auth import CurrentUser, account_deletion_hooks
 from .db import get_session
 from .god import pinned_location
+from .proximity import LOCATION_TTL, is_fresh, update_proximity
 from .models import (
     CrewMeetup,
     CrewMeetupOut,
@@ -34,16 +35,16 @@ router = APIRouter(tags=["locations"])
 
 # Demo crew accounts from crews.py. The seed must match those usernames, or the
 # map has nobody to show in the pitch.
-# Coordinates sit inside the Beach, Please! / Nibiru (Costinesti) map bbox.
+# Coordinates sit inside the Beach, Please! / Nibiru (Costinesti) map bbox, all
+# within ~60 m of Main Stage: the demo crew starts together, so the shared Shelly
+# is happy until the god panel drags someone away (proximity.py).
 _DEMO_POSITIONS: dict[str, tuple[float, float]] = {
-    "demo_ana": (43.9637, 28.6412),  # Near Main Stage
-    "demo_ioana": (43.9639, 28.6442),  # Near Essence Stage
-    "demo_radu": (43.9646, 28.6462),  # Near Tram Stage
+    "demo_ana": (43.9637, 28.6412),  # Main Stage
+    "demo_ioana": (43.9640, 28.6417),  # Main Stage, left side
+    "demo_radu": (43.9634, 28.6418),  # Main Stage, bar
 }
 
-# A shared position stops being "live" after this. Crew reads never return older
-# rows, so closing the app or losing signal does not leave a ghost dot behind.
-LOCATION_TTL = timedelta(hours=1)
+__all__ = ["LOCATION_TTL", "router", "seed_demo_locations"]
 # Meetup pins stay visible for a full festival day/night before auto-expiring.
 MEETUP_TTL = timedelta(hours=12)
 
@@ -92,6 +93,14 @@ def seed_demo_locations(session: Session) -> None:
     session.commit()
 
 
+def _refresh_crew_proximity(session: Session, user: User, now: datetime) -> None:
+    """Someone moved or stopped sharing: move the crew's apart timer now."""
+    assert user.id is not None
+    membership = session.get(CrewMember, user.id)
+    if membership is not None:
+        update_proximity(session, membership.crew_id, now)
+
+
 @router.put("/location", response_model=CrewMemberLocationOut)
 def update_my_location(
     body: LocationUpdate,
@@ -120,6 +129,7 @@ def update_my_location(
     session.add(existing)
     session.commit()
     session.refresh(existing)
+    _refresh_crew_proximity(session, user, now)
     return CrewMemberLocationOut(
         user_id=user.id,
         username=user.username,
@@ -141,6 +151,7 @@ def stop_sharing_location(user: CurrentUser, session: SessionDep) -> Response:
     if not pinned_location(session, user.id):  # a god-panel position is not the phone's to erase
         session.exec(delete(UserLocation).where(UserLocation.user_id == user.id))  # type: ignore[arg-type]
         session.commit()
+        _refresh_crew_proximity(session, user, datetime.now(UTC))
     return Response(status_code=204)
 
 
@@ -154,7 +165,7 @@ def get_crew_locations(
     if membership is None:
         return []
 
-    fresh_after = datetime.now(UTC) - LOCATION_TTL
+    now = datetime.now(UTC)
     members = list(
         session.exec(select(CrewMember).where(CrewMember.crew_id == membership.crew_id))
     )
@@ -166,7 +177,7 @@ def get_crew_locations(
         updated_at = _utc(loc.updated_at)
         # Stale rows are treated as "not sharing": a live map must never show a
         # position someone stopped updating hours ago.
-        if updated_at < fresh_after and not pinned_location(session, member.user_id):
+        if not is_fresh(session, loc, now):
             continue
         u = session.get(User, member.user_id)
         if u is None or u.id is None:

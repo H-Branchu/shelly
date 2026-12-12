@@ -134,7 +134,7 @@ Environment overrides:
   capability file, and update `src-tauri/Cargo.toml`.
 - The backend CORS allowlist (`app.py`) must know every origin the frontend can
   be served from (currently `http://localhost:1420`, `http://tauri.localhost`,
-  `tauri://localhost`).
+  `https://tauri.localhost` for Android, `tauri://localhost`).
 
 ### TypeScript & Python style
 
@@ -160,3 +160,9 @@ runner: it builds the Docker image (bun builds the frontend, the backend serves
 the API under `/api` and the built frontend as static files) and restarts the
 container, then health-checks `/api/health`. **Merging to main deploys to
 production** — don't merge untested code.
+
+Pull requests also run `.github/workflows/android.yml`, which builds a signed
+arm64 APK and updates the `android-pr` prerelease. It needs the
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD` repository secrets, plus the `ANDROID_API_URL` variable
+(see README, "Android PR builds").

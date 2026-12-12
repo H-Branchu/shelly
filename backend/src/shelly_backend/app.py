@@ -37,7 +37,12 @@ app = FastAPI(title="shelly-backend", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:1420", "http://tauri.localhost", "tauri://localhost"],
+    allow_origins=[
+        "http://localhost:1420",  # Vite dev server in a browser
+        "http://tauri.localhost",  # Tauri webview on desktop
+        "https://tauri.localhost",  # Tauri webview on Android
+        "tauri://localhost",  # Tauri webview on iOS
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )

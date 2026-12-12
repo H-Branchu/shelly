@@ -20,7 +20,7 @@ import { AccountPanel } from "./auth/AccountPanel";
 import { ShellyStudio } from "./pages/ShellyStudio";
 import { ShellyStage } from "./shelly/ShellyStage";
 import { Panel } from "./ui/Panel";
-import { CrewIcon, SettingsIcon, ShellIcon, TabBar, type TabItem } from "./ui/TabBar";
+import { CrewIcon, MapIcon, SettingsIcon, ShellIcon, TabBar, type TabItem } from "./ui/TabBar";
 import {
   checkPhoneActivityAccess,
   openPhoneActivityAccessSettings,
@@ -29,6 +29,7 @@ import {
   type ActivityResult,
 } from "./phoneActivity";
 import { useLiveLocation } from "./useLiveLocation";
+import { FestivalMap } from "./map/FestivalMap";
 import "./App.css";
 
 function formatDuration(ms: number): string {
@@ -89,7 +90,7 @@ function describeActivity(result: ActivityResult, t: Translate): string {
   }
 }
 
-type Tab = "home" | "crew" | "settings";
+type Tab = "home" | "map" | "crew" | "settings";
 
 function App() {
   const { user } = useAuth();
@@ -420,6 +421,9 @@ function App() {
 
   const tabs: TabItem<Tab>[] = [
     { id: "home", label: t("navHome"), icon: <ShellIcon />, tone: "peach" },
+    // The map is available to everyone, crew or not: water and medical are the
+    // reason the app has to work with no account and no signal.
+    { id: "map", label: t("navMap"), icon: <MapIcon />, tone: "sky" },
     {
       id: "crew",
       label: t("navCrew"),
@@ -436,7 +440,7 @@ function App() {
 
   // Shelly is raised by a crew: until you're in one, Home shows the create/join
   // screen and My crew stays locked. Settings stays available.
-  if (!crew && activeTab !== "settings") {
+  if (!crew && activeTab !== "settings" && activeTab !== "map") {
     return (
       <>
         <CrewSetup />
@@ -481,6 +485,17 @@ function App() {
     return (
       <>
         <CrewPage />
+        {tabBar}
+      </>
+    );
+  }
+
+  if (activeTab === "map") {
+    return (
+      <>
+        <main className="home map-page">
+          <FestivalMap showFriends currentUsername={user?.username} />
+        </main>
         {tabBar}
       </>
     );

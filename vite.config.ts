@@ -1,12 +1,28 @@
-import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
 
+function geojsonPlugin(): Plugin {
+  return {
+    name: "shelly-geojson",
+    load(id) {
+      if (id.endsWith(".geojson")) {
+        const raw = readFileSync(id, "utf-8");
+        // Watch the data file so editing an edition reloads the map in dev.
+        this.addWatchFile(id);
+        return `export default ${raw};`;
+      }
+      return null;
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [react()],
+  plugins: [react(), geojsonPlugin()],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

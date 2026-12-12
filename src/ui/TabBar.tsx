@@ -6,7 +6,7 @@ export interface TabItem<T extends string> {
   label: string;
   icon: ReactNode;
   /** Each tab borrows one of the panel tones when selected. */
-  tone: "peach" | "lav" | "mint";
+  tone: "peach" | "lav" | "mint" | "sky" | "sun";
   badge?: number;
   /** Greyed out and not tappable; `hint` says why. */
   disabled?: boolean;
@@ -23,7 +23,12 @@ interface TabBarProps<T extends string> {
 export function TabBar<T extends string>({ tabs, active, onChange }: TabBarProps<T>) {
   return (
     <nav className="tabbar" aria-label="Main">
-      <div className="tabbar-inner">
+      {/* Columns follow the number of tabs so adding Map/Wrapped never squashes
+          a label into an ellipsis. */}
+      <div
+        className="tabbar-inner"
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
+      >
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -75,6 +80,15 @@ export function CrewIcon() {
       <path d="M3 19.5c0-3.6 2.6-5.7 6-5.7s6 2.1 6 5.7z" fill="#fff" />
       <circle cx="17" cy="9" r="2.5" fill="#fff" />
       <path d="M16.2 14c3 0 4.8 1.7 4.8 4.6h-3.6" />
+    </svg>
+  );
+}
+
+export function MapIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" fill="#fff" />
+      <path d="M9 4v13.5M15 6.5V20" opacity=".55" />
     </svg>
   );
 }

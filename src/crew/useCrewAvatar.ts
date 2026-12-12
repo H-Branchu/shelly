@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GOD_CHANGED_EVENT } from "../god/GodSync";
 import { ApiError, crewAvatarApi, type AvatarVitalsReport, type CrewAvatar } from "../api";
 import {
   readCachedCrewAvatar,
@@ -10,7 +11,7 @@ import {
 
 // Near real time: when a crewmate drinks water or wanders off, every screen
 // shows the new Shelly within a few seconds.
-const POLL_EVERY_MS = 5_000;
+const POLL_EVERY_MS = 1_500;
 
 export type CrewAvatarLink = {
   shared: CrewAvatar | null;
@@ -88,11 +89,17 @@ export function useCrewAvatar(
   useEffect(() => {
     if (!inCrew || !online) return;
     void refresh();
-    const poll = window.setInterval(() => void refresh(), POLL_EVERY_MS);
+    const poll = window.setInterval(() => {
+      if (document.visibilityState !== "hidden") void refresh();
+    }, POLL_EVERY_MS);
     const tick = window.setInterval(() => void send(), VITALS_MIN_GAP_MS);
+    // The control panel just changed something: the crew's Shelly is already updated on the server.
+    const onGod = () => void refresh();
+    window.addEventListener(GOD_CHANGED_EVENT, onGod);
     return () => {
       window.clearInterval(poll);
       window.clearInterval(tick);
+      window.removeEventListener(GOD_CHANGED_EVENT, onGod);
     };
   }, [inCrew, online, refresh, send]);
 

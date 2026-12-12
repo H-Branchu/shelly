@@ -313,17 +313,16 @@ def with_god_vitals(
             "water_purchases",
             "minutes_since_last_water",
             "sleep_hours",
+            "food_recent",
         ):
             if getattr(pin, field) is not None:
                 setattr(row, field, getattr(pin, field))
-        if pin.food_recent is not None:
-            row.food_recent = pin.food_recent
-    if energy is not None:
-        row.energy_at_ms = max(energy, row.energy_at_ms or 0)
-    if alcohol:
-        row.alcohol_at_ms = max(alcohol[-1], row.alcohol_at_ms or 0)
-        recent = sum(1 for at in alcohol if 0 <= festival_now_ms - at < _ALCOHOL_WINDOW_MS)
-        row.alcohol_recent = max(recent, row.alcohol_recent)
+    # The purchases on record are the truth for drinks: a report from the phone is just
+    # an echo of them, and an old echo must not keep an effect alive after the purchase
+    # was deleted (the phone only re-reports a few seconds later).
+    row.energy_at_ms = energy
+    row.alcohol_at_ms = alcohol[-1] if alcohol else None
+    row.alcohol_recent = sum(1 for at in alcohol if 0 <= festival_now_ms - at < _ALCOHOL_WINDOW_MS)
     return row
 
 
@@ -488,7 +487,8 @@ def sync(user: CurrentUser, session: SessionDep) -> SyncOut:
     if pinned_location(session, user.id):  # type: ignore[arg-type]
         # Keep a pinned dot "live": crew reads drop positions older than an hour.
         loc = session.get(UserLocation, user.id)
-        if loc is not None:
+        # Phones sync every second now; a write each time would be pointless (the limit is an hour).
+        if loc is not None and (datetime.now(UTC) - _utc(loc.updated_at)).total_seconds() > 30:
             loc.updated_at = datetime.now(UTC)
             session.add(loc)
             session.commit()

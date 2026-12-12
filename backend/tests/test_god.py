@@ -345,3 +345,18 @@ def test_a_member_with_no_phone_open_is_counted_once_pinned(client):
     out = client.get("/api/crew/avatar", headers=a).json()
     assert out["members_reporting"] == 1  # bob, who never opened the app
     assert out["vitals"]["sleep_hours"] == 2
+
+
+def test_a_stale_phone_report_cannot_keep_a_deleted_drink_alive(client):
+    a_id, a = signup(client, "ana")
+    client.post("/api/crew", json={"name": "Crew"}, headers=a)
+    calm = {"uv_index": 3, "uv_exposure_minutes": 0, "in_shade": True, "water_purchases": 3,
+            "minutes_since_last_water": 10, "food_recent": 0, "alcohol_recent": 0}
+    client.post("/api/god/panel/bulk", json={"user_ids": [a_id], "purchases": [{"kind": "energy"}]}, headers=KEY)
+    drink = client.get("/api/god/sync", headers=a).json()["energy_at_ms"]
+    # The phone echoes the drink back in its own report...
+    client.put("/api/crew/avatar/vitals", json={**calm, "energy_at_ms": drink}, headers=a)
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "hyper"
+    # ...and the operator deletes it before the phone re-reports: the crew stops being hyper at once.
+    client.post("/api/god/panel/bulk", json={"user_ids": [a_id], "delete_purchases": True}, headers=KEY)
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "idle"

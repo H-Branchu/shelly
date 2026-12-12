@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLang } from "../auth/i18n";
+import { ShellyRig } from "../shelly/ShellyRig";
 import { ShareStoryButton, slideToCard } from "./ShareStoryButton";
 import { EMPTY_WRAPPED_STATS, type WrappedStats } from "./types";
 import { isWrappedUnlocked } from "./wrappedGate";
@@ -47,9 +48,9 @@ export function WrappedPage({
   const slide = slides[index];
   const card = slideToCard(slide, t);
   const last = index === slides.length - 1;
-  // The slide accent is darkened toward the app's near-black so the neon
-  // headline keeps its contrast (the raw pastel accents washed it out).
-  const background = `linear-gradient(color-mix(in srgb, ${slide.accent} 45%, #050509), #050509)`;
+  // Same backdrop as the story card: near-black with a soft accent glow behind
+  // Shelly, so the slide and the shared image look like one thing.
+  const background = `radial-gradient(circle at 50% 42%, color-mix(in srgb, ${slide.accent} 24%, transparent), transparent 62%), #050509`;
 
   return (
     <main className="wrapped" style={{ background }}>
@@ -65,10 +66,12 @@ export function WrappedPage({
       </div>
 
       <div className="wrapped-stage">
-        <div className="wrapped-emoji" aria-hidden>
-          {card.emoji}
-        </div>
+        <span className="wrapped-brand">Shelly × Beach, Please!</span>
         <h1>{card.title}</h1>
+        {/* The same rig and pose the story card draws, so what you see is what you share. */}
+        <div className="wrapped-shelly" aria-hidden>
+          <ShellyRig key={slide.id} skin="scallop" state={slide.shellyState} size={200} />
+        </div>
         {card.big && <div className="wrapped-big">{card.big}</div>}
         <p>{card.body}</p>
         {card.crewLine && <p className="wrapped-crew">{card.crewLine}</p>}

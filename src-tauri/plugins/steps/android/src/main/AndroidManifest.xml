@@ -4,4 +4,29 @@
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
+
+    <application>
+        <!--
+            Health Connect refuses every permission request (and even a plain
+            grant) from an app that does not handle one of these intents:
+            "Incorrect health permission state ... does not specify handling
+            VIEW_PERMISSION_USAGE". Android 14+ uses the VIEW_PERMISSION_USAGE
+            filter, Android 13 and older the SHOW_PERMISSIONS_RATIONALE one.
+            ${applicationId} resolves to the host app, so this alias points at
+            its main activity.
+        -->
+        <activity-alias
+            android:name="com.shelly.steps.PermissionsRationaleActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity="${applicationId}.MainActivity">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+    </application>
 </manifest>

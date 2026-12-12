@@ -140,16 +140,15 @@
   padding: 0.3em 0.8em;
 }
 
-/* Home: in the lower middle of the screen, over the sand, above the Studio button. */
-.home-alerts {
-  position: absolute;
-  z-index: 6;
-  left: 0;
-  right: 0;
-  bottom: 5.6rem;
-  padding: 0 1rem;
+/* Home: the alert dock is the first row of the bottom layout (main's
+   .home-bottom, which also holds the quick-action pills and the vitals dock),
+   so it never overlaps either. Status floats above the bar instead of pushing
+   the other rows around. */
+.home-bottom .home-alerts {
+  width: 100%;
+  max-width: 400px;
 }
-.home-alerts .alerts-feedback {
+.home-bottom .alerts-feedback {
   position: absolute;
   bottom: 100%;
   left: 0;

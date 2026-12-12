@@ -6,6 +6,21 @@ import {
 } from "@tauri-apps/plugin-notification";
 import { api, type NotificationItem } from "./api";
 
+/** Check whether notification permission is already granted without prompting. */
+export async function checkNotificationPermission(): Promise<boolean> {
+  try {
+    if (isTauri()) {
+      return await isPermissionGranted();
+    }
+    if (typeof window !== "undefined" && "Notification" in window) {
+      return Notification.permission === "granted";
+    }
+  } catch {
+    // Unsupported or blocked.
+  }
+  return false;
+}
+
 /** Ask for notification permission. Call from a click so browsers allow the prompt. */
 export async function ensureNotificationPermission(): Promise<boolean> {
   try {

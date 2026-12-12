@@ -8,17 +8,23 @@ import { CrewProvider } from "./crew/CrewContext";
 import { CrewLocationProvider } from "./crew/CrewLocationContext";
 import { CrewGate } from "./crew/CrewGate";
 import { OfflineMapModal } from "./map/OfflineMapModal";
+import { PermissionsProvider } from "./permissions/PermissionsContext";
+import { PermissionsGate } from "./permissions/PermissionsGate";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <AuthProvider>
       <CrewLocationProvider>
         <AuthGate>
-          <CrewProvider>
-            <CrewGate>
-              <App />
-            </CrewGate>
-          </CrewProvider>
+          <PermissionsProvider>
+            <PermissionsGate>
+              <CrewProvider>
+                <CrewGate>
+                  <App />
+                </CrewGate>
+              </CrewProvider>
+            </PermissionsGate>
+          </PermissionsProvider>
         </AuthGate>
         {/* Outside AuthGate on purpose: water and medical must open with no
             account and no signal. */}

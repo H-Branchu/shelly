@@ -42,14 +42,18 @@ import {
   unprojectCoords,
 } from "./venueBase";
 import {
+  ChevronIcon,
   CloseIcon,
   EditionBuilding,
   FriendBeacon,
+  FullscreenIcon,
+  LocateMeIcon,
   MedicalCrossIcon,
   MeetupBeacon,
   NorthArrowIcon,
   ResetViewIcon,
   ServiceBuilding,
+  StageFootprint,
   WaterIcon,
   YouBeacon,
   ZoomInIcon,
@@ -89,7 +93,58 @@ type FestivalMapProps = {
 
 const FAVORITES_KEY = `${STORAGE_PREFIX}mapFavorites`;
 const LOCAL_MEETUP_KEY = `${STORAGE_PREFIX}localMeetup`;
-const DEFAULT_VIEW: ViewBox = { x: 0, y: 0, w: MAP_SIZE, h: MAP_SIZE };
+const MIN_VIEW_W = 140;
+const MAX_VIEW_W = MAP_SIZE;
+const NEAREST_ZOOM_W = Math.round(MIN_VIEW_W / 0.75);
+const DEFAULT_VIEW_W = Math.round(MAP_SIZE * 0.75 ** 3);
+const DEFAULT_VIEW: ViewBox = {
+  x: Math.round((MAP_SIZE - DEFAULT_VIEW_W) / 2),
+  y: Math.round((MAP_SIZE - DEFAULT_VIEW_W) / 2),
+  w: DEFAULT_VIEW_W,
+  h: DEFAULT_VIEW_W,
+};
+
+/**
+ * Light deterministic repulsion on dense non-stage stalls so icons rarely overlap
+ * while stages stay pinned at exact coordinates and stalls remain in their true rows.
+ */
+function spreadEditionPositions(places: readonly EditionPlace[]): Map<string, [number, number]> {
+  const nodes = places.map((p) => {
+    const [ox, oy] = projectCoords([p.lon, p.lat]);
+    return { id: p.id, ox, oy, x: ox, y: oy, pinned: p.category === "stage" };
+  });
+  const minDist = 17;
+  const maxShift = 11;
+
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i];
+        const b = nodes[j];
+        if (a.pinned && b.pinned) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= minDist) continue;
+        const ux = d > 0.01 ? dx / d : Math.cos((i + 1) * 1.7);
+        const uy = d > 0.01 ? dy / d : Math.sin((i + 1) * 1.7);
+        const push = (minDist - d) * 0.5;
+        if (!a.pinned) {
+          a.x = a.ox + clamp(a.x - ux * push - a.ox, -maxShift, maxShift);
+          a.y = a.oy + clamp(a.y - uy * push - a.oy, -maxShift, maxShift);
+        }
+        if (!b.pinned) {
+          b.x = b.ox + clamp(b.x + ux * push - b.ox, -maxShift, maxShift);
+          b.y = b.oy + clamp(b.y + uy * push - b.oy, -maxShift, maxShift);
+        }
+      }
+    }
+  }
+
+  return new Map(nodes.map((n) => [n.id, [n.x, n.y]]));
+}
+
+const SPREAD_EDITION_POSITIONS = spreadEditionPositions(EDITION_PLACES);
 
 const EDITION_COLORS: Record<EditionCategory, string> = {
   stage: "#e98dc0",
@@ -142,12 +197,12 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
-/** Keep the viewBox on the map: never let a drag or zoom lose the venue. */
+/** Keep the viewBox inside the festival venue bounds: never zoom out past full-venue view. */
 function clampView(v: ViewBox): ViewBox {
-  const w = clamp(v.w, 160, 1600);
+  const w = clamp(v.w, MIN_VIEW_W, MAX_VIEW_W);
   const margin = w * 0.08;
-  const minPos = w <= MAP_SIZE ? -margin : MAP_SIZE - w - margin;
-  const maxPos = w <= MAP_SIZE ? MAP_SIZE - w + margin : margin;
+  const minPos = -margin;
+  const maxPos = MAP_SIZE - w + margin;
   return {
     x: clamp(v.x, minPos, maxPos),
     y: clamp(v.y, minPos, maxPos),
@@ -157,7 +212,7 @@ function clampView(v: ViewBox): ViewBox {
 }
 
 function zoomView(v: ViewBox, factor: number, anchor?: { fx: number; fy: number }): ViewBox {
-  const nextW = clamp(v.w * factor, 160, 1600);
+  const nextW = clamp(v.w * factor, MIN_VIEW_W, MAX_VIEW_W);
   const fx = anchor?.fx ?? 0.5;
   const fy = anchor?.fy ?? 0.5;
   return clampView({
@@ -190,8 +245,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
   );
   const activeMeetup = showFriends ? crewLocations.meetup : localMeetup;
 
-  const [filter, setFilter] = useState<FilterMode>("all");
   const [sortMode, setSortMode] = useState<SortMode>("plan");
+  const [filter, setFilter] = useState<FilterMode>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<SelectedTarget | null>(null);
   const [previewInFestival, setPreviewInFestival] = useState(false);
@@ -200,7 +255,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
   const [meetupNoteDraft, setMeetupNoteDraft] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
-  const [directoryOpen, setDirectoryOpen] = useState(true);
+  const [directoryOpen, setDirectoryOpen] = useState(false);
 
   const [view, setView] = useState<ViewBox>(DEFAULT_VIEW);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -294,8 +349,10 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
 
   const visibleFriends = useMemo(
     () =>
-      friends.filter((f) => !(myCoords && currentUsername && f.username === currentUsername)),
-    [friends, myCoords, currentUsername],
+      friends.filter(
+        (f) => !(currentUsername && f.username === currentUsername),
+      ),
+    [friends, currentUsername],
   );
 
   const crewSpreadMeters = useMemo(() => {
@@ -382,7 +439,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
     if (!nearest) return;
     setFilter("all");
     setSelected({ kind: "service", poi: nearest.poi });
-    focusOnCoords(nearest.poi.lon, nearest.poi.lat, 320, true);
+    focusOnCoords(nearest.poi.lon, nearest.poi.lat, NEAREST_ZOOM_W, true);
   }
 
   function handleFitCrew() {
@@ -437,7 +494,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
       const [a, b] = [...pointersRef.current.values()];
       const dist = Math.hypot(b.x - a.x, b.y - a.y);
       if (dist > 0 && pinchRef.current.distance > 0) {
-        const nextW = clamp(pinchRef.current.w * (pinchRef.current.distance / dist), 160, 1600);
+        const nextW = clamp(pinchRef.current.w * (pinchRef.current.distance / dist), MIN_VIEW_W, MAX_VIEW_W);
         setView((prev) =>
           clampView({
             x: prev.x + (prev.w - nextW) / 2,
@@ -552,8 +609,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
   }, []);
 
   const markerScale = view.w / MAP_SIZE;
-  const buildingScale = clamp(Math.pow(markerScale, 0.7) * 1.04, 0.36, 1.04);
-  const beaconScale = markerScale * 1.3;
+  const buildingScale = clamp(Math.pow(markerScale, 0.72) * 0.78, 0.28, 0.78);
+  const beaconScale = markerScale * 1.25;
   const scaleBar = computeScaleBar(view.w);
 
   function editionCategoryLabel(cat: EditionCategory): string {
@@ -681,28 +738,9 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           <h2>{t("mapTitle")}</h2>
           <p className="fmap-hint">{t("mapOfflineHint")}</p>
         </div>
-        <div className="fmap-header-right">
-          <button
-            type="button"
-            className="fmap-action fmap-dir-toggle"
-            aria-expanded={directoryOpen}
-            onClick={() => setDirectoryOpen((o) => !o)}
-          >
-            <span className="fmap-ico" aria-hidden="true">📋</span>
-            <span>{directoryOpen ? t("mapHideDirectory") : t("mapShowDirectory")}</span>
-          </button>
-          <button
-            type="button"
-            className={`fmap-action ${fullscreen ? "active-ink" : ""}`}
-            aria-pressed={fullscreen}
-            onClick={() => setFullscreen((f) => !f)}
-          >
-            <span className="fmap-ico" aria-hidden="true">{fullscreen ? "⤡" : "⛶"}</span>
-            <span>{fullscreen ? t("mapExitFullscreen") : t("mapFullscreen")}</span>
-          </button>
-        </div>
       </div>
 
+      {/* Provisional pins warning: this must stay a visible note, not a tiny pill. */}
       <p className="fmap-warning" role="note">
         ⚠️ {t("mapProvisional")}
       </p>
@@ -879,8 +917,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
         </div>
       </div>
 
-      {/* Vector Minimap + Places Directory */}
-      <div className={`fmap-layout ${directoryOpen ? "" : "no-directory"}`}>
+      {/* Vector Minimap + Retractable Places List */}
+      <div className="fmap-layout no-directory">
         <div
           className={`fmap-canvas-wrap ${droppingPin ? "dropping-pin" : ""}`}
           tabIndex={0}
@@ -937,7 +975,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                   x={lbl.x}
                   y={lbl.y}
                   textAnchor="middle"
-                  fill="#4f9a6b"
+                  fill="#4c7056"
                   fontSize="10"
                   fontWeight="800"
                   letterSpacing="1"
@@ -1005,10 +1043,26 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               </g>
             )}
 
+            {/* Stage plaza / crowd footprints rendered under buildings */}
+            <g id="stage-footprints">
+              {visibleEditionPlaces
+                .filter((place) => place.category === "stage")
+                .map((place) => {
+                  const [x, y] = SPREAD_EDITION_POSITIONS.get(place.id) ?? projectCoords([place.lon, place.lat]);
+                  const isSelected =
+                    selected?.kind === "edition" && selected.place.id === place.id;
+                  return (
+                    <g key={`fp-${place.id}`} transform={`translate(${x} ${y})`}>
+                      <StageFootprint place={place} selected={isSelected} />
+                    </g>
+                  );
+                })}
+            </g>
+
             {/* Edition-specific places layer (72 features from edition-features.geojson) */}
             <g id="edition-places">
               {visibleEditionPlaces.map((place) => {
-                const [x, y] = projectCoords([place.lon, place.lat]);
+                const [x, y] = SPREAD_EDITION_POSITIONS.get(place.id) ?? projectCoords([place.lon, place.lat]);
                 const isSelected =
                   selected?.kind === "edition" && selected.place.id === place.id;
                 const isFav = favSet.has(place.id);
@@ -1105,25 +1159,36 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
 
             {/* Floating callout for selected building/service */}
             {selectedCoords &&
-              (selected?.kind === "edition" || selected?.kind === "service") && (
-                <g
-                  transform={`translate(${projectCoords([selectedCoords.lon, selectedCoords.lat]).join(" ")}) scale(${buildingScale})`}
-                  pointerEvents="none"
-                >
-                  <text
-                    y="-39"
-                    textAnchor="middle"
-                    fontSize="11.5"
-                    fontWeight="900"
-                    fill="#2b1d2e"
-                    stroke="#fffaf5"
-                    strokeWidth="4.2"
-                    paintOrder="stroke"
+              (selected?.kind === "edition" || selected?.kind === "service") && (() => {
+                const [cx, cy] =
+                  selected.kind === "edition"
+                    ? (SPREAD_EDITION_POSITIONS.get(selected.place.id) ??
+                        projectCoords([selectedCoords.lon, selectedCoords.lat]))
+                    : projectCoords([selectedCoords.lon, selectedCoords.lat]);
+                const calloutScale =
+                  selected.kind === "edition" && selected.place.category === "stage"
+                    ? buildingScale * (selected.place.legendNumber === 1 ? 1.6 : selected.place.legendNumber <= 3 ? 1.4 : 1.18)
+                    : buildingScale;
+                return (
+                  <g
+                    transform={`translate(${cx} ${cy}) scale(${calloutScale})`}
+                    pointerEvents="none"
                   >
-                    {selectedCoords.label}
-                  </text>
-                </g>
-              )}
+                    <text
+                      y="-39"
+                      textAnchor="middle"
+                      fontSize="11.5"
+                      fontWeight="900"
+                      fill="#2b1d2e"
+                      stroke="#fffaf5"
+                      strokeWidth="4.2"
+                      paintOrder="stroke"
+                    >
+                      {selectedCoords.label}
+                    </text>
+                  </g>
+                );
+              })()}
           </svg>
 
           <div className="fmap-north" aria-hidden="true">
@@ -1132,10 +1197,20 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           </div>
 
           <div className="fmap-zoom-controls">
-            <button type="button" aria-label={t("mapZoomIn")} onClick={() => zoomBy(0.75)}>
+            <button
+              type="button"
+              aria-label={t("mapZoomIn")}
+              disabled={view.w <= MIN_VIEW_W + 1}
+              onClick={() => zoomBy(0.75)}
+            >
               <ZoomInIcon size={18} />
             </button>
-            <button type="button" aria-label={t("mapZoomOut")} onClick={() => zoomBy(1.33)}>
+            <button
+              type="button"
+              aria-label={t("mapZoomOut")}
+              disabled={view.w >= MAX_VIEW_W - 1}
+              onClick={() => zoomBy(1.33)}
+            >
               <ZoomOutIcon size={18} />
             </button>
             <button
@@ -1144,6 +1219,27 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               onClick={() => setView(DEFAULT_VIEW)}
             >
               <ResetViewIcon size={17} />
+            </button>
+            <button
+              type="button"
+              className="fmap-locate-btn"
+              aria-label={t("mapCenterMe")}
+              disabled={!myCoords || !myPoint?.insideBounds}
+              onClick={() => {
+                if (!myCoords) return;
+                focusOnCoords(myCoords.lon, myCoords.lat, 260, false);
+              }}
+            >
+              <LocateMeIcon size={18} />
+            </button>
+            <button
+              type="button"
+              className={fullscreen ? "active-ink" : ""}
+              aria-label={fullscreen ? t("mapExitFullscreen") : t("mapFullscreen")}
+              aria-pressed={fullscreen}
+              onClick={() => setFullscreen((f) => !f)}
+            >
+              <FullscreenIcon size={17} exit={fullscreen} />
             </button>
           </div>
 
@@ -1363,154 +1459,166 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           )}
         </div>
 
-        {/* Places directory */}
-        {directoryOpen && (
-          <aside className="fmap-directory" aria-label={t("mapPlacesCount")}>
-            <div className="fmap-directory-head">
-              <span>
-                {listCount} {t("mapPlacesCount").toUpperCase()}
-              </span>
-              <div className="fmap-sort-pills">
-                <button
-                  type="button"
-                  className={sortMode === "plan" ? "active" : ""}
-                  onClick={() => setSortMode("plan")}
-                >
-                  {t("mapSortPlan")}
-                </button>
-                <button
-                  type="button"
-                  className={sortMode === "closest" ? "active" : ""}
-                  disabled={!activeOrigin}
-                  onClick={() => setSortMode("closest")}
-                >
-                  {t("mapSortClosest")}
-                </button>
-              </div>
-            </div>
-            <div className="fmap-directory-list">
-              {listCount === 0 && <p className="fmap-empty">{t("mapNoMatches")}</p>}
-              {visibleServices.map((poi) => {
-                const distTag = compactDistanceTag(poi.lat, poi.lon);
-                return (
+        {/* Retractable places drawer (collapsed by default) */}
+        <section className="fmap-drawer" aria-label={t("mapPlacesCount")}>
+          <button
+            type="button"
+            className="fmap-drawer-toggle"
+            aria-expanded={directoryOpen}
+            onClick={() => setDirectoryOpen((o) => !o)}
+          >
+            <span>
+              {listCount} {t("mapPlacesCount").toUpperCase()}
+            </span>
+            <ChevronIcon size={16} open={directoryOpen} />
+          </button>
+
+          {directoryOpen && (
+            <div className="fmap-drawer-body">
+              <div className="fmap-directory-head">
+                <div className="fmap-sort-pills">
                   <button
-                    key={poi.id}
                     type="button"
-                    className={`fmap-dir-row ${
-                      selected?.kind === "service" && selected.poi.id === poi.id ? "selected" : ""
-                    }`}
-                    onClick={() => {
-                      setSelected({ kind: "service", poi });
-                      focusOnCoords(poi.lon, poi.lat, 320, true);
-                    }}
+                    className={sortMode === "plan" ? "active" : ""}
+                    onClick={() => setSortMode("plan")}
                   >
-                    <span
-                      className="fmap-dir-badge"
-                      style={{
-                        background: poi.category === "medical" ? "#dc2626" : "#0284c7",
-                        color: "#fff",
+                    {t("mapSortPlan")}
+                  </button>
+                  <button
+                    type="button"
+                    className={sortMode === "closest" ? "active" : ""}
+                    disabled={!activeOrigin}
+                    onClick={() => setSortMode("closest")}
+                  >
+                    {t("mapSortClosest")}
+                  </button>
+                </div>
+              </div>
+              <div className="fmap-directory-list">
+                {listCount === 0 && <p className="fmap-empty">{t("mapNoMatches")}</p>}
+                {visibleServices.map((poi) => {
+                  const distTag = compactDistanceTag(poi.lat, poi.lon);
+                  return (
+                    <button
+                      key={poi.id}
+                      type="button"
+                      className={`fmap-dir-row ${
+                        selected?.kind === "service" && selected.poi.id === poi.id ? "selected" : ""
+                      }`}
+                      onClick={() => {
+                        setSelected({ kind: "service", poi });
+                        focusOnCoords(poi.lon, poi.lat, NEAREST_ZOOM_W, true);
                       }}
                     >
-                      {poi.category === "medical" ? (
-                        <MedicalCrossIcon size={14} />
-                      ) : (
-                        <WaterIcon size={14} />
-                      )}
-                    </span>
-                    <span className="fmap-dir-text">
-                      <strong>
-                        {favSet.has(poi.id) ? "⭐ " : ""}
-                        {poi.name[lang]}
-                      </strong>
-                      <small>
-                        {poi.category === "medical"
-                          ? t("mapCategoryMedical")
-                          : t("mapCategoryWater")}
-                        {distTag ? ` · ${distTag}` : ""}
-                      </small>
-                    </span>
-                  </button>
-                );
-              })}
-              {visibleEditionPlaces.map((place) => {
-                const distTag = compactDistanceTag(place.lat, place.lon);
-                return (
-                  <button
-                    key={place.id}
-                    type="button"
-                    className={`fmap-dir-row ${
-                      selected?.kind === "edition" && selected.place.id === place.id ? "selected" : ""
-                    }`}
-                    onClick={() => {
-                      setSelected({ kind: "edition", place });
-                      focusOnCoords(place.lon, place.lat, 280, true);
-                    }}
-                  >
-                    <span
-                      className="fmap-dir-badge"
-                      style={{ background: EDITION_COLORS[place.category], color: "#17382e" }}
+                      <span
+                        className="fmap-dir-badge"
+                        style={{
+                          background: poi.category === "medical" ? "#dc2626" : "#0284c7",
+                          color: "#fff",
+                        }}
+                      >
+                        {poi.category === "medical" ? (
+                          <MedicalCrossIcon size={14} />
+                        ) : (
+                          <WaterIcon size={14} />
+                        )}
+                      </span>
+                      <span className="fmap-dir-text">
+                        <strong>
+                          {favSet.has(poi.id) ? "⭐ " : ""}
+                          {poi.name[lang]}
+                        </strong>
+                        <small>
+                          {poi.category === "medical"
+                            ? t("mapCategoryMedical")
+                            : t("mapCategoryWater")}
+                          {distTag ? ` · ${distTag}` : ""}
+                        </small>
+                      </span>
+                    </button>
+                  );
+                })}
+                {visibleEditionPlaces.map((place) => {
+                  const distTag = compactDistanceTag(place.lat, place.lon);
+                  return (
+                    <button
+                      key={place.id}
+                      type="button"
+                      className={`fmap-dir-row ${
+                        selected?.kind === "edition" && selected.place.id === place.id ? "selected" : ""
+                      }`}
+                      onClick={() => {
+                        setSelected({ kind: "edition", place });
+                        focusOnCoords(place.lon, place.lat, 280, true);
+                      }}
                     >
-                      {place.legendNumber}
-                    </span>
-                    <span className="fmap-dir-text">
-                      <strong>
-                        {favSet.has(place.id) ? "⭐ " : ""}
-                        {place.name}
-                      </strong>
-                      <small>
-                        {editionCategoryLabel(place.category)}
-                        {distTag ? ` · ${distTag}` : ""}
-                      </small>
-                    </span>
-                  </button>
-                );
-              })}
+                      <span
+                        className="fmap-dir-badge"
+                        style={{ background: EDITION_COLORS[place.category], color: "#17382e" }}
+                      >
+                        {place.legendNumber}
+                      </span>
+                      <span className="fmap-dir-text">
+                        <strong>
+                          {favSet.has(place.id) ? "⭐ " : ""}
+                          {place.name}
+                        </strong>
+                        <small>
+                          {editionCategoryLabel(place.category)}
+                          {distTag ? ` · ${distTag}` : ""}
+                        </small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </aside>
-        )}
+          )}
+        </section>
       </div>
 
-      {/* Crew friends + meetup quick-jump strip */}
+      {/* Crew meetup / spread controls on row 1, friends list underneath on row 2 */}
       {(showFriends || activeMeetup) && (
-        <div className="fmap-friends-strip">
-          {activeMeetup && (
-            <button
-              type="button"
-              className="fmap-friend-chip meetup"
-              onClick={() => {
-                setSelected({ kind: "meetup", meetup: activeMeetup });
-                focusOnCoords(activeMeetup.lon, activeMeetup.lat, 320, true);
-              }}
-            >
-              <span className="fmap-friend-dot" style={{ background: "#ff922b" }}>
-                📌
-              </span>
-              {activeMeetup.label}
-            </button>
-          )}
-          {showFriends && (
-            <>
-              <span className="fmap-hint">
-                👥 {visibleFriends.length} {t("mapFriendsCount")}
-              </span>
-              {crewSpreadMeters !== null && (
-                <span
-                  className={`fmap-spread-pill ${crewSpreadMeters > 150 ? "far" : "near"}`}
+        <div className="fmap-crew-section">
+          {(activeMeetup ||
+            (showFriends && (crewSpreadMeters !== null || visibleFriends.length > 0))) && (
+            <div className="fmap-crew-meta-row">
+              {activeMeetup && (
+                <button
+                  type="button"
+                  className="fmap-friend-chip meetup"
+                  onClick={() => {
+                    setSelected({ kind: "meetup", meetup: activeMeetup });
+                    focusOnCoords(activeMeetup.lon, activeMeetup.lat, 320, true);
+                  }}
                 >
+                  <span className="fmap-friend-dot" style={{ background: "#ff922b" }}>
+                    📌
+                  </span>
+                  {activeMeetup.label}
+                </button>
+              )}
+              {showFriends && crewSpreadMeters !== null && (
+                <span className={`fmap-spread-pill ${crewSpreadMeters > 150 ? "far" : "near"}`}>
                   {(crewSpreadMeters > 150 ? t("mapCrewSpread") : t("mapCrewTogether")).replace(
                     "{m}",
                     String(crewSpreadMeters),
                   )}
                 </span>
               )}
-              {(visibleFriends.length > 0 || activeMeetup) && (
+              {showFriends && (visibleFriends.length > 0 || activeMeetup) && (
                 <button type="button" className="fmap-action fmap-fit-btn" onClick={handleFitCrew}>
                   <span className="fmap-ico" aria-hidden="true">🧭</span>
                   <span>{t("mapFitCrew")}</span>
                 </button>
               )}
+            </div>
+          )}
+
+          {showFriends && (
+            <div className="fmap-friends-strip">
               {visibleFriends.length === 0 ? (
-                <span className="fmap-hint">· {t("mapNoFriendsLoc")}</span>
+                <span className="fmap-hint">{t("mapNoFriendsLoc")}</span>
               ) : (
                 visibleFriends.map((friend) => {
                   const stale = isStale(friend.updated_at);
@@ -1536,7 +1644,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                   );
                 })
               )}
-            </>
+            </div>
           )}
         </div>
       )}

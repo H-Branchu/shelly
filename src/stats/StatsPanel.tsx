@@ -51,34 +51,38 @@ export function StatsPanel() {
         <p className="muted">{loading ? t("busy") : t("noStatsYet")}</p>
       )}
       {rows.length > 0 && (
-        <table className="stats-table">
-          <thead>
-            <tr>
-              <th>{t("username")}</th>
-              <th>{t("steps")}</th>
-              <th>{t("sleepHours")}</th>
-              <th>{t("waterMl")}</th>
-              <th>{t("updated")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const isYou = row.user_id === user?.id;
-              return (
-                <tr key={row.user_id} className={isYou ? "stats-you" : undefined}>
-                  <td>
-                    {row.display_name}
-                    {isYou && <span className="stats-badge">{t("you")}</span>}
-                  </td>
-                  <td>{row.steps.toLocaleString()}</td>
-                  <td>{row.sleep_hours}</td>
-                  <td>{row.water_ml.toLocaleString()}</td>
-                  <td>{new Date(row.updated_at).toLocaleTimeString()}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        // Swipeable: five columns do not fit a 360px phone, and clipping the
+        // water total is worse than a sideways scroll inside the card.
+        <div className="stats-table-wrap">
+          <table className="stats-table">
+            <thead>
+              <tr>
+                <th>{t("username")}</th>
+                <th>{t("steps")}</th>
+                <th>{t("sleepHours")}</th>
+                <th>{t("waterMl")}</th>
+                <th>{t("updated")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const isYou = row.user_id === user?.id;
+                return (
+                  <tr key={row.user_id} className={isYou ? "stats-you" : undefined}>
+                    <td>
+                      {row.display_name}
+                      {isYou && <span className="stats-badge">{t("you")}</span>}
+                    </td>
+                    <td>{row.steps.toLocaleString()}</td>
+                    <td>{row.sleep_hours}</td>
+                    <td>{row.water_ml.toLocaleString()}</td>
+                    <td>{new Date(row.updated_at).toLocaleTimeString()}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
   );

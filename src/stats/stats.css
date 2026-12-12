@@ -1,3 +1,10 @@
+.stats-table-wrap {
+  /* The panel clips (overflow: hidden); the table gets its own scroller so a
+     narrow phone can reach the last column instead of losing it. */
+  width: 100%;
+  overflow-x: auto;
+}
+
 .stats-table {
   width: 100%;
   border-collapse: collapse;

@@ -138,7 +138,9 @@ body {
 }
 
 :where(button:hover:not(:disabled)) {
-  background: var(--peach-soft);
+  /* A solid, slightly lighter surface: a translucent tint let the bright
+     Shelly scene through and the light label vanished on hover. */
+  background: #1f1f2a;
 }
 
 :where(button:active:not(:disabled)) {
@@ -166,6 +168,17 @@ body {
 
 .auth-submit:hover:not(:disabled) {
   background: #5cff5c;
+}
+
+/* A disabled neon pill is 45%-opacity neon: dark green with black text, i.e.
+   unreadable. Show a muted dark pill with a legible label instead. */
+.auth-submit:disabled,
+.auth-danger:disabled {
+  opacity: 1;
+  background: var(--ink-faint);
+  color: var(--ink-soft);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .auth-link {

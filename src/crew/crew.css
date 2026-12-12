@@ -240,8 +240,13 @@
   font-size: 0.8rem;
 }
 
+/* Near-black with a faint green glow behind the QR, instead of the old
+   yellow tint, which turned a muddy brown on the dark theme. */
 .crew-invite-hero {
-  background: var(--sun-soft);
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(0, 255, 0, 0.14), transparent 62%),
+    var(--white);
+  border-color: var(--hairline);
 }
 
 .crew-invite {
@@ -257,11 +262,12 @@
   width: 190px;
   height: 190px;
   margin: 0.25rem auto;
-  padding: 6px;
+  padding: 10px;
   box-sizing: border-box;
-  border: var(--stroke) solid var(--hairline);
   border-radius: var(--r-inner);
-  background: var(--white);
+  /* Same green as the code's light modules so the quiet zone blends in. */
+  background: var(--neon);
+  box-shadow: 0 0 36px var(--neon-glow);
   image-rendering: pixelated;
 }
 

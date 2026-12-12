@@ -1287,7 +1287,7 @@ export function WarningIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-export function ShellIcon({ size = 15 }: { size?: number }) {
+export function PlanetIcon({ size = 15 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <path

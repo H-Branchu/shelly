@@ -1,4 +1,4 @@
-import { ShellMark } from "../ui/icons";
+import { AstroMark } from "../ui/icons";
 import { useState, type ReactNode } from "react";
 import { useLang } from "../auth/i18n";
 import { useCrew } from "./CrewContext";
@@ -18,8 +18,8 @@ export function CrewGate({ children }: { children: ReactNode }) {
   if (!loaded) {
     return (
       <main className="auth">
-        <div className="auth-shell auth-loading" role="status" aria-label={t("loadingCrew")}>
-          <ShellMark size={44} />
+        <div className="auth-mark auth-loading" role="status" aria-label={t("loadingCrew")}>
+          <AstroMark size={44} />
         </div>
       </main>
     );

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type User } from "../api";
-import { ShellyStage } from "../shelly/ShellyStage";
+import { AstroStage } from "../astro/AstroStage";
 import { useAuth } from "./AuthContext";
 import { authErrorKey, useLang, type StringKey } from "./i18n";
 import "./auth.css";
@@ -63,7 +63,7 @@ export function LoginPage() {
   return (
     <main className="auth">
       <div className="auth-card">
-        <ShellyStage size={210}>
+        <AstroStage>
           <span />
           <div className="auth-lang">
             <button
@@ -81,7 +81,7 @@ export function LoginPage() {
               RO
             </button>
           </div>
-        </ShellyStage>
+        </AstroStage>
 
         <div className="auth-body">
         <h1 className="auth-title wordmark">Shelly</h1>

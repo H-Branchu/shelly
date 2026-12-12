@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { GlassesId, HatId, ShellyActionAnimation, ShellyBaseState } from "../shelly/types";
+import type { ShellyActionAnimation, ShellyBaseState, WardrobeSelection } from "../shelly/types";
 import { ShellyGlasses, ShellyHat } from "../shelly/Wardrobe";
 import { HAND, useAstroMotion } from "./useAstroMotion";
 
@@ -306,17 +306,17 @@ function Effects({ state, action }: { state: ShellyBaseState; action: ShellyActi
   );
 }
 
-export type AstroWardrobe = { hat: HatId; glasses: GlassesId };
-
 type Props = {
   state: ShellyBaseState;
   action: ShellyActionAnimation | null;
-  wardrobe?: AstroWardrobe;
+  wardrobe?: WardrobeSelection;
+  /** "astro" stands him on a stage; "astro-still" is a plain picture that sizes like any image. */
+  className?: string;
   style?: CSSProperties;
 };
 
 /** A detailed 2D astronaut built as a jointed puppet, so every part can move. */
-export function AstroRig({ state, action, wardrobe, style }: Props) {
+export function AstroRig({ state, action, wardrobe, className = "astro", style }: Props) {
   const { bone, prop, torso, belly, foreL } = useAstroMotion(state, action);
   const jets = state === "hyper" || action === "energy_boost";
   const broken = state === "low_health";
@@ -326,7 +326,7 @@ export function AstroRig({ state, action, wardrobe, style }: Props) {
 
   return (
     <svg
-      className="astro"
+      className={className}
       viewBox="0 0 320 340"
       role="img"
       aria-label="Shelly the astronaut"
@@ -475,7 +475,7 @@ export function AstroRig({ state, action, wardrobe, style }: Props) {
                 {broken && <BrokenGlass />}
                 {state === "sleepy" && <rect x="112" y="48" width="96" height="44" fill="#000" opacity="0.6" />}
               </g>
-              {/* the shell's glasses, moved up from its eyes to the visor */}
+              {/* glasses, moved up onto the visor */}
               {wardrobe && (
                 <g transform="translate(0 -44)">
                   <ShellyGlasses glasses={wardrobe.glasses} />
@@ -484,10 +484,10 @@ export function AstroRig({ state, action, wardrobe, style }: Props) {
             </g>
             {/* drawn before the arms, so the tears run under his hands */}
             {sad && <Tears />}
-            {/* the shell's hats, sat on top of the helmet */}
+            {/* hats, sat on top of the helmet */}
             {wardrobe && (
               <g transform="translate(160 44) scale(1.12) translate(-160 -68)">
-                <ShellyHat hat={wardrobe.hat} skin="scallop" />
+                <ShellyHat hat={wardrobe.hat} />
               </g>
             )}
           </g>

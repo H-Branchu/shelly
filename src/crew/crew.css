@@ -31,7 +31,7 @@
   padding: 0.25rem 1.25rem 1.25rem;
 }
 
-.crew-card .shelly-scene {
+.crew-card .astro-scene {
   border: 0;
   border-bottom: var(--stroke) solid var(--hairline);
   border-radius: 0;
@@ -134,7 +134,7 @@
   text-align: center;
 }
 
-.crew-header .shelly-scene {
+.crew-header .astro-scene {
   align-self: stretch;
 }
 

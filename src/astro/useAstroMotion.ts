@@ -4,7 +4,7 @@ import { SHELLY_ACTIONS, type ShellyActionAnimation, type ShellyBaseState } from
 import { astroActionPose, astroStatePose } from "./astroPoses";
 
 /**
- * The astronaut moves with the same poses as the shell (poseEngine.ts); only the
+ * The astronaut is moved by the shared pose engine (poseEngine.ts); only the
  * joints are in different places. "hat" drives the helmet, "glasses" the visor.
  */
 const PIVOTS: Record<keyof RigPose, [number, number]> = {

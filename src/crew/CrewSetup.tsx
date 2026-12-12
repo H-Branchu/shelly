@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { crewErrorKey, useLang, type StringKey } from "../auth/i18n";
 import { useCrew } from "./CrewContext";
-import { ShellyStage } from "../shelly/ShellyStage";
+import { AstroStage } from "../astro/AstroStage";
 import { clearCodeFromLink, codeFromLink } from "./invite";
 import "./crew.css";
 
@@ -46,7 +46,7 @@ export function CrewSetup() {
   return (
     <main className="crew-setup">
       <div className="crew-card">
-        <ShellyStage size={170} state="idle" />
+        <AstroStage />
         <div className="crew-body">
         <h1>{t("crewSetupTitle")}</h1>
         <p className="crew-muted">{t("crewSetupText")}</p>

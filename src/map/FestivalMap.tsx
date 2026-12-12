@@ -55,7 +55,7 @@ import {
   MeetupPinIcon,
   ServiceBuilding,
   ShareIcon,
-  ShellIcon,
+  PlanetIcon,
   StarIcon,
   StageFootprint,
   TrashIcon,
@@ -625,7 +625,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
             }}
           >
             <span className="fmap-ico" aria-hidden="true">
-              <ShellIcon size={15} />
+              <PlanetIcon size={15} />
             </span>
             <span>{t("mapDemoMode")}</span>
           </button>
@@ -637,7 +637,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               onClick={() => setPreviewInFestival(false)}
             >
               <span className="fmap-ico" aria-hidden="true">
-                <ShellIcon size={15} />
+                <PlanetIcon size={15} />
               </span>
               <span>{t("mapExitDemo")}</span>
             </button>

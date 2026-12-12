@@ -26,13 +26,13 @@ function Icon({ size = 14, children }: { size?: number; children: ReactNode }) {
 
 type Props = { size?: number };
 
-/** Shelly: health, and the app's own mark. */
-export function ShellMark({ size }: Props) {
+/** Shelly's helmet: health, and the app's own mark. */
+export function AstroMark({ size }: Props) {
   return (
     <Icon size={size}>
-      <path d="M3 16C2 9 7 4 12 4s10 5 9 12q-9 4-18 0z" />
-      <path d="M12 5v11M7.5 7.5 9 15M16.5 7.5 15 15" opacity=".55" />
-      <path d="M7 19.5q5 2 10 0" />
+      <circle cx="12" cy="12" r="8.5" />
+      <rect x="7" y="8.5" width="10" height="7.5" rx="3.6" />
+      <path d="M2.2 10.5v3M21.8 10.5v3" />
     </Icon>
   );
 }

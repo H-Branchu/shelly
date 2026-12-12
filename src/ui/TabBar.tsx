@@ -63,12 +63,15 @@ const ICON_PROPS = {
   "aria-hidden": true,
 } as const;
 
-export function ShellIcon() {
+/** Home: a ringed planet. */
+export function PlanetIcon() {
   return (
     <svg {...ICON_PROPS}>
-      <path d="M3 16C2 9 7 4 12 4s10 5 9 12q-9 4-18 0z" fill="none" />
-      <path d="M12 5v11M7.5 7.5 9 15M16.5 7.5 15 15" opacity=".55" />
-      <path d="M7 19.5q5 2 10 0" />
+      <circle cx="12" cy="12" r="6" fill="none" />
+      <g transform="rotate(-20 12 12)">
+        <path d="M1.5 12A10.5 3.6 0 0 0 22.5 12" fill="none" />
+        <path d="M1.5 12A10.5 3.6 0 0 1 6.3 9M17.7 9A10.5 3.6 0 0 1 22.5 12" fill="none" />
+      </g>
     </svg>
   );
 }

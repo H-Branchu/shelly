@@ -1,84 +1,3 @@
-export type TimeOfDay = "morning" | "day" | "sunset" | "night";
-
-export interface TimeOfDayMeta {
-  id: TimeOfDay;
-  name: string;
-}
-
-export const TIME_OF_DAY_OPTIONS: TimeOfDayMeta[] = [
-  { id: "morning", name: "Morning" },
-  { id: "day", name: "Midday" },
-  { id: "sunset", name: "Sunset" },
-  { id: "night", name: "Night" },
-];
-
-export interface BackgroundDecorations {
-  ship: boolean;
-  festivalGate: boolean;
-  townSign: boolean;
-}
-
-export type ShellSkinId =
-  | "scallop"
-  | "clam"
-  | "conch"
-  | "nautilus"
-  | "cowrie"
-  | "oyster";
-
-export interface ShellSkinMeta {
-  id: ShellSkinId;
-  name: string;
-  tagline: string;
-  swatch: string;
-  accent: string;
-}
-
-export const SHELL_SKINS: ShellSkinMeta[] = [
-  {
-    id: "scallop",
-    name: "Ivory Scallop",
-    tagline: "Warm bone & toasted sand",
-    swatch: "#d5bdaf",
-    accent: "#9c7e6d",
-  },
-  {
-    id: "clam",
-    name: "Smoked Pearl",
-    tagline: "Cool slate bivalve",
-    swatch: "#94a3b8",
-    accent: "#475569",
-  },
-  {
-    id: "conch",
-    name: "Terracotta Conch",
-    tagline: "Sunset coral spire",
-    swatch: "#d96b43",
-    accent: "#8c3b22",
-  },
-  {
-    id: "nautilus",
-    name: "Bronze Nautilus",
-    tagline: "Burnished espresso spiral",
-    swatch: "#b0804b",
-    accent: "#5c3d20",
-  },
-  {
-    id: "cowrie",
-    name: "Deep Jade",
-    tagline: "Glossy sea-petrol cowrie",
-    swatch: "#3d8b7d",
-    accent: "#1b433c",
-  },
-  {
-    id: "oyster",
-    name: "Obsidian Oyster",
-    tagline: "Charcoal mother-of-pearl",
-    swatch: "#27272a",
-    accent: "#71717a",
-  },
-];
-
 export type HatId =
   | "none"
   | "bucket"
@@ -97,29 +16,9 @@ export type GlassesId =
   | "pixel"
   | "monocle";
 
-export type ShirtId =
-  | "none"
-  | "hawaiian"
-  | "hoodie"
-  | "striped"
-  | "tuxedo"
-  | "bib"
-  | "sweater";
-
-export type PantsId =
-  | "none"
-  | "shorts"
-  | "jeans"
-  | "skirt"
-  | "joggers"
-  | "tutu"
-  | "cargo";
-
 export interface WardrobeSelection {
   hat: HatId;
   glasses: GlassesId;
-  shirt: ShirtId;
-  pants: PantsId;
 }
 
 export interface WardrobeOption<T extends string> {
@@ -146,26 +45,6 @@ export const GLASSES_OPTIONS: WardrobeOption<GlassesId>[] = [
   { id: "star", name: "Star Shades", swatch: "#ffd43b" },
   { id: "pixel", name: "Pixel Shades", swatch: "#1a1a1a" },
   { id: "monocle", name: "Monocle", swatch: "#f4a261" },
-];
-
-export const SHIRT_OPTIONS: WardrobeOption<ShirtId>[] = [
-  { id: "none", name: "None", swatch: "#f0f0f0" },
-  { id: "hawaiian", name: "Neon Festival", swatch: "#141422" },
-  { id: "hoodie", name: "Street Hoodie", swatch: "#1c1c26" },
-  { id: "striped", name: "Rave Jersey", swatch: "#00f5d4" },
-  { id: "tuxedo", name: "Blazer + Chain", swatch: "#16161e" },
-  { id: "bib", name: "Biker Vest", swatch: "#1e1b24" },
-  { id: "sweater", name: "Flame Bomber", swatch: "#ff5400" },
-];
-
-export const PANTS_OPTIONS: WardrobeOption<PantsId>[] = [
-  { id: "none", name: "None", swatch: "#f0f0f0" },
-  { id: "shorts", name: "Street Shorts", swatch: "#1c1c28" },
-  { id: "jeans", name: "Ripped Denim", swatch: "#1e293b" },
-  { id: "skirt", name: "Punk Skirt", swatch: "#9b002c" },
-  { id: "joggers", name: "Tech Joggers", swatch: "#16161e" },
-  { id: "tutu", name: "Rave Skirt", swatch: "#5b21b6" },
-  { id: "cargo", name: "Tactical Cargo", swatch: "#364133" },
 ];
 
 export type ShellyBaseState =
@@ -271,40 +150,5 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
     description: "Wings activated → Hyper",
     nextState: "hyper",
     durationMs: 1900,
-  },
-];
-
-export type ShellyDeathAnimation =
-  | "ufo"
-  | "glitch"
-  | "ascend"
-  | "crumble";
-
-export interface ShellyDeathMeta {
-  id: ShellyDeathAnimation;
-  name: string;
-  caption: string;
-}
-
-export const SHELLY_DEATHS: ShellyDeathMeta[] = [
-  {
-    id: "ufo",
-    name: "UFO Abduction",
-    caption: "aight imma head out",
-  },
-  {
-    id: "glitch",
-    name: "Glitch / BSOD",
-    caption: "shelly.exe stopped responding",
-  },
-  {
-    id: "ascend",
-    name: "Melted Puddle",
-    caption: "literally melted · too hot fr",
-  },
-  {
-    id: "crumble",
-    name: "Thanos Snap",
-    caption: "i don't feel so good...",
   },
 ];

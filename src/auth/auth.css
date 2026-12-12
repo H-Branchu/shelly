@@ -3,7 +3,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem 1rem;
+  /* The offline-map pill is fixed to the bottom-right while logged out; keep
+     the last form control clear of it. */
+  padding: calc(1.5rem + var(--safe-top)) 1rem calc(5rem + var(--safe-bottom));
   box-sizing: border-box;
 }
 

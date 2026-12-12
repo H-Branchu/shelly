@@ -57,8 +57,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: calc(0.9rem + env(safe-area-inset-top, 0px)) 1rem
-    calc(1rem + env(safe-area-inset-bottom, 0px));
+  padding: calc(0.9rem + var(--safe-top)) 1rem
+    calc(1rem + var(--safe-bottom));
   color: #fff;
   overflow-y: auto;
 }

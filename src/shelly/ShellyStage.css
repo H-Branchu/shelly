@@ -53,5 +53,5 @@
 }
 
 .shelly-scene-fill .shelly-scene-over {
-  top: calc(10px + env(safe-area-inset-top, 0px));
+  top: calc(10px + var(--safe-top));
 }

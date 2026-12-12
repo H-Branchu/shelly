@@ -794,7 +794,7 @@
 .fmap-offline-fab {
   position: fixed;
   right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(1rem + var(--safe-bottom));
   z-index: 40;
   display: inline-flex;
   align-items: center;

@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+  padding: 7px 10px calc(7px + var(--safe-bottom));
   background: var(--white);
   border-top: var(--stroke) solid var(--ink);
 }

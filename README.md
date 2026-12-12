@@ -186,3 +186,22 @@ Turning these into avatar effects is up to the avatar task.
 Demo mode seeds the demo crew's bands with a fixed random seed, so every run tells the same story. Vlad has no band, so he can link one live.
 
 **Delivery:** the app polls every 4 s while the Wristband tab is open (simple and sturdy on bad signal). The simulator syncs right away, so a purchase shows on the buyer's phone at once and on teammates' phones within ~4 s.
+
+## Daily goals & sponsor rewards
+
+Each festival day the crew has a goal: keep Shelly's health, averaged over the day, at or above a percentage. Make it and everyone in the crew gets a small reward for that day. The card is on **My crew**, and a 🎯 chip on Home shows today's average against the goal.
+
+| Day | Goal | Reward |
+| --- | --- | --- |
+| 1 | 50% | Free water for everyone in the crew |
+| 2 | 65% | 15% off fast food (Kola-Pop) |
+| 3 | 70% | 20% off at Ridr |
+| 4, 5 | 75% | 30% off fast food (Kola-Pop) |
+
+- While the app is open, the phone reports Shelly's health every few minutes (`POST /api/rewards/health`). The day's result is each member's average, then the average across the crew, so nobody counts more for leaving the app open.
+- A festival day runs 08:00 to 08:00 Romanian time and is decided once it's over. A day with under 15 minutes of readings from the whole crew is missed.
+- Codes go to everyone who was in the crew when the day ended, even if they didn't open the app. They stay after leaving the crew.
+- Sponsors are the team's made-up ones in `public/sponsors/`, and every code starts with `DEMO-`: none of it is a real offer.
+- **Story streak:** if everyone in the crew shares Shelly's status to their story on all five days, the crew is entered in the giveaway for next year's tickets. We can't see Instagram, so a day counts when the share sheet opened with the story from Shelly.
+- Set the festival's first day with `SHELLY_FESTIVAL_START=YYYY-MM-DD` (the default, 2027-07-07, is a placeholder).
+- Demo mode (`SHELLY_DEMO=1`) shows a day switcher on the card instead of real dates. **Before** starts the demo over (clears every reading, code and story).

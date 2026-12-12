@@ -460,3 +460,46 @@ export const simApi = {
   provider: (mode: SimStatus["provider_mode"], messy?: boolean) =>
     post<SimStatus>("/sim/provider", { mode, messy }),
 };
+
+// --- daily goals & sponsor rewards ---------------------------------------------
+
+export type RewardKey = "water_free" | "food_15" | "ridr_20" | "food_30";
+
+export type RewardDay = {
+  day: number;
+  /** ISO date the festival day starts on (it runs 08:00 to 08:00). */
+  date: string;
+  goal: number;
+  reward: RewardKey;
+  /** Logo in /sponsors, or "beach-please". */
+  sponsor: string;
+  status: "upcoming" | "today" | "won" | "missed";
+  /** The crew's average health that day so far, or null with no data. */
+  average: number | null;
+  samples: number;
+};
+
+export type RewardsState = {
+  festival_start: string;
+  festival_days: number;
+  /** 0 before the festival, 1..5 during it, 6 once it's over. */
+  current_day: number;
+  days: RewardDay[];
+  codes: { day: number; reward: RewardKey; sponsor: string; code: string }[];
+  story: { user_id: number; display_name: string; days: boolean[] }[];
+  shared_today: boolean;
+  giveaway_entered: boolean;
+  demo: boolean;
+};
+
+export const rewardsApi = {
+  get: () => request<RewardsState>("/rewards"),
+  reportHealth: (percent: number) =>
+    request<void>("/rewards/health", {
+      method: "POST",
+      body: JSON.stringify({ percent: Math.round(percent) }),
+    }),
+  storyShared: () => request<RewardsState>("/rewards/story", { method: "POST" }),
+  setDemoDay: (day: number) =>
+    request<RewardsState>("/rewards/demo/day", { method: "POST", body: JSON.stringify({ day }) }),
+};

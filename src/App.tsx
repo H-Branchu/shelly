@@ -8,7 +8,7 @@ import {
   stopTracking,
   type StepsReading,
 } from "tauri-plugin-steps-api";
-import { api, type BatteryReading, type Greeting, type NotificationItem } from "./api";
+import { api, rewardsApi, type BatteryReading, type Greeting, type NotificationItem } from "./api";
 import { AlertBar } from "./alerts/AlertBar";
 import { useAuth } from "./auth/AuthContext";
 import { useLang, type StringKey } from "./auth/i18n";
@@ -26,6 +26,9 @@ import { usePermissions } from "./permissions/PermissionsContext";
 import { ShareStoryButton } from "./share/ShareStoryButton";
 import { WrappedPage } from "./share/WrappedPage";
 import { buildStatusSlide } from "./share/wrappedSlides";
+import { RewardsCard } from "./rewards/RewardsCard";
+import { useReportHealth } from "./rewards/healthReport";
+import { clearRewards, setRewards, todaysGoal, useRewards } from "./rewards/store";
 import { isWrappedUnlocked, WRAPPED_PREVIEW } from "./share/wrappedGate";
 import type { MascotStatus, WrappedStats } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
@@ -172,6 +175,16 @@ function App() {
     advanceTimeMinutes,
     resetVitals,
   } = useAvatarVitals();
+
+  // Daily goals (#39): the crew's average health for the day wins sponsor rewards.
+  const inCrew = Boolean(user && crew);
+  useReportHealth(inCrew ? evaluation.healthPercent : null);
+  const { rewards } = useRewards(inCrew);
+  const goalToday = todaysGoal(rewards);
+  useEffect(() => clearRewards(), [user?.id, crew?.id]);
+  const onStatusShared = () => {
+    if (inCrew) void rewardsApi.storyShared().then(setRewards, () => {});
+  };
 
   const refresh = useCallback(async () => {
     try {
@@ -466,7 +479,7 @@ function App() {
   const mascotStatus: MascotStatus = {
     crewName: crew?.name ?? null,
     mood: null,
-    health: null,
+    health: evaluation.healthPercent,
     members: crew?.members.length ?? null,
   };
 
@@ -539,6 +552,20 @@ function App() {
               >
                 🐚 {evaluation.healthPercent}%
               </span>
+              {goalToday && (
+                <button
+                  type="button"
+                  className={`chip rw-chip ${
+                    goalToday.average !== null && goalToday.average >= goalToday.goal
+                      ? "chip-high"
+                      : "chip-low"
+                  }`}
+                  aria-label={`${t("rewardsTitle")}: ${t("rewardsGoal")} ${goalToday.goal}%`}
+                  onClick={() => setTab("crew")}
+                >
+                  🎯 {goalToday.average === null ? "—" : Math.round(goalToday.average)}/{goalToday.goal}%
+                </button>
+              )}
               {liveBattery && (
                 <span className={`chip chip-${batteryTone(liveBattery.level)}`}>
                   {liveBattery.charging ? "⚡" : "🔋"} {liveBattery.level}%
@@ -561,7 +588,12 @@ function App() {
                   🎁 {t("navWrapped")}
                 </button>
               )}
-              <ShareStoryButton slide={buildStatusSlide(mascotStatus)} label="shareStatus" compact />
+              <ShareStoryButton
+                slide={buildStatusSlide(mascotStatus)}
+                label="shareStatus"
+                compact
+                onShared={onStatusShared}
+              />
               <button type="button" className="home-pill" onClick={() => setStudioOpen(true)}>
                 🐚 {t("openStudio")}
               </button>
@@ -648,7 +680,9 @@ function App() {
         <div className="crew-alerts">
           <AlertBar />
         </div>
-        <CrewPage />
+        <CrewPage>
+          <RewardsCard storySlide={buildStatusSlide(mascotStatus)} />
+        </CrewPage>
         {tabBar}
       </>
     );

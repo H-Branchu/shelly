@@ -23,10 +23,12 @@ type Props = {
   label?: StringKey;
   /** Pill styling for the floating Home dock. */
   compact?: boolean;
+  /** Called once the story image went to Instagram or the share sheet (or was saved). */
+  onShared?: () => void;
 };
 
 /** Renders the slide as a story image and hands it to Instagram (or the share sheet). */
-export function ShareStoryButton({ slide, label, compact = false }: Props) {
+export function ShareStoryButton({ slide, label, compact = false, onShared }: Props) {
   const { t } = useLang();
   const [state, setState] = useState<"idle" | "busy" | "done" | "downloaded" | "failed" | "unsupported">(
     "idle",
@@ -36,6 +38,7 @@ export function ShareStoryButton({ slide, label, compact = false }: Props) {
     setState("busy");
     try {
       const result = await shareStory(await cardToPngBlob(slideToCard(slide, t)));
+      if (result === "instagram" || result === "shared" || result === "downloaded") onShared?.();
       setState(
         result === "downloaded"
           ? "downloaded"

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { crewErrorKey, useLang, type StringKey } from "../auth/i18n";
 import { useCrew } from "./CrewContext";
@@ -10,8 +10,9 @@ import "./crew.css";
 /** Check for joins/leaves this often while the crew page is on screen. */
 const PAGE_REFRESH_MS = 10_000;
 
-/** "My crew": who's in it, the invite (QR + code), and crew management. */
-export function CrewPage() {
+/** "My crew": who's in it, the invite (QR + code), and crew management.
+ *  `children` (the daily goals) go between the header and the members. */
+export function CrewPage({ children }: { children?: ReactNode }) {
   const { user, online } = useAuth();
   const { crew, updatedAt, refresh, rename, newInvite, leave, disband, removeMember } = useCrew();
   const { lang, t } = useLang();
@@ -206,6 +207,8 @@ export function CrewPage() {
       )}
 
       {alone && invite}
+
+      {children}
 
       <section className="crew-section">
         <h2>{t("members")}</h2>

@@ -48,7 +48,21 @@ and the backend marks each notification delivered exactly once.
 One-tap login for seeded demo accounts, so nobody types a password on stage. **Off by default.**
 
 ```sh
-SHELLY_DEMO=1 bun run backend        # seeds demo_shelly, demo_ana, demo_vlad
+SHELLY_DEMO=1 bun run backend        # seeds demo_shelly, demo_ana, demo_ioana, demo_radu, demo_vlad
 VITE_DEMO_LOGIN=1 bun run dev        # shows the demo buttons on the login page
 ```
 Demo accounts have random passwords: they can only be used through demo login, and demo login only works for them.
+
+## Crews
+A crew is a group of friends who look after one shared Shelly (`src/crew/`, `backend/src/shelly_backend/crews.py`).
+
+- **Invites:** one person starts a crew and becomes its owner. Friends join with the crew's invite code (like `K7PQ-M3XA`, valid 7 days), by scanning the QR code on the "My crew" page, or by opening the invite link `/?join=CODE`. The link survives logging in / signing up. The QR is generated on the device, so it works offline.
+- Set `VITE_PUBLIC_URL` to the deployed web app's address so links/QR codes from the desktop/phone app point there; without it the native app's QR holds just the code.
+- **Max 8 people, one crew per person.** Both are enforced by the database (unique user, unique seat per crew), so double taps and two people racing for the last spot can't break them. To join another crew you leave yours first.
+- **Everyone** can share the invite. **Only the owner** can rename the crew, make a new code (the old one stops working), remove members, and disband the crew.
+- If the owner leaves, the longest-standing member becomes owner; when the last person leaves, the crew is deleted. Deleting your account takes you out of your crew.
+- **Authorization:** no route takes a crew id. The server always uses the caller's own crew from their login token, so nobody can see or change a crew they're not in. The crew page only shares names and roles.
+- API: `GET /api/crew` (your crew or `null`), `POST /api/crew`, `PATCH /api/crew` (rename), `POST /api/crew/join`, `POST /api/crew/invite`, `POST /api/crew/leave`, `POST /api/crew/disband`, `DELETE /api/crew/members/{id}`.
+- **Frontend:** `useCrew()` (from `src/crew/CrewContext.tsx`) gives you `crew` anywhere after login. It's cached for offline use (with a "last updated" time) and refreshes every 30s, every 10s on the crew page, and when the app comes back to the front.
+- **Shared avatar (for #3):** store the avatar on the crew (`crew_id`), not on users, and let the server apply updates (e.g. `UPDATE ... SET hydration = hydration + 1`) so two members' events at the same time never overwrite each other. New members see the crew's current avatar; someone leaving doesn't reset it.
+- **Demo mode** seeds the crew "Plaja Squad 🌊" (Shelly Demo, Ana, Ioana, Radu). Vlad has no crew, so you can show him scanning the QR and joining live.

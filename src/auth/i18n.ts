@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { ApiError, NetworkError, STORAGE_PREFIX } from "../api";
 
-/** Small EN/RO dictionary for the auth screens. Easy to grow into an app-wide one. */
+/** Small EN/RO dictionary for the app. Add new screens' strings to both languages. */
 const strings = {
   en: {
     taglineLogin: "Welcome back. Shelly missed you (and your water bottle).",
@@ -33,6 +33,53 @@ const strings = {
     deleteForever: "Delete forever",
     cancel: "Cancel",
     errWrongPassword: "Wrong password",
+    // crews
+    crewSetupTitle: "Find your crew",
+    crewSetupText: "Shelly is raised by a whole crew. Start one and invite your friends, or join theirs.",
+    createCrew: "Start a crew",
+    crewName: "Crew name",
+    crewNamePlaceholder: "e.g. Plaja Squad",
+    create: "Create",
+    joinCrew: "Join a crew",
+    inviteCode: "Invite code",
+    join: "Join",
+    or: "or",
+    navHome: "Home",
+    navCrew: "My crew",
+    members: "Members",
+    owner: "owner",
+    you: "you",
+    inviteFriends: "Invite your friends",
+    inviteHelp: "Send them this code. They enter it after signing up.",
+    share: "Share invite",
+    copy: "Copy",
+    copied: "Copied!",
+    expires: "Valid until",
+    newCode: "New code",
+    newCodeHelp: "Makes the old code stop working.",
+    remove: "Remove",
+    removeConfirm: "Tap again to remove",
+    leave: "Leave crew",
+    leaveConfirm: "Tap again to leave",
+    crewFull: "Crew is full",
+    shareText: "Join my crew on Shelly at Beach, Please! Code:",
+    errCodeWrong: "That invite code is wrong or expired",
+    errCrewFull: "That crew is full",
+    errAlreadyInCrew: "You're already in a crew",
+    errOwnerOnly: "Only the crew owner can do that",
+    loadingCrew: "Finding your crew…",
+    aloneTitle: "It's just you so far",
+    aloneText: "Shelly needs a crew. Show this QR to your friends or send them the code.",
+    scanHint: "Friends can scan this with their phone camera.",
+    lastUpdated: "Last updated",
+    offlineCrew: "You're offline. This is your crew as of the last update.",
+    rename: "Rename",
+    save: "Save",
+    disband: "Disband crew",
+    disbandConfirm: "Tap again: everyone will be removed",
+    pendingInvite: "You opened an invite link, but you're already in",
+    pendingInviteAction: "Leave your crew first if you want to switch.",
+    dismiss: "OK",
   },
   ro: {
     taglineLogin: "Bine ai revenit. Lui Shelly i-a fost dor de tine (și de sticla ta de apă).",
@@ -64,6 +111,53 @@ const strings = {
     deleteForever: "Șterge definitiv",
     cancel: "Anulează",
     errWrongPassword: "Parolă greșită",
+    // crews
+    crewSetupTitle: "Găsește-ți gașca",
+    crewSetupText: "Pe Shelly o crește toată gașca. Fă o gașcă și invită-ți prietenii, sau intră în a lor.",
+    createCrew: "Fă o gașcă",
+    crewName: "Numele găștii",
+    crewNamePlaceholder: "ex. Plaja Squad",
+    create: "Creează",
+    joinCrew: "Intră într-o gașcă",
+    inviteCode: "Cod de invitație",
+    join: "Intră",
+    or: "sau",
+    navHome: "Acasă",
+    navCrew: "Gașca mea",
+    members: "Membri",
+    owner: "șef",
+    you: "tu",
+    inviteFriends: "Invită-ți prietenii",
+    inviteHelp: "Trimite-le codul ăsta. Îl introduc după ce își fac cont.",
+    share: "Trimite invitația",
+    copy: "Copiază",
+    copied: "Copiat!",
+    expires: "Valabil până la",
+    newCode: "Cod nou",
+    newCodeHelp: "Codul vechi nu va mai merge.",
+    remove: "Scoate",
+    removeConfirm: "Apasă din nou",
+    leave: "Ieși din gașcă",
+    leaveConfirm: "Apasă din nou ca să ieși",
+    crewFull: "Gașca e plină",
+    shareText: "Intră în gașca mea pe Shelly la Beach, Please! Cod:",
+    errCodeWrong: "Codul de invitație e greșit sau a expirat",
+    errCrewFull: "Gașca e plină",
+    errAlreadyInCrew: "Ești deja într-o gașcă",
+    errOwnerOnly: "Doar șeful găștii poate face asta",
+    loadingCrew: "Îți căutăm gașca…",
+    aloneTitle: "Deocamdată ești doar tu",
+    aloneText: "Shelly are nevoie de o gașcă. Arată-le prietenilor codul QR sau trimite-le codul.",
+    scanHint: "Prietenii îl pot scana cu camera telefonului.",
+    lastUpdated: "Actualizat la",
+    offlineCrew: "Ești offline. Asta e gașca ta de la ultima actualizare.",
+    rename: "Redenumește",
+    save: "Salvează",
+    disband: "Desființează gașca",
+    disbandConfirm: "Apasă din nou: toți vor fi scoși",
+    pendingInvite: "Ai deschis o invitație, dar ești deja în",
+    pendingInviteAction: "Ieși întâi din gașca ta dacă vrei să schimbi.",
+    dismiss: "OK",
   },
 } as const;
 
@@ -105,6 +199,18 @@ export function authErrorKey(err: unknown): StringKey {
     if (err.status === 401) return "errWrongCredentials";
     if (err.status === 403) return "errWrongPassword";
     if (err.status === 409) return "errTaken";
+    if (err.status === 429) return "errTooMany";
+  }
+  return "errGeneric";
+}
+
+/** Turn any crew error into a translated, human message. */
+export function crewErrorKey(err: unknown): StringKey {
+  if (err instanceof NetworkError) return "errNetwork";
+  if (err instanceof ApiError) {
+    if (err.status === 404) return "errCodeWrong";
+    if (err.status === 403) return "errOwnerOnly";
+    if (err.status === 409) return err.message.includes("full") ? "errCrewFull" : "errAlreadyInCrew";
     if (err.status === 429) return "errTooMany";
   }
   return "errGeneric";

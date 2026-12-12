@@ -170,7 +170,7 @@ def test_demo_login_only_for_demo_accounts(client, monkeypatch):
     signup(client, username="real_user")
 
     names = [u["username"] for u in client.get("/api/auth/demo").json()]
-    assert names == ["demo_shelly", "demo_ana", "demo_vlad"]
+    assert names == ["demo_shelly", "demo_ana", "demo_ioana", "demo_radu", "demo_vlad"]
     res = client.post("/api/auth/demo/demo_ana")
     assert res.status_code == 200
     assert res.json()["user"]["display_name"] == "Ana"

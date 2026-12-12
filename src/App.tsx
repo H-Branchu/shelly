@@ -9,19 +9,20 @@ import {
   type StepsReading,
 } from "tauri-plugin-steps-api";
 import reactLogo from "./assets/react.svg";
-import { api, session, type Greeting, type NotificationItem } from "./api";
-import { startNotificationPolling } from "./notifications";
+import { api, type Greeting, type NotificationItem } from "./api";
+import { useAuth } from "./auth/AuthContext";
+import { ensureNotificationPermission, startNotificationPolling } from "./notifications";
 import { useLiveLocation } from "./useLiveLocation";
 import "./App.css";
 
 function App() {
+  const { user } = useAuth();
+  // Notifications are private to the logged-in account (AuthGate guarantees a user).
+  const clientId = user?.username ?? "";
   const [name, setName] = useState("");
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [online, setOnline] = useState<boolean | null>(null);
   const [error, setError] = useState("");
-  const [clientId, setClientId] = useState(
-    () => session.cachedUser()?.username ?? "demo-client",
-  );
   const [notifTitle, setNotifTitle] = useState("Shelly Alert");
   const [notifBody, setNotifBody] = useState("Hello from the server!");
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -89,11 +90,13 @@ function App() {
   }, [inTauri]);
 
   useEffect(() => {
-    if (!online || !clientId.trim()) return;
-    return startNotificationPolling(clientId.trim(), (item) => {
+    // Start polling even while `online` is false: the poller swallows network
+    // errors and starts delivering as soon as the backend comes back.
+    if (!clientId) return;
+    return startNotificationPolling(clientId, (item) => {
       setNotifications((prev) => [item, ...prev]);
     });
-  }, [online, clientId]);
+  }, [clientId]);
 
   async function startSteps() {
     try {
@@ -114,10 +117,12 @@ function App() {
   }
 
   async function sendTestNotification() {
-    if (!clientId.trim() || !notifTitle.trim() || !notifBody.trim()) return;
+    if (!clientId || !notifTitle.trim() || !notifBody.trim()) return;
     try {
       setNotifError("");
-      await api.sendNotification(clientId.trim(), notifTitle.trim(), notifBody.trim());
+      // Called from the click so the browser may show its permission prompt.
+      await ensureNotificationPermission();
+      await api.sendNotification(clientId, notifTitle.trim(), notifBody.trim());
     } catch (e) {
       setNotifError(e instanceof Error ? e.message : String(e));
     }
@@ -236,6 +241,9 @@ function App() {
 
       <section aria-label="Notifications" style={{ marginTop: "2rem" }}>
         <h2>Notifications</h2>
+        <p>
+          Receiving as <strong>{clientId}</strong>
+        </p>
         <form
           className="row"
           style={{ gap: "0.5rem", flexWrap: "wrap" }}
@@ -244,12 +252,6 @@ function App() {
             void sendTestNotification();
           }}
         >
-          <input
-            value={clientId}
-            onChange={(e) => setClientId(e.currentTarget.value)}
-            placeholder="Client ID..."
-            aria-label="Client ID"
-          />
           <input
             value={notifTitle}
             onChange={(e) => setNotifTitle(e.currentTarget.value)}

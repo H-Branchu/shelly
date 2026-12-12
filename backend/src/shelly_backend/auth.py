@@ -31,6 +31,7 @@ from .models import (
     AuthToken,
     DeleteAccountRequest,
     LoginRequest,
+    Notification,
     SignupRequest,
     User,
     UserPublic,
@@ -228,6 +229,9 @@ def delete_account(body: DeleteAccountRequest, user: CurrentUser, session: Sessi
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Wrong password")
     session.exec(delete(AuthToken).where(AuthToken.user_id == user.id))  # type: ignore[arg-type]
+    # Notifications are addressed by username; do not hand them to whoever
+    # signs up with this username next.
+    session.exec(delete(Notification).where(Notification.client_id == user.username))
     session.delete(user)
     session.commit()
 

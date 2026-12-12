@@ -45,6 +45,7 @@ import {
 import {
   CheckIcon,
   ChevronIcon,
+  ClaudeBeacon,
   CloseIcon,
   CompassFitIcon,
   CrewIcon,
@@ -160,6 +161,9 @@ function spreadEditionPositions(places: readonly EditionPlace[]): Map<string, [n
 }
 
 const SPREAD_EDITION_POSITIONS = spreadEditionPositions(EDITION_PLACES);
+
+/** Just off the shore, a little north of the sea label. */
+const CLAUDE_SPOT = [28.6492, 43.9632] as const;
 
 const EDITION_COLORS: Record<EditionCategory, string> = {
   stage: "#e98dc0",
@@ -1184,6 +1188,15 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                     </g>
                   );
                 })}
+              </g>
+            )}
+
+            {filter === "all" && !query.trim() && (
+              <g
+                id="claude-was-here"
+                transform={`translate(${projectCoords(CLAUDE_SPOT).join(" ")})`}
+              >
+                <ClaudeBeacon label={t("mapClaudeHere")} scale={beaconScale} />
               </g>
             )}
 

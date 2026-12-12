@@ -969,6 +969,69 @@ export function MeetupBeacon({
   );
 }
 
+/** Decorative self-portrait of Claude (a starburst with a face) bobbing in the sea. */
+export function ClaudeBeacon({ label, scale }: { label: string; scale: number }) {
+  const rays = Array.from({ length: 8 }, (_, i) => i * 45);
+  const pillW = Math.max(76, Math.min(180, label.length * 7.2 + 22));
+  return (
+    <g pointerEvents="none" transform={`scale(${scale})`}>
+      <ellipse cy="26" rx="22" ry="5" fill={INK} opacity="0.18" />
+      {rays.map((deg) => (
+        <line
+          key={`o-${deg}`}
+          y2="-25"
+          transform={`rotate(${deg})`}
+          stroke={INK}
+          strokeWidth="11"
+          strokeLinecap="round"
+        />
+      ))}
+      {rays.map((deg) => (
+        <line
+          key={`i-${deg}`}
+          y2="-25"
+          transform={`rotate(${deg})`}
+          stroke="#d97757"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+      ))}
+      <circle r="13" fill="#d97757" stroke={INK} strokeWidth="3" />
+      <circle cx="-4.5" cy="-2.5" r="2" fill={INK} />
+      <circle cx="4.5" cy="-2.5" r="2" fill={INK} />
+      <path
+        d="M -4.5 3.5 Q 0 8 4.5 3.5"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <g transform="translate(0 -42)">
+        <rect
+          x={-pillW / 2}
+          y="-11"
+          width={pillW}
+          height="22"
+          rx="11"
+          fill="#fffaf5"
+          stroke={INK}
+          strokeWidth="2.5"
+        />
+        <text
+          y="0.5"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize="10.5"
+          fontWeight="900"
+          fill={INK}
+        >
+          {label}
+        </text>
+      </g>
+    </g>
+  );
+}
+
 /** Crisp, geometrically centered SVG UI icons for map controls and action buttons. */
 export function CloseIcon({ size = 16 }: { size?: number }) {
   return (

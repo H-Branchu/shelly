@@ -442,6 +442,7 @@ const strings = {
     mapShowDirectory: "Browse places",
     mapHideDirectory: "Hide list",
     mapCustomSpot: "Pinned spot",
+    mapClaudeHere: "Claude was here",
   },
   ro: {
     taglineLogin: "Bine ai revenit. Lui Shelly i-a fost dor de tine (și de sticla ta de apă).",
@@ -883,6 +884,7 @@ const strings = {
     mapShowDirectory: "Lista locurilor",
     mapHideDirectory: "Ascunde lista",
     mapCustomSpot: "Loc marcat",
+    mapClaudeHere: "Claude a fost aici",
   },
 } as const;
 

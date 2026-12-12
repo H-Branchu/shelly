@@ -1,6 +1,9 @@
 import pytest
 
+from sqlmodel import select
+
 from shelly_backend import auth as auth_module
+from shelly_backend import crews as crews_module
 from shelly_backend import stats as stats_module
 from shelly_backend.db import get_session
 from shelly_backend.models import StatsConsent, User, UserStats
@@ -20,6 +23,14 @@ def signup(client, username="shelly", password="beachplease", **extra):
 
 def auth(token):
     return {"Authorization": f"Bearer {token}"}
+
+
+def crew_up(client, owner, *members):
+    """Put everyone in one crew: the stats table only shows your crew."""
+    code = client.post("/api/crew", json={"name": "Plaja Squad"}, headers=auth(owner)).json()["invite_code"]
+    for member in members:
+        res = client.post("/api/crew/join", json={"code": code}, headers=auth(member))
+        assert res.status_code == 200, res.text
 
 
 def test_stats_endpoints_require_login(client):
@@ -89,6 +100,7 @@ def test_table_shows_only_consented_users_most_steps_first(client):
     shelly = signup(client, username="shelly").json()["token"]
     ana = signup(client, username="ana").json()["token"]
     vlad = signup(client, username="vlad").json()["token"]
+    crew_up(client, shelly, ana, vlad)
 
     client.post("/api/stats", json={"steps": 100}, headers=auth(shelly))
     client.post("/api/stats", json={"steps": 900}, headers=auth(ana))
@@ -112,11 +124,45 @@ def test_table_shows_only_consented_users_most_steps_first(client):
 def test_table_includes_consented_users_without_synced_stats(client):
     shelly = signup(client, username="shelly").json()["token"]
     ana = signup(client, username="ana").json()["token"]
+    crew_up(client, shelly, ana)
     client.post("/api/stats/consent", json={"shared": True}, headers=auth(ana))
     rows = client.get("/api/stats", headers=auth(shelly)).json()
     assert len(rows) == 1
     assert rows[0]["username"] == "ana"
     assert rows[0]["steps"] == 0
+
+
+def test_table_hides_people_outside_your_crew(client):
+    # Issue #67: opting in shares your stats with your crew, not the festival.
+    shelly = signup(client, username="shelly").json()["token"]
+    ana = signup(client, username="ana").json()["token"]
+    vlad = signup(client, username="vlad").json()["token"]
+    stranger = signup(client, username="stranger").json()["token"]
+    crew_up(client, shelly, ana)
+    crew_up(client, vlad)  # another crew
+
+    for token in (shelly, ana, vlad, stranger):
+        client.post("/api/stats/consent", json={"shared": True}, headers=auth(token))
+
+    def table(token):
+        return sorted(row["username"] for row in client.get("/api/stats", headers=auth(token)).json())
+
+    assert table(shelly) == ["ana", "shelly"]
+    assert table(ana) == ["ana", "shelly"]
+    assert table(vlad) == ["vlad"]
+    # No crew at all: you only see yourself.
+    assert table(stranger) == ["stranger"]
+
+
+def test_table_follows_crew_changes(client):
+    shelly = signup(client, username="shelly").json()["token"]
+    ana = signup(client, username="ana").json()["token"]
+    for token in (shelly, ana):
+        client.post("/api/stats/consent", json={"shared": True}, headers=auth(token))
+
+    assert [r["username"] for r in client.get("/api/stats", headers=auth(shelly)).json()] == ["shelly"]
+    crew_up(client, shelly, ana)
+    assert len(client.get("/api/stats", headers=auth(shelly)).json()) == 2
 
 
 def test_consent_cannot_be_changed_for_another_user(client):
@@ -158,16 +204,25 @@ def test_delete_account_removes_stats_and_consent(client):
     assert client.get("/api/stats", headers=auth(fresh)).json() == []
 
 
-def test_seed_demo_stats_is_idempotent(client):
+def test_seed_demo_stats_is_idempotent(client, monkeypatch):
+    monkeypatch.setenv("SHELLY_DEMO", "1")
     session = next(client.app.dependency_overrides[get_session]())
     auth_module.seed_demo_accounts(session)
+    crews_module.seed_demo_crew(session)
     stats_module.seed_demo_stats(session)
     stats_module.seed_demo_stats(session)  # must not duplicate or overwrite
 
-    token = signup(client).json()["token"]
+    # Each demo account has shared, non-zero stats...
+    for username, _ in auth_module.DEMO_ACCOUNTS:
+        user = session.exec(select(User).where(User.username == username)).one()
+        assert session.get(StatsConsent, user.id).shared
+        assert session.get(UserStats, user.id).steps > 0
+
+    # ...but the table only shows the demo crew, viewed from inside it.
+    token = client.post("/api/auth/demo/demo_shelly").json()["token"]
     rows = client.get("/api/stats", headers=auth(token)).json()
-    # Derive the expectation from the demo list itself, so growing
-    # DEMO_ACCOUNTS never breaks this test.
-    expected = sorted(username for username, _ in auth_module.DEMO_ACCOUNTS)
-    assert sorted(row["username"] for row in rows) == expected
+    assert sorted(row["username"] for row in rows) == sorted(crews_module.DEMO_CREW)
     assert all(row["steps"] > 0 for row in rows)
+    # A stranger sees none of them.
+    stranger = signup(client).json()["token"]
+    assert client.get("/api/stats", headers=auth(stranger)).json() == []

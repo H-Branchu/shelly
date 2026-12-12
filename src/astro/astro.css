@@ -1,70 +1,19 @@
-/* Test design: astronaut on the Beach Please stage. */
+/* Test design: astronaut on the Beach Please stage (drawn in scene.ts). */
 
 .astro-scene {
-  background: #010201;
+  background: #010302;
 }
 
-.astro-stage {
+.astro-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.astro-scene .shelly-scene-rig {
-  margin-bottom: 1.6rem;
-}
-
-/* --- lights -------------------------------------------------------------- */
-
-.st-lamp {
-  animation: st-sweep 7s ease-in-out infinite alternate;
-}
-
-@keyframes st-sweep {
-  from { transform: rotate(var(--from)); }
-  to { transform: rotate(var(--to)); }
-}
-
-/* One shared flicker now and then; slow enough to be comfortable to watch. */
-.st-lights {
-  animation: st-flicker 5s linear infinite;
-}
-
-@keyframes st-flicker {
-  0%, 80%, 86%, 92%, 100% { opacity: 1; }
-  83% { opacity: 0.45; }
-  89% { opacity: 0.6; }
-}
-
-/* --- astronaut ----------------------------------------------------------- */
-
-.astro {
-  display: block;
-  overflow: visible;
-}
-
-.astro-body {
-  animation: astro-float 4s ease-in-out infinite;
-  transform-origin: 100px 230px;
-}
-
-@keyframes astro-float {
-  50% { transform: translateY(-6px); }
-}
-
-.astro-head {
-  transform-origin: 100px 120px;
-}
-
-.astro-sleepy .astro-body { animation-duration: 7s; }
-.astro-sleepy .astro-head { transform: rotate(8deg); }
-.astro-drunk .astro-body { animation: astro-sway 2.6s ease-in-out infinite; }
-.astro-low_health .astro-body { animation: none; transform: rotate(-5deg); }
-.astro-hyper .astro-body { animation-duration: 1.6s; }
-.astro-action .astro-body { animation-duration: 0.6s; }
-
-@keyframes astro-sway {
-  0%, 100% { transform: rotate(-5deg); }
-  50% { transform: rotate(5deg); }
+.astro-fallback {
+  position: absolute;
+  inset: 0;
+  width: 70%;
+  margin: auto;
 }

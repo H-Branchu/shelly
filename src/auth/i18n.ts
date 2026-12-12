@@ -328,6 +328,7 @@ const strings = {
     smsWater: "💧 Bring me water please!",
     smsOnStage: "🎤 The artist is on stage, come now!",
     smsMeetUp: "📍 Meet at our spot!",
+    smsLastSeen: "My last known location, at",
   },
   ro: {
     taglineLogin: "Bine ai revenit. Lui Shelly i-a fost dor de tine (și de sticla ta de apă).",
@@ -657,6 +658,7 @@ const strings = {
     smsWater: "💧 Adu-mi apă, te rog!",
     smsOnStage: "🎤 Artistul a urcat pe scenă, vino acum!",
     smsMeetUp: "📍 Ne vedem la locul nostru!",
+    smsLastSeen: "Ultima mea locație cunoscută, la",
   },
 } as const;
 

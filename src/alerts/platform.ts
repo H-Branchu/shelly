@@ -1,6 +1,8 @@
 import { isTauri } from "@tauri-apps/api/core";
+import { checkPermissions } from "@tauri-apps/plugin-geolocation";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getCurrentLocation } from "../location";
+import { lastFix, rememberFix, type Fix } from "./lastLocation";
 
 /** A random id for an alert (crypto.randomUUID isn't available on plain-http pages). */
 export function newAlertId(): string {
@@ -9,18 +11,53 @@ export function newAlertId(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export type Where = { latitude: number; longitude: number; accuracy_m: number };
+export type Where = Fix;
+
+async function fix(highAccuracy: boolean, timeoutMs: number, maximumAge: number): Promise<Where | null> {
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
+  const got = getCurrentLocation({ enableHighAccuracy: highAccuracy, timeout: timeoutMs, maximumAge })
+    .then((l) => {
+      const where = { latitude: l.latitude, longitude: l.longitude, accuracy_m: l.accuracy, at: l.timestamp || Date.now() };
+      rememberFix(localStorage, where);
+      return where;
+    })
+    .catch(() => null);
+  return Promise.race([got, timeout]);
+}
 
 /**
- * Where you are right now, or null. Capped at a few seconds: an SOS must not
- * wait for GPS, it goes without a location instead.
+ * Where you are for an SOS: a fresh fix if the phone gets one within a few
+ * seconds (an SOS must not wait for GPS), otherwise the last place it knew.
  */
-export async function locate(timeoutMs = 4000): Promise<Where | null> {
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
-  const fix = getCurrentLocation({ enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60_000 })
-    .then((l) => ({ latitude: l.latitude, longitude: l.longitude, accuracy_m: l.accuracy }))
-    .catch(() => null);
-  return Promise.race([fix, timeout]);
+export async function locateForSos(timeoutMs = 4000): Promise<Where | null> {
+  return (await fix(true, timeoutMs, 60_000)) ?? lastFix(localStorage, Date.now());
+}
+
+/** Has the person already allowed location? Never shows a prompt. */
+async function locationAllowed(): Promise<boolean> {
+  if (isTauri()) {
+    try {
+      const status = await checkPermissions();
+      return status.location === "granted" || status.coarseLocation === "granted";
+    } catch {
+      // Desktop Tauri has no geolocation plugin: fall through to the browser check.
+    }
+  }
+  try {
+    const status = await navigator.permissions?.query({ name: "geolocation" });
+    return status?.state === "granted";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Quietly keeps the last known location fresh while the app is open, so an
+ * SOS has something to send even when GPS fails at that moment. Only if
+ * location is already allowed, low accuracy (easy on the battery).
+ */
+export async function refreshLastLocation(): Promise<void> {
+  if (await locationAllowed()) await fix(false, 10_000, 5 * 60_000);
 }
 
 export function mapsLink(where: Where): string {

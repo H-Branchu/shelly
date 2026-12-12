@@ -127,7 +127,7 @@ Four buttons on every screen notify everyone else in your crew. They're one-way:
 - 🎤 **Artist on stage!**
 - 📍 **Meet at our spot**
 
-Only SOS attaches your location (a maps link), if the phone can get a fix within 4 s. The location is only in the notification; it isn't stored with the alert. The other buttons don't need location at all.
+Only SOS attaches your location (a maps link). It tries a fresh GPS fix for 4 s; if that fails (dense crowd, weak phone), it sends your **last known location**, labelled with how old it is. While the app is open it quietly keeps that up to date every 5 minutes, only if location is already allowed (no prompts). The last known location stays on the phone (logout wipes it) and the server doesn't store it; it only goes out inside the SOS notification. The other buttons don't use location at all. You need an account and a crew: an SOS goes to the people who can come and help you.
 
 **Delivery:** `POST /api/alerts` puts a notification in each crew member's queue (the same queue `notifications.py` uses). Phones pick it up within 5 s. Messages are in English and Romanian, since recipients may use either.
 

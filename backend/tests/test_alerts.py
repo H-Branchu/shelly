@@ -133,6 +133,42 @@ def test_sos_shares_location(client, squad):
     assert "https://maps.google.com/?q=43.98765,28.63421 (±12 m)" in note["body"]
 
 
+def test_fresh_location_has_no_label(client, squad):
+    ana, ioana, _ = squad
+    now = datetime.now(UTC)
+    alert(client, ana, "sos", latitude=43.9, longitude=28.6,
+          pressed_at=now.isoformat(), located_at=(now - timedelta(seconds=30)).isoformat())
+    [note] = inbox(client, ioana, "ioana")
+    assert "Last known" not in note["body"] and "https://maps.google.com/?q=43.90000,28.60000" in note["body"]
+
+
+def test_sos_with_last_known_location_says_how_old(client, squad):  # GPS failed, phone sent its last fix
+    ana, ioana, _ = squad
+    now = datetime.now(UTC)
+    alert(client, ana, "sos", latitude=43.9, longitude=28.6,
+          pressed_at=now.isoformat(), located_at=(now - timedelta(minutes=12)).isoformat())
+    [note] = inbox(client, ioana, "ioana")
+    assert "Last known location, 12 min before the SOS" in note["body"]
+    assert "Ultima locație cunoscută, cu 12 min înainte de SOS" in note["body"]
+    assert "https://maps.google.com/?q=43.90000,28.60000" in note["body"]
+
+
+def test_location_time_after_the_tap_counts_as_fresh(client, squad):
+    ana, ioana, _ = squad
+    now = datetime.now(UTC)
+    alert(client, ana, "sos", latitude=43.9, longitude=28.6,
+          pressed_at=now.isoformat(), located_at=(now + timedelta(minutes=5)).isoformat())
+    [note] = inbox(client, ioana, "ioana")
+    assert "Last known" not in note["body"]
+
+
+def test_sos_without_any_location_still_goes_out(client, squad):
+    ana, ioana, _ = squad
+    assert alert(client, ana, "sos").json()["status"] == "sent"
+    [note] = inbox(client, ioana, "ioana")
+    assert "maps" not in note["body"] and "needs help" in note["body"]
+
+
 @pytest.mark.parametrize("kind", ["water", "on_stage", "meet_up"])
 def test_other_buttons_never_share_location(client, squad, kind):
     ana, ioana, _ = squad

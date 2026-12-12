@@ -305,6 +305,8 @@ export type AlertRequest = {
   latitude?: number;
   longitude?: number;
   accuracy_m?: number;
+  /** When that location was taken (SOS may send your last known one). */
+  located_at?: string;
 };
 
 export type AlertResult = {

@@ -5,11 +5,12 @@ import { ensureNotificationPermission } from "../notifications";
 import { createOutbox, type OutboxEvent } from "./outbox";
 import {
   callEmergency,
-  locate,
+  locateForSos,
   mapsLink,
   newAlertId,
   notificationsNeedPermission,
   openSms,
+  refreshLastLocation,
 } from "./platform";
 import "./alerts.css";
 
@@ -24,6 +25,10 @@ const SHARES_LOCATION = new Set<AlertKind>(["sos"]);
 // Holding SOS for this long sends it, so it can't go off from a pocket or a stray tap.
 const SOS_HOLD_MS = 1500;
 const RETRY_CHECK_MS = 5000;
+// How often to quietly update the last known location while the app is open.
+const LAST_LOCATION_EVERY_MS = 5 * 60_000;
+// A location older than this is sent as "last known", with its time.
+const STALE_LOCATION_MS = 2 * 60_000;
 
 type Status =
   | { type: "locating" | "sending" | "queued" | "duplicate" | "expired" | "noCrew" | "error" }
@@ -85,6 +90,12 @@ export function AlertBar() {
     };
   }, [outbox]);
 
+  useEffect(() => {
+    void refreshLastLocation();
+    const timer = window.setInterval(() => void refreshLastLocation(), LAST_LOCATION_EVERY_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
   async function send(kind: AlertKind, sms: StringKey) {
     // This tap is the browser's chance to ask, so you also receive your crew's alerts.
     if (askNotif) void ensureNotificationPermission().then(() => setAskNotif(false));
@@ -93,11 +104,27 @@ export function AlertBar() {
     let where = null;
     if (SHARES_LOCATION.has(kind)) {
       setStatus({ type: "locating" });
-      where = await locate();
+      where = await locateForSos();
     }
-    setSmsText(where ? `${t(sms)}\n${mapsLink(where)}` : t(sms));
+    let text = t(sms);
+    if (where) {
+      const stale = Date.now() - where.at > STALE_LOCATION_MS;
+      const when = new Date(where.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      text += `\n${stale ? `${t("smsLastSeen")} ${when}: ` : ""}${mapsLink(where)}`;
+    }
+    setSmsText(text);
     setStatus({ type: "sending" });
-    await outbox.add({ id: newAlertId(), kind, pressed_at, ...where });
+    await outbox.add({
+      id: newAlertId(),
+      kind,
+      pressed_at,
+      ...(where && {
+        latitude: where.latitude,
+        longitude: where.longitude,
+        accuracy_m: where.accuracy_m,
+        located_at: new Date(where.at).toISOString(),
+      }),
+    });
     setPending(outbox.pending());
   }
 

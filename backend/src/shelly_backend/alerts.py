@@ -42,6 +42,8 @@ EXPIRES_AFTER = {
 SAME_KIND_COOLDOWN = timedelta(seconds=30)
 # Shown as "late" when it arrives this long after the tap.
 LATE_AFTER = timedelta(minutes=2)
+# A location taken this long before the tap is labelled "last known".
+OLD_LOCATION_AFTER = timedelta(minutes=2)
 
 alert_limiter = RateLimiter(max_events=20, window_seconds=10 * 60)
 
@@ -79,14 +81,27 @@ def _out(alert: CrewAlert) -> AlertOut:
     )
 
 
-def compose(kind: str, name: str, body: AlertCreate, late_by: timedelta) -> tuple[str, str]:
+def compose(
+    kind: str, name: str, body: AlertCreate, pressed_at: datetime, late_by: timedelta
+) -> tuple[str, str]:
     title, text = MESSAGES[kind]
     lines = [text.format(name=name)]
     if kind in SHARES_LOCATION and body.latitude is not None and body.longitude is not None:
-        where = f"📍 https://maps.google.com/?q={body.latitude:.5f},{body.longitude:.5f}"
+        where = f"https://maps.google.com/?q={body.latitude:.5f},{body.longitude:.5f}"
         if body.accuracy_m is not None:
             where += f" (±{round(body.accuracy_m)} m)"
-        lines.append(where)
+        # GPS often fails in a dense crowd, so the phone may send the last place
+        # it knew. Say how old it is, so the crew knows to look around there.
+        located_at = min(_utc(body.located_at), pressed_at) if body.located_at else pressed_at
+        age = pressed_at - located_at
+        if age >= OLD_LOCATION_AFTER:
+            minutes = int(age.total_seconds() // 60)
+            lines.append(
+                f"📍 Last known location, {minutes} min before the SOS"
+                f" · Ultima locație cunoscută, cu {minutes} min înainte de SOS:\n{where}"
+            )
+        else:
+            lines.append(f"📍 {where}")
     if late_by >= LATE_AFTER:
         minutes = int(late_by.total_seconds() // 60)
         lines.append(f"⏱ Sent {minutes} min ago (no signal) · Trimis acum {minutes} min (fără semnal)")
@@ -142,7 +157,7 @@ def send_alert(body: AlertCreate, user: CurrentUser, session: SessionDep) -> Ale
         alert.status = "duplicate"
     else:
         alert_limiter.hit(key)
-        title, text = compose(body.kind, user.display_name, body, now - pressed_at)
+        title, text = compose(body.kind, user.display_name, body, pressed_at, now - pressed_at)
         for member in _members(session, membership.crew_id):
             if member.user_id == user.id:
                 continue

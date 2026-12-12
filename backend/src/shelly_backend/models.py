@@ -327,6 +327,8 @@ class AlertCreate(SQLModel):
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
     accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
+    # When that location was taken: if GPS fails, an SOS sends your last known one.
+    located_at: datetime | None = None
 
     @field_validator("id")
     @classmethod

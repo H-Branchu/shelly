@@ -1,0 +1,306 @@
+/*
+ * Shelly design tokens + base element styles.
+ *
+ * The look is lifted from the mascot itself: a chunky plum outline, hard
+ * offset shadows (like a sticker sitting on the page) and the pastel shell
+ * gradients. Everything bundled locally (font included): the app has to look
+ * right with no signal.
+ *
+ * Base element rules use :where() so they carry zero specificity and any
+ * component class can override them without a fight.
+ */
+@import "@fontsource-variable/fredoka";
+
+:root {
+  color-scheme: light;
+
+  --ink: #2b1d2e;
+  --ink-soft: #6b5b70;
+  --ink-faint: rgba(43, 29, 46, 0.14);
+
+  --sea: #d4efec;
+  --paper: #fffaf5;
+  --white: #ffffff;
+
+  --peach: #ffaa8a;
+  --peach-soft: #ffe1d6;
+  --coral: #f28460;
+  --lav: #c7afff;
+  --lav-soft: #ece4ff;
+  --pink: #ff94ae;
+  --pink-soft: #ffdfe7;
+  --mint: #9ce8c9;
+  --mint-soft: #dcf6ea;
+  --sky: #b4d6fa;
+  --sky-soft: #e1effe;
+  --sun: #ffe066;
+  --sun-soft: #fff3c4;
+  --danger: #ff6b7d;
+  --focus: #7048e8;
+
+  --r-card: 24px;
+  --r-inner: 16px;
+  --r-ctl: 14px;
+
+  --stroke: 3px;
+  --stroke-ctl: 2.5px;
+  --lift: 0 6px 0 var(--ink);
+  --lift-sm: 0 3px 0 var(--ink);
+
+  --page-w: 640px;
+  --tabbar-h: calc(72px + env(safe-area-inset-bottom, 0px));
+
+  /* Two staggered rows of ripples, tiled across the page background. */
+  --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='32' viewBox='0 0 44 32'%3E%3Cg fill='none' stroke='%232b1d2e' stroke-opacity='.07' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M0 8q11-9 22 0t22 0'/%3E%3Cpath d='M-22 24q11-9 22 0t22 0t22 0'/%3E%3C/g%3E%3C/svg%3E");
+
+  font-family: "Fredoka Variable", ui-rounded, "Nunito", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 450;
+  color: var(--ink);
+  background-color: var(--sea);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--waves) var(--sea);
+}
+
+:where(h1, h2, h3) {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+:where(p) {
+  margin: 0;
+}
+
+:where(a) {
+  color: #5b3fd0;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+:where(a:hover) {
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Buttons ---------- */
+
+:where(button) {
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-ctl);
+  padding: 0.55em 1.05em;
+  box-shadow: var(--lift-sm);
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    background-color 0.12s ease;
+}
+
+:where(button:hover:not(:disabled)) {
+  background: var(--peach-soft);
+}
+
+:where(button:active:not(:disabled)) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+:where(button:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.auth-submit {
+  background: var(--peach);
+  font-weight: 700;
+  font-size: 1.05rem;
+  padding: 0.7em 1.2em;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: #ffb99e;
+}
+
+.auth-link {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  font-size: 0.85rem;
+  padding: 0.3em 0.6em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-link:hover:not(:disabled) {
+  background: var(--ink-faint);
+}
+
+.auth-danger {
+  background: var(--danger);
+  font-weight: 700;
+}
+
+.auth-danger:hover:not(:disabled) {
+  background: #ff8493;
+}
+
+/* ---------- Fields ---------- */
+
+:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select
+  ) {
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-ctl);
+  padding: 0.55em 0.85em;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+:where(input)::placeholder {
+  color: rgba(43, 29, 46, 0.42);
+}
+
+:where(input:not([type="checkbox"]):not([type="range"]):focus, select:focus) {
+  box-shadow: 0 0 0 4px var(--lav);
+}
+
+:where(select) {
+  cursor: pointer;
+}
+
+:where(input[type="checkbox"]) {
+  appearance: none;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 8px;
+  background: var(--white) center / 80% no-repeat;
+  cursor: pointer;
+}
+
+:where(input[type="checkbox"]:checked) {
+  background-color: var(--peach);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.6 3.6 7.4-8' fill='none' stroke='%232b1d2e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:where(input[type="range"]) {
+  appearance: none;
+  height: 1.6rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+:where(input[type="range"])::-webkit-slider-runnable-track {
+  height: 0.8rem;
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 999px;
+}
+
+:where(input[type="range"])::-moz-range-track {
+  height: 0.8rem;
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+
+:where(input[type="range"])::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: calc((0.8rem - 1.5rem) / 2 - 1px);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 50%;
+  background: var(--peach);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+:where(input[type="range"])::-moz-range-thumb {
+  width: 1.2rem;
+  height: 1.2rem;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 50%;
+  background: var(--peach);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+/* ---------- Shared bits ---------- */
+
+/* Sticker lettering: the one loud typographic moment (login + home hero). */
+.wordmark {
+  font-size: 2.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--peach);
+  text-shadow:
+    -3px -3px 0 var(--ink),
+    0 -3px 0 var(--ink),
+    3px -3px 0 var(--ink),
+    -3px 0 0 var(--ink),
+    3px 0 0 var(--ink),
+    -3px 3px 0 var(--ink),
+    0 3px 0 var(--ink),
+    3px 3px 0 var(--ink),
+    0 7px 0 var(--ink);
+}
+
+.auth-offline,
+.auth-error {
+  padding: 0.6rem 0.85rem;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-ctl);
+  background: var(--sun-soft);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.auth-error {
+  background: var(--pink-soft);
+}
+
+.muted {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

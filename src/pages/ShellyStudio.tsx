@@ -4,21 +4,23 @@ import {
   HAT_OPTIONS,
   PANTS_OPTIONS,
   SHELL_SKINS,
+  SHELLY_STATES,
   SHIRT_OPTIONS,
   type ShellSkinId,
   type WardrobeSelection,
 } from "../shelly/types";
 import { ShellyRig } from "../shelly/ShellyRig";
+import { useShellyStateMachine } from "../shelly/useShellyStateMachine";
 import "./ShellyStudio.css";
 
 interface ShellyStudioProps {
   onBack: () => void;
 }
 
-type PanelTab = "shells" | "hats" | "glasses" | "shirts" | "pants";
+type PanelTab = "states" | "shells" | "hats" | "glasses" | "shirts" | "pants";
 
 export function ShellyStudio({ onBack }: ShellyStudioProps) {
-  const [tab, setTab] = useState<PanelTab>("shells");
+  const [tab, setTab] = useState<PanelTab>("states");
   const [skin, setSkin] = useState<ShellSkinId>("scallop");
   const [wardrobe, setWardrobe] = useState<WardrobeSelection>({
     hat: "none",
@@ -26,8 +28,12 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
     shirt: "none",
     pants: "none",
   });
+  const machine = useShellyStateMachine("idle");
 
   const currentSkin = SHELL_SKINS.find((s) => s.id === skin)!;
+  const currentState = SHELLY_STATES.find(
+    (s) => s.id === machine.state.baseState,
+  )!;
 
   function randomizeOutfit() {
     const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
@@ -57,19 +63,26 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
         </button>
         <div className="studio-title-group">
           <h1>Shelly Studio</h1>
-          <span className="studio-badge">Step 2 · 6 Shells &amp; Full Wardrobe</span>
+          <span className="studio-badge">Step 3 · State Machine &amp; 8 States</span>
         </div>
       </header>
 
       <div className="studio-layout">
         <section className="studio-stage-card">
           <div className="studio-stage-bg">
-            <ShellyRig skin={skin} state="idle" wardrobe={wardrobe} size={310} />
+            <ShellyRig
+              skin={skin}
+              state={machine.state.baseState}
+              wardrobe={wardrobe}
+              size={310}
+            />
           </div>
           <div className="studio-stage-caption">
             <div>
-              <strong>{currentSkin.name} Shelly</strong>
-              <span className="caption-sub"> · {currentSkin.tagline}</span>
+              <strong>
+                {currentSkin.name} · {currentState.emoji} {currentState.name}
+              </strong>
+              <span className="caption-sub"> ({currentState.description})</span>
             </div>
             <div className="caption-actions">
               <button
@@ -90,6 +103,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
           <div className="studio-tabs" role="tablist">
             {(
               [
+                ["states", "🎭 States"],
                 ["shells", "🐚 Shells"],
                 ["hats", "🎩 Hats"],
                 ["glasses", "🕶️ Glasses"],
@@ -109,6 +123,31 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               </button>
             ))}
           </div>
+
+          {tab === "states" && (
+            <>
+              <h2>Mascot States (8)</h2>
+              <p className="studio-hint">
+                Switch states smoothly — faces, posture, FX, and clothes all
+                react together.
+              </p>
+              <div className="skin-grid">
+                {SHELLY_STATES.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    className={`skin-card ${machine.state.baseState === st.id ? "is-active" : ""}`}
+                    onClick={() => machine.setBaseState(st.id)}
+                  >
+                    <span className="skin-name">
+                      {st.emoji} {st.name}
+                    </span>
+                    <span className="skin-tag">{st.description}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           {tab === "shells" && (
             <>

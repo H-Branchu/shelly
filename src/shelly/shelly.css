@@ -10,6 +10,26 @@
   overflow: visible;
 }
 
+/* Smooth transitions when switching between states */
+.shelly-root,
+.shelly-body,
+.shelly-shell-top,
+.shelly-arm-left,
+.shelly-arm-right,
+.shelly-leg-left,
+.shelly-leg-right,
+.shelly-glasses,
+.shelly-shadow {
+  transition: transform 0.35s ease-out,
+    filter 0.35s ease,
+    opacity 0.3s ease;
+}
+
+.shelly-hat {
+  transform-origin: 160px 68px;
+  transition: transform 0.25s ease-out;
+}
+
 /* Transform origins for rigged parts */
 .shelly-root {
   transform-origin: 160px 256px;
@@ -56,32 +76,179 @@
 }
 
 /* ===========================
-   IDLE STATE ANIMATIONS
+   1. IDLE STATE
    =========================== */
 .shelly-state-idle .shelly-body {
   animation: shelly-idle-bob 2.6s ease-in-out infinite;
 }
-
 .shelly-state-idle .shelly-hat {
   animation: shelly-hat-bob 2.6s ease-in-out infinite;
 }
-
 .shelly-state-idle .shelly-shadow {
   animation: shelly-idle-shadow 2.6s ease-in-out infinite;
 }
-
 .shelly-state-idle .shelly-arm-left {
   animation: shelly-idle-arm-l 2.6s ease-in-out infinite;
 }
-
 .shelly-state-idle .shelly-arm-right {
   animation: shelly-idle-arm-r 2.6s ease-in-out infinite;
 }
-
 .shelly-state-idle .shelly-eyes {
   animation: shelly-blink 4.2s ease-in-out infinite;
 }
 
+/* ===========================
+   2. SUNBURNT (ANGRY) STATE
+   =========================== */
+.shelly-state-sunburnt .shell-part {
+  filter: sepia(0.55) saturate(2.5) hue-rotate(-28deg) brightness(0.96);
+}
+.shelly-state-sunburnt .shelly-body {
+  animation: shelly-angry-shake 0.35s ease-in-out infinite;
+}
+.shelly-state-sunburnt .shelly-arm-left {
+  transform: rotate(34deg);
+}
+.shelly-state-sunburnt .shelly-arm-right {
+  transform: rotate(-34deg);
+}
+.shelly-state-sunburnt .shelly-hat {
+  transform: translateY(-4px) rotate(-6deg);
+}
+.shelly-state-sunburnt .fx-steam {
+  animation: fx-float-up 1.2s ease-out infinite;
+}
+
+/* ===========================
+   3. SLEEPY STATE
+   =========================== */
+.shelly-state-sleepy .shelly-body {
+  animation: shelly-sleepy-breathe 3.8s ease-in-out infinite;
+}
+.shelly-state-sleepy .shelly-arm-left {
+  transform: rotate(-16deg) translateY(6px);
+}
+.shelly-state-sleepy .shelly-arm-right {
+  transform: rotate(16deg) translateY(6px);
+}
+.shelly-state-sleepy .shelly-hat {
+  transform: translateY(6px) rotate(10deg);
+}
+.shelly-state-sleepy .shelly-glasses {
+  transform: translateY(4px) rotate(-4deg);
+}
+.shelly-state-sleepy .fx-zzz {
+  animation: fx-float-up 2.4s ease-in-out infinite;
+}
+
+/* ===========================
+   4. SAD STATE
+   =========================== */
+.shelly-state-sad .shell-part {
+  filter: saturate(0.72) brightness(0.95);
+}
+.shelly-state-sad .shelly-body {
+  animation: shelly-sad-sigh 3.4s ease-in-out infinite;
+}
+.shelly-state-sad .shelly-arm-left {
+  transform: rotate(-22deg) translateY(10px);
+}
+.shelly-state-sad .shelly-arm-right {
+  transform: rotate(22deg) translateY(10px);
+}
+.shelly-state-sad .shelly-hat {
+  transform: translateY(4px) rotate(-8deg);
+}
+.shelly-state-sad .fx-tears {
+  animation: fx-tear-drop 1.4s ease-in infinite;
+}
+
+/* ===========================
+   5. DRY / THIRSTY STATE
+   =========================== */
+.shelly-state-dry .shell-part {
+  filter: sepia(0.35) saturate(0.55) brightness(1.03);
+}
+.shelly-state-dry .shelly-body {
+  animation: shelly-dry-shiver 1.8s ease-in-out infinite;
+}
+.shelly-state-dry .shelly-arm-left {
+  transform: rotate(22deg);
+}
+.shelly-state-dry .shelly-arm-right {
+  transform: rotate(-22deg);
+}
+
+/* ===========================
+   6. FAT / TOO FULL STATE
+   =========================== */
+.shelly-state-fat .shelly-body {
+  animation: shelly-fat-breathe 2.4s ease-in-out infinite;
+}
+.shelly-state-fat .shelly-arm-left {
+  animation: shelly-fat-pat-l 2.4s ease-in-out infinite;
+}
+.shelly-state-fat .shelly-arm-right {
+  animation: shelly-fat-pat-r 2.4s ease-in-out infinite;
+}
+.shelly-state-fat .shelly-shadow {
+  transform: scaleX(1.32);
+}
+
+/* ===========================
+   7. LOW HEALTH (COLLAPSED) STATE
+   =========================== */
+.shelly-state-low_health .shelly-root {
+  animation: shelly-lowhp-collapse 2.8s ease-in-out infinite;
+}
+.shelly-state-low_health .shelly-arm-left {
+  transform: rotate(-42deg) translate(4px, 14px);
+}
+.shelly-state-low_health .shelly-arm-right {
+  transform: rotate(42deg) translate(-4px, 14px);
+}
+.shelly-state-low_health .shelly-leg-left {
+  transform: rotate(36deg) translate(-6px, -8px);
+}
+.shelly-state-low_health .shelly-leg-right {
+  transform: rotate(-36deg) translate(6px, -8px);
+}
+.shelly-state-low_health .shelly-hat {
+  transform: translateY(5px) rotate(6deg);
+}
+.shelly-state-low_health .shelly-glasses {
+  transform: translateY(3px) rotate(5deg);
+}
+.shelly-state-low_health .shelly-shadow {
+  transform: scaleX(1.32);
+  opacity: 0.22;
+}
+
+/* ===========================
+   8. DRUNK STATE
+   =========================== */
+.shelly-state-drunk .shelly-root {
+  animation: shelly-drunk-sway 2.8s ease-in-out infinite;
+}
+.shelly-state-drunk .shelly-hat {
+  transform: translate(-3px, 1px) rotate(-11deg);
+}
+.shelly-state-drunk .shelly-glasses {
+  transform: rotate(9deg) translateY(2px);
+}
+.shelly-state-drunk .shelly-arm-left {
+  animation: shelly-drunk-arm 2.8s ease-in-out infinite;
+}
+.shelly-state-drunk .shelly-arm-right {
+  animation: shelly-drunk-arm 2.8s ease-in-out infinite reverse;
+}
+.shelly-state-drunk .fx-bubbles {
+  animation: fx-float-up 2s ease-out infinite;
+}
+
+/* ===========================
+   KEYFRAMES
+   =========================== */
 @keyframes shelly-idle-bob {
   0%,
   100% {
@@ -142,5 +309,142 @@
   }
   50% {
     transform: translateY(-2.5px) rotate(-1.5deg);
+  }
+}
+
+@keyframes shelly-angry-shake {
+  0%,
+  100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  25% {
+    transform: translate(-3px, -1px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translate(3px, -1px) rotate(1.5deg);
+  }
+}
+
+@keyframes shelly-sleepy-breathe {
+  0%,
+  100% {
+    transform: translateY(4px) scale(1.02, 0.97) rotate(2deg);
+  }
+  50% {
+    transform: translateY(9px) scale(1.04, 0.94) rotate(-2deg);
+  }
+}
+
+@keyframes shelly-sad-sigh {
+  0%,
+  100% {
+    transform: translateY(6px) scale(0.98, 0.97);
+  }
+  50% {
+    transform: translateY(11px) scale(0.99, 0.95);
+  }
+}
+
+@keyframes shelly-dry-shiver {
+  0%,
+  100% {
+    transform: scale(0.96, 0.98) translateX(0px);
+  }
+  20% {
+    transform: scale(0.96, 0.98) translateX(-2px);
+  }
+  40% {
+    transform: scale(0.96, 0.98) translateX(2px);
+  }
+  60% {
+    transform: scale(0.96, 0.98) translateX(0px);
+  }
+}
+
+@keyframes shelly-fat-breathe {
+  0%,
+  100% {
+    transform: translateY(5px) scale(1.26, 1.04);
+  }
+  50% {
+    transform: translateY(2px) scale(1.32, 1.09);
+  }
+}
+
+@keyframes shelly-fat-pat-l {
+  0%,
+  100% {
+    transform: translateX(-4px) rotate(-22deg);
+  }
+  50% {
+    transform: translateX(-2px) rotate(-32deg);
+  }
+}
+
+@keyframes shelly-fat-pat-r {
+  0%,
+  100% {
+    transform: translateX(4px) rotate(22deg);
+  }
+  50% {
+    transform: translateX(2px) rotate(32deg);
+  }
+}
+
+@keyframes shelly-lowhp-collapse {
+  0%,
+  100% {
+    transform: translateY(34px) scale(1.06, 0.88);
+  }
+  50% {
+    transform: translateY(37px) scale(1.08, 0.85);
+  }
+}
+
+@keyframes shelly-drunk-sway {
+  0%,
+  100% {
+    transform: rotate(-10deg) translateX(-8px);
+  }
+  50% {
+    transform: rotate(10deg) translateX(8px);
+  }
+}
+
+@keyframes shelly-drunk-arm {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+
+@keyframes fx-float-up {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+}
+
+@keyframes fx-tear-drop {
+  0% {
+    transform: translateY(0px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(16px);
+    opacity: 0;
   }
 }

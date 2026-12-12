@@ -158,6 +158,24 @@ export type ShellyBaseState =
   | "low_health"
   | "drunk";
 
+export interface ShellyStateMeta {
+  id: ShellyBaseState;
+  name: string;
+  emoji: string;
+  description: string;
+}
+
+export const SHELLY_STATES: ShellyStateMeta[] = [
+  { id: "idle", name: "Idle", emoji: "😊", description: "Happy bouncy vibe" },
+  { id: "sunburnt", name: "Sunburnt", emoji: "🥵", description: "Angry & crispy red" },
+  { id: "sleepy", name: "Sleepy", emoji: "😴", description: "Droopy & Zzzs" },
+  { id: "sad", name: "Sad", emoji: "😢", description: "Tearful & droopy" },
+  { id: "dry", name: "Thirsty / Dry", emoji: "🏜️", description: "Parched & cracked" },
+  { id: "fat", name: "Too Full", emoji: "🤰", description: "Plump & stuffed" },
+  { id: "low_health", name: "Low Health", emoji: "🤕", description: "Collapsed on ground" },
+  { id: "drunk", name: "Drunk", emoji: "🥴", description: "Tipsy & hiccuping" },
+];
+
 export type ShellyActionAnimation =
   | "get_burnt"
   | "become_sleepy"

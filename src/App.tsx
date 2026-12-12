@@ -14,6 +14,7 @@ import { useLang, type StringKey } from "./auth/i18n";
 import { batterySupported, batteryTone, watchBattery, type BatterySnapshot } from "./battery";
 import { ensureNotificationPermission, startNotificationPolling } from "./notifications";
 import { CrewPage } from "./crew/CrewPage";
+import { CrewSetup } from "./crew/CrewSetup";
 import { useCrew } from "./crew/CrewContext";
 import { AccountPanel } from "./auth/AccountPanel";
 import { ShellyStudio } from "./pages/ShellyStudio";
@@ -427,6 +428,17 @@ function App() {
   ];
 
   const tabBar = <TabBar tabs={tabs} active={tab} onChange={setTab} />;
+
+  // Shelly is raised by a crew: until you're in one, Home and My crew both lead to
+  // the create/join screen. Settings stays available.
+  if (!crew && tab !== "settings") {
+    return (
+      <>
+        <CrewSetup />
+        {tabBar}
+      </>
+    );
+  }
 
   if (tab === "home") {
     return (

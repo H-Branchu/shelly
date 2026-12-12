@@ -47,6 +47,7 @@ export function CrewSetup() {
     <main className="crew-setup">
       <div className="crew-card">
         <ShellyStage size={170} state="idle" />
+        <div className="crew-body">
         <h1>{t("crewSetupTitle")}</h1>
         <p className="crew-muted">{t("crewSetupText")}</p>
 
@@ -104,6 +105,7 @@ export function CrewSetup() {
             {busy ? t("busy") : t("create")}
           </button>
         </form>
+        </div>
       </div>
     </main>
   );

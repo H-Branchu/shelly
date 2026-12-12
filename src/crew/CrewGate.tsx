@@ -1,14 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { useLang } from "../auth/i18n";
 import { useCrew } from "./CrewContext";
-import { CrewSetup } from "./CrewSetup";
 import { clearCodeFromLink, codeFromLink } from "./invite";
 import "./crew.css";
 
 /**
- * After login: if you're not in a crew yet, shows the create/join screen
- * (an invite link pre-fills the code, even if you had to log in first).
- * Once you're in one, shows the app; the Home / My crew / Settings tabs live in App.
+ * After login: waits for the crew to load, and shows the "already in a crew" invite
+ * banner. The Home / My crew / Settings tabs, and the create/join screen for people
+ * without a crew (an invite link pre-fills the code), live in App.
  */
 export function CrewGate({ children }: { children: ReactNode }) {
   const { crew, loaded } = useCrew();
@@ -25,7 +24,9 @@ export function CrewGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!crew) return <CrewSetup />;
+  // No crew yet: App shows the create/join screen inside the tab bar, so Settings
+  // (log out, language, delete account) stays reachable.
+  if (!crew) return <>{children}</>;
 
   // Opened someone's invite while already in a crew: we decided one crew per
   // person, so explain instead of silently ignoring it.

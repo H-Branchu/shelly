@@ -177,6 +177,7 @@
 .crew-members li {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.7rem;
   padding: 0.5rem 0.7rem;
   border: var(--stroke-ctl) solid var(--hairline);
@@ -208,21 +209,31 @@
 }
 
 .crew-member-name {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   line-height: 1.2;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  /* break-word (not anywhere) so the row's min-content is the longest word:
+     the owner/you tags wrap to a second line instead of crushing the handle. */
+  overflow-wrap: break-word;
 }
 
 .crew-member-name small {
   font-weight: 450;
   color: var(--ink-soft);
+  /* The handle is one token: never split it mid-word, ellipsize if the row
+     is tighter still. */
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .crew-tag {
+  /* A tag that has to wrap onto its own line stays flush right, under the
+     tags above, instead of dangling under the avatar. */
+  margin-left: auto;
   padding: 0.05em 0.6em;
   border: 2px solid var(--hairline);
   border-radius: 999px;

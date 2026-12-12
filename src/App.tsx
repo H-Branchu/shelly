@@ -631,7 +631,6 @@ function App() {
                       crewAvatar.members_located < 2 ? t("vitalsCrewNeedsLocations") : undefined
                     }
                   >
-                    👥{" "}
                     {vitals.crewSplitMinutes > 0
                       ? t("vitalsCrewApartFor").replace("{m}", String(vitals.crewSplitMinutes))
                       : t("vitalsCrewTogetherPill")}
@@ -751,9 +750,9 @@ function App() {
       <details className="devtools">
         <summary>{t("devTools")}</summary>
 
-        <Panel tone="sky" icon="🐚" title={t("openStudio")}>
+        <Panel tone="sky" title={t("openStudio")}>
           <button type="button" className="auth-submit" onClick={() => setStudioOpen(true)}>
-            🐚 {t("openStudio")}
+            {t("openStudio")}
           </button>
         </Panel>
 

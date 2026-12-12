@@ -161,11 +161,11 @@ the API under `/api` and the built frontend as static files) and restarts the
 container, then health-checks `/api/health`. **Merging to main deploys to
 production** — don't merge untested code.
 
-Every branch push also runs `.github/workflows/android.yml` on the two
+Every push to `main` also runs `.github/workflows/android.yml` on the two
 self-hosted `android` runners (not the `shelly` deploy runner): it builds a
 signed arm64 APK and updates the `android-builds` prerelease
-(`shelly-<branch>.apk`). It needs the `ANDROID_KEYSTORE_BASE64`,
-`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`
-repository secrets, plus the `ANDROID_API_URL` variable (see README, "Android
-builds"). Keep its caches in `~/.cache/shelly` and `~/.gradle` on both runners
-— deleting them makes builds slow again.
+(`shelly-main.apk`). PRs don't build APKs. It needs the
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD` repository secrets, plus the `ANDROID_API_URL` variable
+(see README, "Android builds"). Keep its caches in `~/.cache/shelly` and
+`~/.gradle` on both runners — deleting them makes builds slow again.

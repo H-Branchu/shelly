@@ -8,7 +8,7 @@ import {
   stopTracking,
   type StepsReading,
 } from "tauri-plugin-steps-api";
-import { api, rewardsApi, type BatteryReading, type Greeting, type NotificationItem } from "./api";
+import { api, rewardsApi, type BatteryReading, type NotificationItem } from "./api";
 import { AlertBar } from "./alerts/AlertBar";
 import { useAuth } from "./auth/AuthContext";
 import { useLang, type StringKey } from "./auth/i18n";
@@ -128,8 +128,6 @@ function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [studioOpen, setStudioOpen] = useState(false);
   const [wrappedOpen, setWrappedOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [readings, setReadings] = useState<BatteryReading[]>([]);
   const [deviceFilter, setDeviceFilter] = useState("");
   const [deviceName, setDeviceName] = useState("");
@@ -204,7 +202,6 @@ function App() {
   const refresh = useCallback(async () => {
     try {
       await api.health();
-      setGreetings(await api.listGreetings());
       setOnline(true);
       setError("");
       // Battery is a separate card: if only its endpoint fails, the rest of the
@@ -465,17 +462,6 @@ function App() {
       setBatteryError("");
     } catch (err) {
       setBatteryError(err instanceof Error ? err.message : String(err));
-    }
-  }
-
-  async function greet() {
-    if (!name.trim()) return;
-    try {
-      await api.createGreeting(name.trim());
-      setName("");
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -1173,32 +1159,6 @@ function App() {
           )}
         </Panel>
       )}
-
-        <form
-          className="notif-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            greet();
-          }}
-        >
-          <input
-            id="greet-input"
-            value={name}
-            onChange={(e) => setName(e.currentTarget.value)}
-            placeholder={t("greetPlaceholder")}
-            aria-label={t("greetTitle")}
-          />
-          <button type="submit" disabled={!online}>
-            {t("greetButton")}
-          </button>
-        </form>
-        {greetings.length > 0 && (
-          <ul className="bubbles">
-            {greetings.map((g) => (
-              <li key={g.id}>{g.message}</li>
-            ))}
-          </ul>
-        )}
       </details>
     </main>
     {tabBar}

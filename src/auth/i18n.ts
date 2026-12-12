@@ -222,9 +222,6 @@ const strings = {
     serverChecking: "checking…",
     serverOnline: "online",
     serverOffline: "offline",
-    greetTitle: "Test the server",
-    greetPlaceholder: "Enter a name...",
-    greetButton: "Greet",
     devTools: "Dev tools",
     // permissions checklist
     permTitle: "Before we hit the beach",
@@ -700,9 +697,6 @@ const strings = {
     serverChecking: "se verifică…",
     serverOnline: "online",
     serverOffline: "offline",
-    greetTitle: "Testează serverul",
-    greetPlaceholder: "Scrie un nume...",
-    greetButton: "Salută",
     devTools: "Unelte de dev",
     // permissions checklist
     permTitle: "Înainte să ieșim pe plajă",

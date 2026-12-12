@@ -1,6 +1,7 @@
 from shelly_backend import auth as auth_module
 from shelly_backend import stats as stats_module
-from shelly_backend.models import User
+from shelly_backend.db import get_session
+from shelly_backend.models import StatsConsent, User, UserStats
 
 
 def signup(client, username="shelly", password="beachplease", **extra):
@@ -109,13 +110,37 @@ def test_table_includes_consented_users_without_synced_stats(client):
     assert rows[0]["steps"] == 0
 
 
+def test_consent_cannot_be_changed_for_another_user(client):
+    shelly = signup(client, username="shelly").json()["token"]
+    ana = signup(client, username="ana").json()["token"]
+    ana_id = client.get("/api/auth/me", headers=auth(ana)).json()["id"]
+
+    # A body-supplied user_id must never redirect the write: the token decides.
+    client.post(
+        "/api/stats/consent", json={"shared": True, "user_id": ana_id}, headers=auth(shelly)
+    )
+    assert client.get("/api/stats/consent", headers=auth(ana)).json() == {"shared": False}
+
+    # Same for stats: Shelly's sync must not touch Ana's row.
+    client.post("/api/stats", json={"steps": 1234, "user_id": ana_id}, headers=auth(shelly))
+    assert client.get("/api/stats/me", headers=auth(ana)).json()["steps"] == 0
+    assert client.get("/api/stats/me", headers=auth(shelly)).json()["steps"] == 1234
+
+
 def test_delete_account_removes_stats_and_consent(client):
     token = signup(client).json()["token"]
     headers = auth(token)
+    user_id = client.get("/api/auth/me", headers=headers).json()["id"]
     client.post("/api/stats", json={"steps": 42}, headers=headers)
     client.post("/api/stats/consent", json={"shared": True}, headers=headers)
 
     assert client.post("/api/auth/delete-account", json={"password": "beachplease"}, headers=headers).status_code == 204
+
+    # Check the tables directly: reusing the same username gives a new user id,
+    # so the endpoint assertions below alone would not catch an orphaned row.
+    session = next(client.app.dependency_overrides[get_session]())
+    assert session.get(UserStats, user_id) is None
+    assert session.get(StatsConsent, user_id) is None
 
     # The username is free again and the new account starts with clean stats.
     fresh = signup(client).json()["token"]
@@ -125,8 +150,6 @@ def test_delete_account_removes_stats_and_consent(client):
 
 
 def test_seed_demo_stats_is_idempotent(client):
-    from shelly_backend.db import get_session
-
     session = next(client.app.dependency_overrides[get_session]())
     auth_module.seed_demo_accounts(session)
     stats_module.seed_demo_stats(session)
@@ -134,5 +157,8 @@ def test_seed_demo_stats_is_idempotent(client):
 
     token = signup(client).json()["token"]
     rows = client.get("/api/stats", headers=auth(token)).json()
-    assert sorted(row["username"] for row in rows) == ["demo_ana", "demo_shelly", "demo_vlad"]
+    # Derive the expectation from the demo list itself, so growing
+    # DEMO_ACCOUNTS never breaks this test.
+    expected = sorted(username for username, _ in auth_module.DEMO_ACCOUNTS)
+    assert sorted(row["username"] for row in rows) == expected
     assert all(row["steps"] > 0 for row in rows)

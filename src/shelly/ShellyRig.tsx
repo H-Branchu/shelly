@@ -11,6 +11,7 @@ import {
   ShellyPants,
   ShellyShirt,
 } from "./Wardrobe";
+import { useShellyRigMotion } from "./useShellyRigMotion";
 import "./shelly.css";
 
 interface ShellyRigProps {
@@ -766,6 +767,8 @@ export function ShellyRig({
   wardrobe = DEFAULT_WARDROBE,
   size = 280,
 }: ShellyRigProps) {
+  const { bindBone } = useShellyRigMotion(state, action);
+
   const stageClass = [
     "shelly-stage",
     `shelly-state-${state}`,
@@ -787,21 +790,22 @@ export function ShellyRig({
         <ShellDefs />
 
         {/* Ground shadow */}
-        <ellipse
-          cx="160"
-          cy="272"
-          rx="68"
-          ry="13"
-          fill="#2b1d2e"
-          opacity="0.14"
-          className="shelly-shadow"
-        />
+        <g ref={bindBone("shadow")} className="shelly-shadow">
+          <ellipse
+            cx="160"
+            cy="272"
+            rx="68"
+            ry="13"
+            fill="#2b1d2e"
+            opacity="0.14"
+          />
+        </g>
 
         {/* Root rig */}
-        <g className="shelly-root">
+        <g ref={bindBone("root")} className="shelly-root">
           {/* Legs */}
           <g className="shelly-legs">
-            <g className="shelly-leg-left">
+            <g ref={bindBone("legL")} className="shelly-leg-left">
               <path
                 d="M 134 214 L 130 248 Q 128 260, 114 260 Q 106 260, 108 252 Q 112 246, 124 246"
                 fill="none"
@@ -821,7 +825,7 @@ export function ShellyRig({
               />
             </g>
 
-            <g className="shelly-leg-right">
+            <g ref={bindBone("legR")} className="shelly-leg-right">
               <path
                 d="M 186 214 L 190 248 Q 192 260, 206 260 Q 214 260, 212 252 Q 208 246, 196 246"
                 fill="none"
@@ -843,9 +847,9 @@ export function ShellyRig({
           </g>
 
           {/* Torso / Shell */}
-          <g className="shelly-body">
+          <g ref={bindBone("body")} className="shelly-body">
             {/* Left arm */}
-            <g className="shelly-arm-left">
+            <g ref={bindBone("armL")} className="shelly-arm-left">
               <path
                 d="M 82 174 C 54 176, 44 198, 56 212"
                 fill="none"
@@ -879,16 +883,20 @@ export function ShellyRig({
               {/* Face mounted on shell front */}
               <g className="shelly-face">
                 <ShellyFaceExpressions state={state} action={action} />
-                <ShellyGlasses glasses={wardrobe.glasses} />
+                <g ref={bindBone("glasses")}>
+                  <ShellyGlasses glasses={wardrobe.glasses} />
+                </g>
               </g>
 
               {/* Hat */}
-              <ShellyHat hat={wardrobe.hat} skin={skin} />
+              <g ref={bindBone("hat")}>
+                <ShellyHat hat={wardrobe.hat} skin={skin} />
+              </g>
             </g>
 
             {/* Right arm: 2-segment (shoulder at 238,174 + elbow at 260,194)
                 so shoulder stays 100% anchored while hand reaches mouth (160,157) */}
-            <g className="shelly-arm-right">
+            <g ref={bindBone("armR")} className="shelly-arm-right">
               <path
                 d="M 238 174 Q 252 180, 260 194"
                 fill="none"
@@ -896,7 +904,7 @@ export function ShellyRig({
                 strokeWidth="7.5"
                 strokeLinecap="round"
               />
-              <g className="shelly-forearm-right">
+              <g ref={bindBone("forearmR")} className="shelly-forearm-right">
                 <path
                   d="M 260 194 Q 266 204, 264 214"
                   fill="none"

@@ -10,297 +10,125 @@
   overflow: visible;
 }
 
-/* Smooth transitions when switching between states */
-.shelly-root,
-.shelly-body,
-.shelly-shell-top,
-.shelly-arm-left,
-.shelly-arm-right,
-.shelly-leg-left,
-.shelly-leg-right,
-.shelly-glasses,
-.shelly-shadow,
+/* Color/filter morphing for shell tints */
 .shell-part {
-  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.45s ease,
-    opacity 0.35s ease;
-}
-
-.shelly-hat {
-  transform-origin: 160px 68px;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Transform origins for rigged parts */
-.shelly-root {
-  transform-origin: 160px 256px;
-}
-
-.shelly-body {
-  transform-origin: 160px 210px;
+  transition: filter 0.55s ease;
 }
 
 .shelly-shell-top {
   transform-origin: 160px 168px;
-}
-
-.shelly-arm-left {
-  transform-origin: 82px 174px;
-}
-
-.shelly-arm-right {
-  transform-origin: 238px 174px;
-}
-
-.shelly-forearm-right {
-  transform-origin: 260px 194px;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.shelly-held-prop > g {
-  transform-origin: 0px 0px;
-}
-
-.shelly-leg-left {
-  transform-origin: 134px 214px;
-}
-
-.shelly-leg-right {
-  transform-origin: 186px 214px;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .shelly-eyes {
   transform-origin: 160px 138px;
 }
 
-.shelly-shadow {
-  transform-origin: 160px 272px;
-}
-
-.shelly-hat {
-  transform-origin: 160px 68px;
-}
-
-.shelly-glasses {
-  transform-origin: 160px 138px;
+.shelly-held-prop > g {
+  transform-origin: 0px 0px;
 }
 
 /* ===========================
-   1. IDLE STATE
+   STATE TINTS, BLINK & FX
+   (All bone motion is driven smoothly at 60fps by useShellyRigMotion)
    =========================== */
-.shelly-state-idle .shelly-body {
-  animation: shelly-idle-bob 2.6s ease-in-out infinite;
-}
-.shelly-state-idle .shelly-hat {
-  animation: shelly-hat-bob 2.6s ease-in-out infinite;
-}
-.shelly-state-idle .shelly-shadow {
-  animation: shelly-idle-shadow 2.6s ease-in-out infinite;
-}
-.shelly-state-idle .shelly-arm-left {
-  animation: shelly-idle-arm-l 2.6s ease-in-out infinite;
-}
-.shelly-state-idle .shelly-arm-right {
-  animation: shelly-idle-arm-r 2.6s ease-in-out infinite;
-}
 .shelly-state-idle .shelly-eyes {
   animation: shelly-blink 4.2s ease-in-out infinite;
 }
 
-/* ===========================
-   2. SUNBURNT (ANGRY) STATE
-   =========================== */
 .shelly-state-sunburnt .shell-part {
   filter: sepia(0.55) saturate(2.5) hue-rotate(-28deg) brightness(0.96);
-}
-.shelly-state-sunburnt .shelly-body {
-  animation: shelly-angry-shake 0.35s ease-in-out infinite;
-}
-.shelly-state-sunburnt .shelly-arm-left {
-  transform: rotate(34deg);
-}
-.shelly-state-sunburnt .shelly-arm-right {
-  transform: rotate(-34deg);
-}
-.shelly-state-sunburnt .shelly-hat {
-  transform: translateY(-4px) rotate(-6deg);
 }
 .shelly-state-sunburnt .fx-steam {
   animation: fx-float-up 1.2s ease-out infinite;
 }
 
-/* ===========================
-   3. SLEEPY STATE
-   =========================== */
-.shelly-state-sleepy .shelly-body {
-  animation: shelly-sleepy-breathe 3.8s ease-in-out infinite;
-}
-.shelly-state-sleepy .shelly-arm-left {
-  transform: rotate(-16deg) translateY(6px);
-}
-.shelly-state-sleepy .shelly-arm-right {
-  transform: rotate(16deg) translateY(6px);
-}
-.shelly-state-sleepy .shelly-hat {
-  transform: translateY(6px) rotate(10deg);
-}
-.shelly-state-sleepy .shelly-glasses {
-  transform: translateY(4px) rotate(-4deg);
-}
 .shelly-state-sleepy .fx-zzz {
   animation: fx-float-up 2.4s ease-in-out infinite;
 }
 
-/* ===========================
-   4. SAD STATE
-   =========================== */
 .shelly-state-sad .shell-part {
   filter: saturate(0.72) brightness(0.95);
-}
-.shelly-state-sad .shelly-body {
-  animation: shelly-sad-sigh 3.4s ease-in-out infinite;
-}
-.shelly-state-sad .shelly-arm-left {
-  transform: rotate(-22deg) translateY(10px);
-}
-.shelly-state-sad .shelly-arm-right {
-  transform: rotate(22deg) translateY(10px);
-}
-.shelly-state-sad .shelly-hat {
-  transform: translateY(4px) rotate(-8deg);
 }
 .shelly-state-sad .fx-tears {
   animation: fx-tear-drop 1.4s ease-in infinite;
 }
 
-/* ===========================
-   5. DRY / THIRSTY STATE
-   =========================== */
 .shelly-state-dry .shell-part {
   filter: sepia(0.35) saturate(0.55) brightness(1.03);
 }
-.shelly-state-dry .shelly-body {
-  animation: shelly-dry-shiver 1.8s ease-in-out infinite;
-}
-.shelly-state-dry .shelly-arm-left {
-  transform: rotate(22deg);
-}
-.shelly-state-dry .shelly-arm-right {
-  transform: rotate(-22deg);
-}
 
-/* ===========================
-   6. FAT / TOO FULL STATE
-   =========================== */
-.shelly-state-fat .shelly-body {
-  animation: shelly-fat-breathe 2.4s ease-in-out infinite;
-}
-.shelly-state-fat .shelly-arm-left {
-  animation: shelly-fat-pat-l 2.4s ease-in-out infinite;
-}
-.shelly-state-fat .shelly-arm-right {
-  animation: shelly-fat-pat-r 2.4s ease-in-out infinite;
-}
-.shelly-state-fat .shelly-shadow {
-  transform: scaleX(1.32);
-}
-
-/* ===========================
-   7. LOW HEALTH (COLLAPSED) STATE
-   =========================== */
-.shelly-state-low_health .shelly-root {
-  animation: shelly-lowhp-collapse 2.8s ease-in-out infinite;
-}
-.shelly-state-low_health .shelly-arm-left {
-  transform: rotate(-42deg) translate(4px, 14px);
-}
-.shelly-state-low_health .shelly-arm-right {
-  transform: rotate(42deg) translate(-4px, 14px);
-}
-.shelly-state-low_health .shelly-leg-left {
-  transform: rotate(36deg) translate(-6px, -8px);
-}
-.shelly-state-low_health .shelly-leg-right {
-  transform: rotate(-36deg) translate(6px, -8px);
-}
-.shelly-state-low_health .shelly-hat {
-  transform: translateY(5px) rotate(6deg);
-}
-.shelly-state-low_health .shelly-glasses {
-  transform: translateY(3px) rotate(5deg);
-}
-.shelly-state-low_health .shelly-shadow {
-  transform: scaleX(1.32);
-  opacity: 0.22;
-}
-
-/* ===========================
-   8. DRUNK STATE
-   =========================== */
-.shelly-state-drunk .shelly-root {
-  animation: shelly-drunk-sway 2.8s ease-in-out infinite;
-}
-.shelly-state-drunk .shelly-hat {
-  transform: translate(-3px, 1px) rotate(-11deg);
-}
-.shelly-state-drunk .shelly-glasses {
-  transform: rotate(9deg) translateY(2px);
-}
-.shelly-state-drunk .shelly-arm-left {
-  animation: shelly-drunk-arm 2.8s ease-in-out infinite;
-}
-.shelly-state-drunk .shelly-arm-right {
-  animation: shelly-drunk-arm 2.8s ease-in-out infinite reverse;
-}
 .shelly-state-drunk .fx-bubbles {
   animation: fx-float-up 2s ease-out infinite;
 }
 
 /* ===========================
-   KEYFRAMES
+   ACTION FX & PROP ANIMATIONS
    =========================== */
-@keyframes shelly-idle-bob {
-  0%,
-  100% {
-    transform: translateY(0px) scale(1, 1);
-  }
-  50% {
-    transform: translateY(-7px) scale(0.985, 1.025);
-  }
+.shelly-action-get_burnt .shell-part {
+  animation: act-burnt-tint 1.8s ease-in-out forwards;
+}
+.shelly-action-get_burnt .fx-heatwaves {
+  animation: fx-float-up 1s ease-out infinite;
+}
+.shelly-action-get_burnt .fx-sizzle {
+  animation: fx-tear-drop 0.9s ease-in infinite;
 }
 
-@keyframes shelly-idle-shadow {
-  0%,
-  100% {
-    transform: scaleX(1);
-    opacity: 0.14;
-  }
-  50% {
-    transform: scaleX(0.9);
-    opacity: 0.1;
-  }
+.shelly-mouth-yawn {
+  transform-origin: 160px 157px;
+  animation: act-mouth-yawn 1.9s ease-in-out forwards;
 }
 
-@keyframes shelly-idle-arm-l {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(10deg);
-  }
+.shelly-mouth-open {
+  transform-origin: 160px 157px;
+  animation: act-mouth-chew 0.45s ease-in-out infinite;
 }
 
-@keyframes shelly-idle-arm-r {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-10deg);
-  }
+.shelly-mouth-sip {
+  transform-origin: 160px 157px;
+  animation: act-mouth-sip 0.42s ease-in-out infinite;
 }
 
+.shelly-action-drink_water .prop-water-cup {
+  animation: prop-upright-straw 1.8s cubic-bezier(0.42, 0, 0.58, 1) forwards;
+}
+
+.prop-straw-flow {
+  animation: act-straw-flow 0.45s linear infinite;
+}
+
+.prop-sip-bubbles {
+  animation: act-sip-bubbles 0.7s ease-out infinite;
+}
+
+.prop-liquid-drain {
+  transform-origin: 0px 12px;
+  animation: act-liquid-suck 1.8s ease-in-out forwards;
+}
+
+.shelly-action-eat_food .prop-burger {
+  animation: prop-burger-bite 1.85s ease-in-out forwards;
+}
+
+.shelly-action-get_dizzy .fx-dizzy-stars {
+  transform-origin: 160px 44px;
+  animation: fx-stars-orbit 0.95s linear infinite;
+}
+
+.shelly-action-drink_potion .shell-part {
+  animation: act-potion-glow 2s ease-in-out forwards;
+}
+.shelly-action-drink_potion .prop-potion {
+  animation: prop-upright-drink 2s cubic-bezier(0.42, 0, 0.58, 1) forwards;
+}
+.shelly-action-drink_potion .fx-potion-sparkles {
+  animation: fx-float-up 2s ease-out forwards;
+}
+
+/* ===========================
+   KEYFRAMES (FX & Props only)
+   =========================== */
 @keyframes shelly-blink {
   0%,
   92%,
@@ -309,125 +137,6 @@
   }
   96% {
     transform: scaleY(0.08);
-  }
-}
-
-@keyframes shelly-hat-bob {
-  0%,
-  100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-2.5px) rotate(-1.5deg);
-  }
-}
-
-@keyframes shelly-angry-shake {
-  0%,
-  100% {
-    transform: translate(0px, 0px) rotate(0deg);
-  }
-  25% {
-    transform: translate(-3px, -1px) rotate(-1.5deg);
-  }
-  75% {
-    transform: translate(3px, -1px) rotate(1.5deg);
-  }
-}
-
-@keyframes shelly-sleepy-breathe {
-  0%,
-  100% {
-    transform: translateY(4px) scale(1.02, 0.97) rotate(2deg);
-  }
-  50% {
-    transform: translateY(9px) scale(1.04, 0.94) rotate(-2deg);
-  }
-}
-
-@keyframes shelly-sad-sigh {
-  0%,
-  100% {
-    transform: translateY(6px) scale(0.98, 0.97);
-  }
-  50% {
-    transform: translateY(11px) scale(0.99, 0.95);
-  }
-}
-
-@keyframes shelly-dry-shiver {
-  0%,
-  100% {
-    transform: scale(0.96, 0.98) translateX(0px);
-  }
-  20% {
-    transform: scale(0.96, 0.98) translateX(-2px);
-  }
-  40% {
-    transform: scale(0.96, 0.98) translateX(2px);
-  }
-  60% {
-    transform: scale(0.96, 0.98) translateX(0px);
-  }
-}
-
-@keyframes shelly-fat-breathe {
-  0%,
-  100% {
-    transform: translateY(5px) scale(1.26, 1.04);
-  }
-  50% {
-    transform: translateY(2px) scale(1.32, 1.09);
-  }
-}
-
-@keyframes shelly-fat-pat-l {
-  0%,
-  100% {
-    transform: translateX(-4px) rotate(-22deg);
-  }
-  50% {
-    transform: translateX(-2px) rotate(-32deg);
-  }
-}
-
-@keyframes shelly-fat-pat-r {
-  0%,
-  100% {
-    transform: translateX(4px) rotate(22deg);
-  }
-  50% {
-    transform: translateX(2px) rotate(32deg);
-  }
-}
-
-@keyframes shelly-lowhp-collapse {
-  0%,
-  100% {
-    transform: translateY(34px) scale(1.06, 0.88);
-  }
-  50% {
-    transform: translateY(37px) scale(1.08, 0.85);
-  }
-}
-
-@keyframes shelly-drunk-sway {
-  0%,
-  100% {
-    transform: rotate(-10deg) translateX(-8px);
-  }
-  50% {
-    transform: rotate(10deg) translateX(8px);
-  }
-}
-
-@keyframes shelly-drunk-arm {
-  0%,
-  100% {
-    transform: rotate(-18deg);
-  }
-  50% {
-    transform: rotate(24deg);
   }
 }
 
@@ -459,162 +168,12 @@
   }
 }
 
-/* ============================================================================
-   ACTION ANIMATIONS (smooth, hand-driven one-shot transitions)
-   ============================================================================ */
-
-/* 1. Get Burnt by Sun — arms shield face while sunbeam roasts shell */
-.shelly-action-get_burnt .shelly-body {
-  animation: act-burnt-body 1.8s cubic-bezier(0.45, 0, 0.55, 1) forwards;
-}
-.shelly-action-get_burnt .shell-part {
-  animation: act-burnt-tint 1.8s ease-in-out forwards;
-}
-.shelly-action-get_burnt .shelly-arm-left {
-  animation: act-shield-l 1.8s cubic-bezier(0.45, 0, 0.55, 1) forwards;
-}
-.shelly-action-get_burnt .shelly-arm-right {
-  animation: act-shield-r 1.8s cubic-bezier(0.45, 0, 0.55, 1) forwards;
-}
-.shelly-action-get_burnt .fx-heatwaves {
-  animation: fx-float-up 1s ease-out infinite;
-}
-.shelly-action-get_burnt .fx-sizzle {
-  animation: fx-tear-drop 0.9s ease-in infinite;
-}
-
-@keyframes act-burnt-body {
-  0% {
-    transform: translateY(0px) scale(1);
-  }
-  20% {
-    transform: translateY(-6px) scale(0.97, 1.03);
-  }
-  45% {
-    transform: translateY(4px) rotate(-3deg) scale(1.03, 0.96);
-  }
-  70% {
-    transform: translateY(2px) rotate(3deg) scale(1.02, 0.97);
-  }
-  100% {
-    transform: translateY(0px) rotate(0deg) scale(1);
-  }
-}
-
 @keyframes act-burnt-tint {
   0% {
     filter: none;
   }
   100% {
     filter: sepia(0.55) saturate(2.5) hue-rotate(-28deg) brightness(0.96);
-  }
-}
-
-@keyframes act-shield-l {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  20%,
-  75% {
-    transform: rotate(95deg) translate(10px, -8px);
-  }
-}
-
-@keyframes act-shield-r {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  20%,
-  75% {
-    transform: rotate(-95deg) translate(-10px, -8px);
-  }
-}
-
-@keyframes fx-sun-pop {
-  0% {
-    opacity: 0;
-    transform: translate(262px, 42px) scale(0.5) rotate(0deg);
-  }
-  20% {
-    opacity: 1;
-    transform: translate(262px, 42px) scale(1.05) rotate(30deg);
-  }
-  80% {
-    opacity: 1;
-    transform: translate(262px, 42px) scale(1) rotate(120deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(262px, 42px) scale(0.6) rotate(150deg);
-  }
-}
-
-@keyframes fx-beam-pulse {
-  0%,
-  100% {
-    opacity: 0.2;
-  }
-  50% {
-    opacity: 0.42;
-  }
-}
-
-/* 2. Become Sleepy — cute yawn with hand covering mouth, then gentle droop */
-.shelly-action-become_sleepy .shelly-body {
-  animation: act-yawn-stretch 1.9s cubic-bezier(0.45, 0, 0.55, 1) forwards;
-}
-.shelly-action-become_sleepy .shelly-arm-left {
-  animation: act-yawn-arm-l 1.9s cubic-bezier(0.45, 0, 0.55, 1) forwards;
-}
-.shelly-action-become_sleepy .shelly-arm-right {
-  animation: act-arm-to-mouth 1.9s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-become_sleepy .shelly-forearm-right {
-  animation: act-forearm-yawn 1.9s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-
-.shelly-mouth-yawn {
-  transform-origin: 160px 157px;
-  animation: act-mouth-yawn 1.9s ease-in-out forwards;
-}
-
-@keyframes act-yawn-stretch {
-  0% {
-    transform: translateY(0px) scale(1, 1);
-  }
-  35% {
-    transform: translateY(-6px) scale(0.97, 1.05);
-  }
-  70% {
-    transform: translateY(4px) scale(1.03, 0.96);
-  }
-  100% {
-    transform: translateY(4px) scale(1.02, 0.97);
-  }
-}
-
-@keyframes act-yawn-arm-l {
-  0% {
-    transform: rotate(0deg);
-  }
-  40% {
-    transform: rotate(-10deg) translateY(3px);
-  }
-  100% {
-    transform: rotate(-16deg) translateY(6px);
-  }
-}
-
-@keyframes act-forearm-yawn {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  25%,
-  70% {
-    transform: rotate(38deg);
   }
 }
 
@@ -631,75 +190,26 @@
   }
 }
 
-/* 3. Drink Water — hand holds glass center at (187, 190) so straw tip (-26, -33) lands at mouth (160, 157) */
-.shelly-action-drink_water .shelly-body {
-  animation: act-gulp 1.8s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-drink_water .shelly-arm-right {
-  animation: act-arm-hold-drink 1.8s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-drink_water .shelly-forearm-right {
-  animation: act-forearm-hold-drink 1.8s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-drink_water .prop-water-cup {
-  animation: prop-upright-straw 1.8s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-
-@keyframes act-gulp {
+@keyframes act-mouth-chew {
   0%,
   100% {
-    transform: translateY(0px) rotate(0deg) scale(1, 1);
+    transform: scale(1, 1);
   }
-  28% {
-    transform: translateY(-3px) rotate(-3deg) scale(1, 1);
-  }
-  48% {
-    transform: translateY(-5px) rotate(-5deg) scale(1.02, 1.01);
-  }
-  68% {
-    transform: translateY(-3px) rotate(-3deg) scale(1, 1);
-  }
-  86% {
-    transform: translateY(-6px) scale(1.02, 1.02);
+  50% {
+    transform: scale(1.12, 0.62);
   }
 }
 
-/* Arm pose for drinking: shoulder stays at (238,174), hand sits slightly lower so normal-size straw tip hits mouth (160, 157) */
-@keyframes act-arm-hold-drink {
+@keyframes act-mouth-sip {
   0%,
   100% {
-    transform: rotate(0deg) scale(1);
+    transform: scale(1.05, 1.05);
   }
-  22%,
-  76% {
-    transform: rotate(84deg) scale(1.22);
-  }
-}
-
-@keyframes act-forearm-hold-drink {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  22%,
-  76% {
-    transform: rotate(22deg);
+  50% {
+    transform: scale(0.68, 0.85);
   }
 }
 
-/* Arm pose for eating/yawning: hand lands right at mouth (160, 157) */
-@keyframes act-arm-to-mouth {
-  0%,
-  100% {
-    transform: rotate(0deg) scale(1);
-  }
-  22%,
-  76% {
-    transform: rotate(115deg) scale(1.35);
-  }
-}
-
-/* Keeps water glass upright while hand grips the right side of the glass */
 @keyframes prop-upright-straw {
   0% {
     opacity: 0;
@@ -716,38 +226,6 @@
   }
 }
 
-.prop-straw-flow {
-  animation: act-straw-flow 0.45s linear infinite;
-}
-
-@keyframes act-straw-flow {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: 18;
-  }
-}
-
-.prop-sip-bubbles {
-  animation: act-sip-bubbles 0.7s ease-out infinite;
-}
-
-@keyframes act-sip-bubbles {
-  0% {
-    transform: translateY(4px);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(-10px);
-    opacity: 0;
-  }
-}
-
-/* Hand grips the potion flask and tilts its open neck directly onto Shelly's mouth */
 @keyframes prop-upright-drink {
   0% {
     opacity: 0;
@@ -771,9 +249,27 @@
   }
 }
 
-.prop-liquid-drain {
-  transform-origin: 0px 12px;
-  animation: act-liquid-suck 1.8s ease-in-out forwards;
+@keyframes act-straw-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 18;
+  }
+}
+
+@keyframes act-sip-bubbles {
+  0% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
 }
 
 @keyframes act-liquid-suck {
@@ -790,60 +286,6 @@
   90%,
   100% {
     transform: scaleY(0.25);
-  }
-}
-
-/* 4. Eat Food — shoulder stays bolted, hand brings burger to mouth for 3 bites */
-.shelly-action-eat_food .shelly-body {
-  animation: act-chomp 1.85s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-eat_food .shelly-arm-right {
-  animation: act-arm-to-mouth 1.85s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-eat_food .shelly-forearm-right {
-  animation: act-forearm-eat 1.85s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-eat_food .prop-burger {
-  animation: prop-burger-bite 1.85s ease-in-out forwards;
-}
-
-@keyframes act-chomp {
-  0% {
-    transform: translateY(0px) scale(1, 1);
-  }
-  25%,
-  50%,
-  75% {
-    transform: translateY(3px) scale(1.1, 0.96);
-  }
-  38%,
-  62% {
-    transform: translateY(-2px) scale(1.04, 1.04);
-  }
-  100% {
-    transform: translateY(5px) scale(1.26, 1.04);
-  }
-}
-
-@keyframes act-forearm-eat {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  22% {
-    transform: rotate(38deg);
-  }
-  38% {
-    transform: rotate(22deg);
-  }
-  54% {
-    transform: rotate(40deg);
-  }
-  70% {
-    transform: rotate(22deg);
-  }
-  82% {
-    transform: rotate(38deg);
   }
 }
 
@@ -878,68 +320,6 @@
   }
 }
 
-/* 5. Get Dizzy — smooth pendulum sway with balancing arms & orbiting stars */
-.shelly-action-get_dizzy .shelly-root {
-  animation: act-dizzy-wobble 1.9s cubic-bezier(0.45, 0, 0.55, 1) forwards;
-}
-.shelly-action-get_dizzy .shelly-arm-left {
-  animation: act-balance-l 1.9s ease-in-out forwards;
-}
-.shelly-action-get_dizzy .shelly-arm-right {
-  animation: act-balance-r 1.9s ease-in-out forwards;
-}
-.shelly-action-get_dizzy .fx-dizzy-stars {
-  transform-origin: 160px 52px;
-  animation: fx-stars-orbit 0.95s linear infinite;
-}
-
-@keyframes act-dizzy-wobble {
-  0%,
-  100% {
-    transform: rotate(0deg) translateX(0px);
-  }
-  20% {
-    transform: rotate(-13deg) translateX(-10px);
-  }
-  45% {
-    transform: rotate(13deg) translateX(10px);
-  }
-  70% {
-    transform: rotate(-8deg) translateX(-6px);
-  }
-  88% {
-    transform: rotate(5deg) translateX(4px);
-  }
-}
-
-@keyframes act-balance-l {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  25%,
-  75% {
-    transform: rotate(52deg);
-  }
-  50% {
-    transform: rotate(22deg);
-  }
-}
-
-@keyframes act-balance-r {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  25%,
-  75% {
-    transform: rotate(-22deg);
-  }
-  50% {
-    transform: rotate(-52deg);
-  }
-}
-
 @keyframes fx-stars-orbit {
   0% {
     transform: scaleX(1) translateY(0px);
@@ -955,96 +335,6 @@
   }
   100% {
     transform: scaleX(1) translateY(0px);
-  }
-}
-
-/* 6. Drink Magic Potion — dedicated higher hand pose so open flask neck touches Shelly's mouth */
-.shelly-action-drink_potion .shelly-body {
-  animation: act-potion-fizz 2s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-drink_potion .shell-part {
-  animation: act-potion-glow 2s ease-in-out forwards;
-}
-.shelly-action-drink_potion .shelly-arm-right {
-  animation: act-arm-hold-potion 2s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-drink_potion .shelly-forearm-right {
-  animation: act-forearm-hold-potion 2s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-drink_potion .prop-potion {
-  animation: prop-upright-drink 2s cubic-bezier(0.42, 0, 0.58, 1) forwards;
-}
-.shelly-action-drink_potion .fx-potion-sparkles {
-  animation: fx-float-up 2s ease-out forwards;
-}
-
-@keyframes act-arm-hold-potion {
-  0%,
-  100% {
-    transform: rotate(0deg) scale(1);
-  }
-  22%,
-  76% {
-    transform: rotate(94deg) scale(1.26);
-  }
-}
-
-@keyframes act-forearm-hold-potion {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  22%,
-  76% {
-    transform: rotate(28deg);
-  }
-}
-
-.shelly-mouth-open {
-  transform-origin: 160px 157px;
-  animation: act-mouth-chew 0.45s ease-in-out infinite;
-}
-
-.shelly-mouth-sip {
-  transform-origin: 160px 157px;
-  animation: act-mouth-sip 0.42s ease-in-out infinite;
-}
-
-@keyframes act-mouth-chew {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.12, 0.62);
-  }
-}
-
-@keyframes act-mouth-sip {
-  0%,
-  100% {
-    transform: scale(1.05, 1.05);
-  }
-  50% {
-    transform: scale(0.68, 0.85);
-  }
-}
-
-@keyframes act-potion-fizz {
-  0% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  35% {
-    transform: translateY(-4px) rotate(-5deg);
-  }
-  62% {
-    transform: translateY(-16px) scale(1.05, 1.05) rotate(6deg);
-  }
-  82% {
-    transform: translateY(-6px) rotate(-8deg);
-  }
-  100% {
-    transform: translateY(0px) rotate(-4deg);
   }
 }
 

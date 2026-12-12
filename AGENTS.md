@@ -65,11 +65,16 @@ Environment overrides:
   `LoginPage.tsx`, `i18n.ts` (EN/RO strings).
 - `src/location.ts`, `src/useLiveLocation.ts` — geolocation: native Tauri plugin
   on mobile, `navigator.geolocation` fallback elsewhere.
+- `src/notifications.ts` — polls the logged-in user's notification queue (5 s)
+  and shows system notifications (Tauri plugin, Web Notification API in browsers).
 - `backend/src/shelly_backend/` — `app.py` (FastAPI app, `/api` router, CORS,
   static serving), `auth.py` (signup/login/tokens/rate limiting/demo mode),
-  `db.py` (engine), `models.py` (SQLModel tables and request/response models).
+  `db.py` (engine), `models.py` (SQLModel tables and request/response models),
+  `notifications.py` (per-user notification queue, keyed by username).
 - `src-tauri/` — Rust shell. Capabilities: `capabilities/default.json`
   (desktop), `capabilities/mobile.json` (geolocation, android/iOS only).
+  `src-tauri/plugins/steps/` is a local plugin exposing the phone's step count
+  (Health Connect / HealthKit) with a 5-minute refresh; unsupported on desktop.
 - `tests/` — frontend tests (bun:test). `backend/tests/` — pytest.
 
 ## Rules
@@ -141,6 +146,6 @@ Environment overrides:
 
 Pushing to `main` triggers `.github/workflows/deploy.yml` on a self-hosted
 runner: it builds the Docker image (bun builds the frontend, the backend serves
-it under `/api` plus static files) and restarts the container, then health-checks
-`/api/health`. **Merging to main deploys to production** — don't merge untested
-code.
+the API under `/api` and the built frontend as static files) and restarts the
+container, then health-checks `/api/health`. **Merging to main deploys to
+production** — don't merge untested code.

@@ -3,7 +3,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem 1rem;
+  /* The last row (demo logins) has to scroll clear of the fixed offline-map
+     button in the corner: without the extra bottom room it stays half hidden
+     on a 360x800 phone. */
+  padding: 1.5rem 1rem calc(1.5rem + 4.75rem);
   box-sizing: border-box;
 }
 

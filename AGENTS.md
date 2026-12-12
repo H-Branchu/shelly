@@ -4,11 +4,26 @@ Guidance for AI coding agents (and humans) working on this repo.
 
 ## What shelly is
 
-**shelly** is the companion app for the *Beach Please* festival: accounts, live
-location, and festival-day features, running on desktop and mobile (Android/iOS)
-via Tauri 2 and talking to a small FastAPI server. Festival wifi is unreliable
-and the audience is non-technical, so **offline-first and zero-friction beat
-feature completeness**.
+A **festival Tamagotchi** for *Beach Please!*: the mascot is a seashell named
+**Shelly**, and its avatar mirrors how the user is really doing at the festival
+— steps, hours without sleep, beach UV index, water bought with the cashless
+wristband. Shelly gets sunburned, tired and thirsty; you keep it alive by
+drinking water, resting in the shade and sticking with your crew (**the crew
+shares one avatar**). AI writes Shelly's lines in Gen Z humor so it never feels
+like a health campaign. Keep Shelly alive all festival → early access to next
+year's tickets.
+
+Scope facts that shape the code:
+
+- Shelly **cannot die**, but its health must stay above a threshold; the avatar
+  visibly reacts to events (too much sun → red, not enough water → dehydrated,
+  crew apart > 30 min → sad).
+- Hard offline requirement: call for help and the map (water, medical tents)
+  must work **without internet and without signal**. Festival wifi is unreliable
+  and the audience is non-technical, so offline-first and zero-friction beat
+  feature completeness.
+- Data sources: phone health → steps, screen usage → sleep, current location →
+  UV index / weather / zone boosts, wristband → purchases.
 
 ## Stack
 
@@ -88,7 +103,9 @@ Environment overrides:
 
 - User-facing strings exist in English **and** Romanian
   (`src/auth/i18n.ts`). Add new keys to both languages; never hardcode copy in
-  components.
+  components. (Bilingual copy also helps foreign and first-time festival-goers.)
+- Shelly's own lines are **Gen Z humor, never a health campaign** — keep that
+  tone in any copy or AI-generated content.
 
 ### Tauri / mobile
 

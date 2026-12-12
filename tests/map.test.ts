@@ -1,46 +1,65 @@
 import { describe, expect, test } from "bun:test";
 import {
   distanceMeters,
+  EDITION_PLACES,
   FESTIVAL_BOUNDS,
-  FESTIVAL_POIS,
   findNearestPoi,
   gpsToMapPoint,
   MAIN_STAGE_PREVIEW,
-  MAP_HEIGHT,
-  MAP_WIDTH,
+  MAP_SIZE,
+  SERVICE_POIS,
   walkingMinutes,
 } from "../src/map/festivalData";
+import { OSM_AREA_LABELS, OSM_BASE_PATHS } from "../src/map/venueBase";
 
-describe("festival map data and geometry", () => {
-  test("includes water stations, medical tents, and stages", () => {
-    const water = FESTIVAL_POIS.filter((p) => p.category === "water");
-    const medical = FESTIVAL_POIS.filter((p) => p.category === "medical");
-    const stages = FESTIVAL_POIS.filter((p) => p.category === "stage");
-    expect(water.length).toBeGreaterThanOrEqual(3);
-    expect(medical.length).toBeGreaterThanOrEqual(2);
-    expect(stages.length).toBeGreaterThanOrEqual(2);
+describe("venue geography and edition separation", () => {
+  test("OSM base geography loads separately from edition places", () => {
+    expect(OSM_BASE_PATHS.length).toBeGreaterThan(20);
+    expect(OSM_AREA_LABELS.length).toBe(2);
+    expect(OSM_BASE_PATHS.some((p) => p.category === "road")).toBe(true);
+    expect(OSM_BASE_PATHS.some((p) => p.category === "candidate_venue")).toBe(true);
   });
 
-  test("gpsToMapPoint maps inside-bounds and clamps outside-bounds coordinates", () => {
+  test("edition-features.geojson loads all 72 festival places", () => {
+    expect(EDITION_PLACES.length).toBe(72);
+    expect(EDITION_PLACES.filter((p) => p.category === "stage").length).toBe(10);
+    expect(EDITION_PLACES.filter((p) => p.category === "restaurant").length).toBe(22);
+    expect(EDITION_PLACES.filter((p) => p.category === "experience").length).toBe(36);
+    expect(EDITION_PLACES.filter((p) => p.category === "fun").length).toBe(4);
+  });
+
+  test("service POIs include water stations and medical tents inside venue bbox", () => {
+    const water = SERVICE_POIS.filter((p) => p.category === "water");
+    const medical = SERVICE_POIS.filter((p) => p.category === "medical");
+    expect(water.length).toBeGreaterThanOrEqual(3);
+    expect(medical.length).toBeGreaterThanOrEqual(2);
+    for (const poi of SERVICE_POIS) {
+      expect(gpsToMapPoint(poi.lat, poi.lon).insideBounds).toBe(true);
+    }
+  });
+});
+
+describe("festival map projection and distance helpers", () => {
+  test("gpsToMapPoint maps inside-bounds and flags outside-bounds coordinates", () => {
     const inside = gpsToMapPoint(MAIN_STAGE_PREVIEW.lat, MAIN_STAGE_PREVIEW.lon);
     expect(inside.insideBounds).toBe(true);
     expect(inside.x).toBeGreaterThan(0);
-    expect(inside.x).toBeLessThan(MAP_WIDTH);
+    expect(inside.x).toBeLessThan(MAP_SIZE);
     expect(inside.y).toBeGreaterThan(0);
-    expect(inside.y).toBeLessThan(MAP_HEIGHT);
+    expect(inside.y).toBeLessThan(MAP_SIZE);
 
     const outside = gpsToMapPoint(44.4268, 26.1025); // Bucharest
     expect(outside.insideBounds).toBe(false);
-    expect(outside.x).toBeGreaterThanOrEqual(0);
-    expect(outside.x).toBeLessThanOrEqual(MAP_WIDTH);
+    expect(outside.x).toBeGreaterThanOrEqual(20);
+    expect(outside.x).toBeLessThanOrEqual(MAP_SIZE - 20);
 
     const center = gpsToMapPoint(
-      (FESTIVAL_BOUNDS.minLat + FESTIVAL_BOUNDS.maxLat) / 2,
-      (FESTIVAL_BOUNDS.minLon + FESTIVAL_BOUNDS.maxLon) / 2,
+      (FESTIVAL_BOUNDS.south + FESTIVAL_BOUNDS.north) / 2,
+      (FESTIVAL_BOUNDS.west + FESTIVAL_BOUNDS.east) / 2,
     );
     expect(center.insideBounds).toBe(true);
-    expect(center.x).toBeCloseTo(MAP_WIDTH / 2, -1);
-    expect(center.y).toBeCloseTo(MAP_HEIGHT / 2, -1);
+    expect(center.x).toBeCloseTo(MAP_SIZE / 2, -1);
+    expect(center.y).toBeCloseTo(MAP_SIZE / 2, -1);
   });
 
   test("findNearestPoi locates closest water and medical station", () => {
@@ -49,13 +68,13 @@ describe("festival map data and geometry", () => {
     expect(water?.poi.id).toBe("water-main");
     expect(water?.meters).toBeLessThan(150);
 
-    const medical = findNearestPoi(43.9525, 28.6365, "medical");
+    const medical = findNearestPoi(43.9636, 28.6467, "medical");
     expect(medical).not.toBeNull();
     expect(medical?.poi.id).toBe("medical-beach");
   });
 
   test("distanceMeters and walkingMinutes return sensible values", () => {
-    expect(distanceMeters(43.9548, 28.6347, 43.9548, 28.6347)).toBe(0);
+    expect(distanceMeters(43.9636697, 28.6408605, 43.9636697, 28.6408605)).toBe(0);
     expect(walkingMinutes(0)).toBe(1);
     expect(walkingMinutes(300)).toBe(4);
   });

@@ -25,11 +25,11 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 router = APIRouter(tags=["locations"])
 
-# Demo positions inside the Beach, Please! (Costinesti) festival grounds for pitch mode.
+# Demo positions inside the Beach, Please! / Nibiru (Costinesti) vector map bbox.
 _DEMO_POSITIONS: dict[str, tuple[float, float]] = {
-    "ana": (43.9546, 28.6344),    # Near Main Stage
-    "mihai": (43.9531, 28.6368),  # Near Beach & Chill Zone
-    "alex": (43.9554, 28.6373),   # Near Food Court / Water Station
+    "ana": (43.9637, 28.6412),    # Near Main Stage
+    "mihai": (43.9639, 28.6442),  # Near Essence Stage
+    "alex": (43.9646, 28.6462),   # Near Tram Stage
 }
 
 

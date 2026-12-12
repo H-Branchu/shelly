@@ -1,16 +1,16 @@
 .fmap-root {
-  max-width: 920px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 0.75rem 1rem 2.5rem;
   font-family: system-ui, -apple-system, sans-serif;
-  color: #0f172a;
+  color: #152f2d;
 }
 
 .fmap-header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.65rem;
 }
@@ -21,40 +21,26 @@
 }
 
 .fmap-hint {
-  margin: 0;
+  margin: 0.15rem 0 0;
   font-size: 0.85rem;
-  color: #475569;
+  color: #4b6557;
 }
 
-.fmap-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-bottom: 0.65rem;
-}
-
-.fmap-pill {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #1e293b;
+.fmap-approx-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #755f38;
+  background: #fff3d6;
+  border: 1px solid #f5d897;
+  padding: 0.32rem 0.65rem;
   border-radius: 999px;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.fmap-pill.active {
-  background: #0f172a;
-  color: #fff;
-  border-color: #0f172a;
 }
 
 .fmap-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.65rem;
 }
 
 .fmap-action {
@@ -86,6 +72,49 @@
   color: #15803d;
 }
 
+.fmap-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+
+.fmap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fmap-pill {
+  border: 1px solid #d4e2d3;
+  background: #fff;
+  color: #2f4d41;
+  border-radius: 999px;
+  padding: 0.32rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fmap-pill.active {
+  background: #152f2d;
+  color: #fff;
+  border-color: #152f2d;
+}
+
+.fmap-search {
+  min-width: 190px;
+  flex: 0 1 240px;
+  padding: 0.42rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #0f172a;
+  font-size: 0.85rem;
+}
+
 .fmap-banner {
   background: #fef3c7;
   color: #92400e;
@@ -101,22 +130,37 @@
   gap: 0.5rem;
 }
 
+.fmap-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+@media (max-width: 780px) {
+  .fmap-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 .fmap-canvas-wrap {
   position: relative;
   border-radius: 1rem;
   overflow: hidden;
-  border: 1px solid #cbd5e1;
-  background: #f4e4c1;
+  border: 1px solid #d5e2d3;
+  background: #e8f0e4;
   touch-action: none;
   user-select: none;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+  min-height: 360px;
+  box-shadow: 0 6px 20px rgba(21, 47, 45, 0.08);
 }
 
 .fmap-svg {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   min-height: 360px;
+  max-height: 540px;
   cursor: grab;
 }
 
@@ -124,10 +168,32 @@
   cursor: grabbing;
 }
 
+.fmap-north {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  width: 2.1rem;
+  height: 2.5rem;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #d5e2d3;
+  border-radius: 0.5rem;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-weight: 900;
+  color: #395d4b;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.fmap-north span {
+  font-size: 0.6rem;
+}
+
 .fmap-zoom-controls {
   position: absolute;
   right: 0.75rem;
-  bottom: 0.75rem;
+  top: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -137,13 +203,135 @@
   width: 2.1rem;
   height: 2.1rem;
   border-radius: 0.5rem;
-  border: 1px solid #cbd5e1;
-  background: rgba(255, 255, 255, 0.94);
-  color: #0f172a;
+  border: 1px solid #d2dfd2;
+  background: rgba(255, 255, 255, 0.95);
+  color: #244a3d;
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 2px 6px rgba(21, 47, 45, 0.12);
+}
+
+.fmap-key {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  gap: 0.65rem;
+  background: rgba(255, 255, 255, 0.93);
+  border: 1px solid #dce8d8;
+  border-radius: 0.55rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.72rem;
+  color: #466353;
+  pointer-events: none;
+}
+
+.fmap-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.fmap-key i {
+  width: 12px;
+  height: 7px;
+  display: inline-block;
+}
+
+.key-venue {
+  background: #bddba9;
+  border: 1px dashed #6a9c72;
+}
+.key-road {
+  height: 3px !important;
+  background: #fff;
+  border: 1px solid #c6d3c3;
+}
+.key-rail {
+  height: 2px !important;
+  border-top: 2px dashed #6d8176;
+}
+
+.fmap-directory {
+  background: #152f2d;
+  color: #f3f7e8;
+  border-radius: 1rem;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  max-height: 540px;
+}
+
+.fmap-directory-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #a4ce9b;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #36534a;
+}
+
+.fmap-directory-list {
+  overflow-y: auto;
+  margin-top: 0.35rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.fmap-dir-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #2b4740;
+  background: transparent;
+  color: #f3f7e8;
+  padding: 0.5rem 0.25rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fmap-dir-row:hover strong {
+  color: #d8fb74;
+}
+
+.fmap-dir-badge {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 0.45rem;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.fmap-dir-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fmap-dir-text strong {
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fmap-dir-text small {
+  font-size: 0.7rem;
+  color: #a6bdb0;
+}
+
+.fmap-empty {
+  font-size: 0.82rem;
+  color: #a6bdb0;
+  margin: 0.75rem 0;
 }
 
 .fmap-card {
@@ -179,10 +367,18 @@
   color: #b91c1c;
 }
 .fmap-card-badge.stage {
-  background: #f3e8ff;
-  color: #7e22ce;
+  background: #fce7f3;
+  color: #9d174d;
 }
-.fmap-card-badge.facility {
+.fmap-card-badge.restaurant {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+.fmap-card-badge.experience {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+.fmap-card-badge.fun {
   background: #fef3c7;
   color: #b45309;
 }
@@ -252,6 +448,12 @@
   justify-content: center;
 }
 
+.fmap-attribution {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
 /* Offline floating button & modal (outside AuthGate) */
 .fmap-offline-fab {
   position: fixed;
@@ -282,10 +484,10 @@
 
 .fmap-modal-sheet {
   width: 100%;
-  max-width: 940px;
+  max-width: 1100px;
   max-height: 92vh;
   overflow-y: auto;
-  background: #f8fafc;
+  background: #f5f8f2;
   border-radius: 1rem;
   box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
 }

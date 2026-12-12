@@ -1,26 +1,44 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type WheelEvent,
+} from "react";
 import { locationApi, STORAGE_PREFIX, type CrewMemberLocation } from "../api";
 import { useLang } from "../auth/i18n";
 import { useLiveLocation } from "../useLiveLocation";
 import {
   distanceMeters,
-  FESTIVAL_POIS,
+  EDITION_PLACES,
   findNearestPoi,
   gpsToMapPoint,
   MAIN_STAGE_PREVIEW,
-  MAP_HEIGHT,
-  MAP_WIDTH,
+  MAP_SIZE,
+  SERVICE_POIS,
   walkingMinutes,
-  type FestivalPoi,
-  type PoiCategory,
+  type EditionCategory,
+  type EditionPlace,
+  type ServiceCategory,
+  type ServicePoi,
 } from "./festivalData";
+import { OSM_AREA_LABELS, OSM_BASE_PATHS, projectCoords } from "./venueBase";
 import "./map.css";
 
-type FilterMode = "all" | "water" | "medical" | "friends" | "stages";
+type FilterMode =
+  | "all"
+  | "water"
+  | "medical"
+  | "friends"
+  | EditionCategory;
 
 type SelectedTarget =
-  | { kind: "poi"; poi: FestivalPoi }
+  | { kind: "service"; poi: ServicePoi }
+  | { kind: "edition"; place: EditionPlace }
   | { kind: "friend"; friend: CrewMemberLocation };
+
+type ViewBox = { x: number; y: number; w: number; h: number };
 
 type FestivalMapProps = {
   /** True when inside <AuthGate> + <CrewGate> so crew friends are shown and synced. */
@@ -31,7 +49,25 @@ type FestivalMapProps = {
 
 const CREW_LOCATIONS_KEY = `${STORAGE_PREFIX}crewLocations`;
 const FRIEND_POLL_MS = 15_000;
-const FRIEND_COLORS = ["#16a34a", "#ea580c", "#0284c7", "#9333ea", "#db2777", "#0d9488", "#ca8a04", "#4f46e5"];
+const DEFAULT_VIEW: ViewBox = { x: 0, y: 0, w: MAP_SIZE, h: MAP_SIZE };
+
+const EDITION_COLORS: Record<EditionCategory, string> = {
+  stage: "#e98dc0",
+  restaurant: "#76d6c2",
+  experience: "#c8a2f2",
+  fun: "#f1c66f",
+};
+
+const FRIEND_COLORS = [
+  "#16a34a",
+  "#ea580c",
+  "#0284c7",
+  "#9333ea",
+  "#db2777",
+  "#0d9488",
+  "#ca8a04",
+  "#4f46e5",
+];
 
 function readCachedFriends(): CrewMemberLocation[] {
   try {
@@ -65,18 +101,22 @@ export function FestivalMap({
   const { location: gpsLocation, isWatching, startWatching, stopWatching } = useLiveLocation();
 
   const [filter, setFilter] = useState<FilterMode>("all");
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<SelectedTarget | null>(null);
   const [previewInFestival, setPreviewInFestival] = useState(false);
   const [friends, setFriends] = useState<CrewMemberLocation[]>(() =>
     showFriends ? readCachedFriends() : [],
   );
 
-  // Pan/zoom viewport in SVG coordinates
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
-    null,
-  );
+  const [view, setView] = useState<ViewBox>(DEFAULT_VIEW);
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    vx: number;
+    vy: number;
+    sx: number;
+    sy: number;
+  } | null>(null);
   const lastUploadedRef = useRef<number>(0);
 
   // Sync live GPS to backend when logged in & online (throttled to every 10s).
@@ -114,7 +154,6 @@ export function FestivalMap({
     };
   }, [showFriends, online]);
 
-  // Effective user coordinates: either real GPS or preview at Main Stage.
   const myCoords = useMemo(() => {
     if (previewInFestival) {
       return { lat: MAIN_STAGE_PREVIEW.lat, lon: MAIN_STAGE_PREVIEW.lon, isPreview: true };
@@ -132,75 +171,103 @@ export function FestivalMap({
 
   const outsideFestival = myCoords !== null && myPoint !== null && !myPoint.insideBounds;
 
-  // Exclude self from friend markers when own live dot is already active.
   const visibleFriends = useMemo(
     () =>
       friends.filter((f) => !(myCoords && currentUsername && f.username === currentUsername)),
     [friends, myCoords, currentUsername],
   );
 
-  const visiblePois = useMemo(() => {
-    return FESTIVAL_POIS.filter((poi) => {
-      if (filter === "all") return true;
-      if (filter === "water") return poi.category === "water";
-      if (filter === "medical") return poi.category === "medical";
-      if (filter === "stages") return poi.category === "stage" || poi.category === "facility";
-      return false; // "friends" filter hides POIs
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const visibleServices = useMemo(() => {
+    return SERVICE_POIS.filter((poi) => {
+      const catMatch = filter === "all" || filter === poi.category;
+      if (!catMatch) return false;
+      if (!normalizedQuery) return true;
+      return (
+        poi.name.en.toLowerCase().includes(normalizedQuery) ||
+        poi.name.ro.toLowerCase().includes(normalizedQuery)
+      );
     });
-  }, [filter]);
+  }, [filter, normalizedQuery]);
+
+  const visibleEditionPlaces = useMemo(() => {
+    return EDITION_PLACES.filter((place) => {
+      const catMatch = filter === "all" || filter === place.category;
+      if (!catMatch) return false;
+      if (!normalizedQuery) return true;
+      return place.name.toLowerCase().includes(normalizedQuery);
+    });
+  }, [filter, normalizedQuery]);
 
   const showFriendMarkers = showFriends && (filter === "all" || filter === "friends");
 
-  function centerOnPoint(x: number, y: number, targetZoom = 1.5) {
-    const z = clamp(targetZoom, 1, 3);
-    const maxPanX = (MAP_WIDTH * (z - 1)) / (2 * z);
-    const maxPanY = (MAP_HEIGHT * (z - 1)) / (2 * z);
-    setZoom(z);
-    setPan({
-      x: clamp(MAP_WIDTH / 2 - x, -maxPanX, maxPanX),
-      y: clamp(MAP_HEIGHT / 2 - y, -maxPanY, maxPanY),
+  const editionCounts = useMemo(() => {
+    const counts: Record<EditionCategory, number> = {
+      stage: 0,
+      restaurant: 0,
+      experience: 0,
+      fun: 0,
+    };
+    for (const p of EDITION_PLACES) counts[p.category] += 1;
+    return counts;
+  }, []);
+
+  function focusOnCoords(lon: number, lat: number, size = 320) {
+    const [x, y] = projectCoords([lon, lat]);
+    setView({
+      x: x - size / 2,
+      y: y - size / 2,
+      w: size,
+      h: size,
     });
   }
 
-  function handleNearest(category: Extract<PoiCategory, "water" | "medical">) {
+  function zoomBy(factor: number) {
+    setView((prev) => {
+      const nextW = clamp(prev.w * factor, 160, 1600);
+      return {
+        x: prev.x + (prev.w - nextW) / 2,
+        y: prev.y + (prev.h - nextW) / 2,
+        w: nextW,
+        h: nextW,
+      };
+    });
+  }
+
+  function handleNearest(category: ServiceCategory) {
     const origin = myCoords ?? MAIN_STAGE_PREVIEW;
     const nearest = findNearestPoi(origin.lat, origin.lon, category);
     if (!nearest) return;
     setFilter("all");
-    setSelected({ kind: "poi", poi: nearest.poi });
-    const pt = gpsToMapPoint(nearest.poi.lat, nearest.poi.lon);
-    centerOnPoint(pt.x, pt.y, 1.55);
-  }
-
-  function handleResetView() {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    setQuery("");
+    setSelected({ kind: "service", poi: nearest.poi });
+    focusOnCoords(nearest.poi.lon, nearest.poi.lat, 320);
   }
 
   function onPointerDown(e: PointerEvent<SVGSVGElement>) {
+    if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest("[data-marker]")) return;
+    const rect = e.currentTarget.getBoundingClientRect();
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = {
       startX: e.clientX,
       startY: e.clientY,
-      origX: pan.x,
-      origY: pan.y,
+      vx: view.x,
+      vy: view.y,
+      sx: view.w / Math.max(1, rect.width),
+      sy: view.h / Math.max(1, rect.height),
     };
   }
 
   function onPointerMove(e: PointerEvent<SVGSVGElement>) {
-    if (!dragRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const scaleX = MAP_WIDTH / Math.max(1, rect.width) / zoom;
-    const scaleY = MAP_HEIGHT / Math.max(1, rect.height) / zoom;
-    const dx = (e.clientX - dragRef.current.startX) * scaleX;
-    const dy = (e.clientY - dragRef.current.startY) * scaleY;
-    const maxPanX = (MAP_WIDTH * (zoom - 1)) / (2 * zoom) + 80;
-    const maxPanY = (MAP_HEIGHT * (zoom - 1)) / (2 * zoom) + 60;
-    setPan({
-      x: clamp(dragRef.current.origX + dx, -maxPanX, maxPanX),
-      y: clamp(dragRef.current.origY + dy, -maxPanY, maxPanY),
-    });
+    const d = dragRef.current;
+    if (!d) return;
+    setView((prev) => ({
+      ...prev,
+      x: d.vx - (e.clientX - d.startX) * d.sx,
+      y: d.vy - (e.clientY - d.startY) * d.sy,
+    }));
   }
 
   function onPointerUp() {
@@ -209,43 +276,38 @@ export function FestivalMap({
 
   function onWheel(e: WheelEvent<SVGSVGElement>) {
     e.preventDefault();
-    const nextZoom = clamp(zoom + (e.deltaY < 0 ? 0.2 : -0.2), 1, 3);
-    setZoom(nextZoom);
-    if (nextZoom === 1) setPan({ x: 0, y: 0 });
+    zoomBy(e.deltaY < 0 ? 0.84 : 1.19);
   }
 
   const originForDistance = myCoords ?? MAIN_STAGE_PREVIEW;
+  const markerScale = view.w / MAP_SIZE;
+
+  function editionCategoryLabel(cat: EditionCategory): string {
+    switch (cat) {
+      case "stage":
+        return t("mapCategoryStage");
+      case "restaurant":
+        return t("mapCategoryRestaurant");
+      case "experience":
+        return t("mapCategoryExperience");
+      case "fun":
+        return t("mapCategoryFun");
+    }
+  }
+
+  const listCount = visibleServices.length + visibleEditionPlaces.length;
 
   return (
     <section className="fmap-root" aria-label={t("mapTitle")}>
       <div className="fmap-header">
-        <h2>{t("mapTitle")}</h2>
-        <p className="fmap-hint">{t("mapOfflineHint")}</p>
+        <div>
+          <h2>{t("mapTitle")}</h2>
+          <p className="fmap-hint">{t("mapOfflineHint")}</p>
+        </div>
+        <span className="fmap-approx-pill">{t("mapApproxNotice")}</span>
       </div>
 
-      {/* Category filters */}
-      <div className="fmap-toolbar" role="tablist">
-        {(
-          [
-            ["all", t("mapFilterAll")],
-            ["water", `💧 ${t("mapFilterWater")}`],
-            ["medical", `✚ ${t("mapFilterMedical")}`],
-            ...(showFriends ? ([["friends", `👥 ${t("mapFilterFriends")}`]] as const) : []),
-            ["stages", `🎵 ${t("mapFilterStages")}`],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className={`fmap-pill ${filter === key ? "active" : ""}`}
-            onClick={() => setFilter(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Quick actions */}
+      {/* Quick safety & GPS actions */}
       <div className="fmap-actions">
         <button
           type="button"
@@ -272,7 +334,7 @@ export function FestivalMap({
           <button
             type="button"
             className="fmap-action"
-            onClick={() => centerOnPoint(myPoint.x, myPoint.y, 1.5)}
+            onClick={() => focusOnCoords(myCoords!.lon, myCoords!.lat, 320)}
           >
             🎯 {t("mapCenterMe")}
           </button>
@@ -283,8 +345,7 @@ export function FestivalMap({
             className="fmap-action"
             onClick={() => {
               setPreviewInFestival(true);
-              const pt = gpsToMapPoint(MAIN_STAGE_PREVIEW.lat, MAIN_STAGE_PREVIEW.lon);
-              centerOnPoint(pt.x, pt.y, 1.25);
+              focusOnCoords(MAIN_STAGE_PREVIEW.lon, MAIN_STAGE_PREVIEW.lat, 420);
             }}
           >
             🐚 {t("mapDemoMode")}
@@ -298,280 +359,358 @@ export function FestivalMap({
           <button
             type="button"
             className="fmap-action"
-            onClick={() => setPreviewInFestival(true)}
+            onClick={() => {
+              setPreviewInFestival(true);
+              focusOnCoords(MAIN_STAGE_PREVIEW.lon, MAIN_STAGE_PREVIEW.lat, 420);
+            }}
           >
             🐚 {t("mapDemoMode")}
           </button>
         </div>
       )}
 
-      {/* Interactive SVG festival map */}
-      <div className="fmap-canvas-wrap">
-        <svg
-          className="fmap-svg"
-          viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onWheel={onWheel}
-        >
-          <g
-            transform={`translate(${MAP_WIDTH / 2}, ${MAP_HEIGHT / 2}) scale(${zoom}) translate(${-MAP_WIDTH / 2 + pan.x}, ${-MAP_HEIGHT / 2 + pan.y})`}
+      {/* Filter pills + search */}
+      <div className="fmap-controls-bar">
+        <div className="fmap-toolbar" role="tablist">
+          {(
+            [
+              ["all", t("mapFilterAll")],
+              ["water", `💧 ${t("mapFilterWater")}`],
+              ["medical", `✚ ${t("mapFilterMedical")}`],
+              ...(showFriends ? ([["friends", `👥 ${t("mapFilterFriends")}`]] as const) : []),
+              ["stage", `🎵 ${t("mapFilterStages")} (${editionCounts.stage})`],
+              ["restaurant", `🍔 ${t("mapFilterFood")} (${editionCounts.restaurant})`],
+              ["experience", `✨ ${t("mapFilterExperiences")} (${editionCounts.experience})`],
+              ["fun", `🎡 ${t("mapFilterFun")} (${editionCounts.fun})`],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`fmap-pill ${filter === key ? "active" : ""}`}
+              onClick={() => setFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <input
+          type="search"
+          className="fmap-search"
+          value={query}
+          placeholder={t("mapSearchPlaceholder")}
+          aria-label={t("mapSearchPlaceholder")}
+          onChange={(e) => {
+            const next = e.currentTarget.value;
+            setQuery(next);
+            if (next.trim() && filter !== "all") {
+              setFilter("all");
+            }
+          }}
+        />
+      </div>
+
+      {/* Vector Minimap + Places Directory */}
+      <div className="fmap-layout">
+        <div className="fmap-canvas-wrap">
+          <svg
+            className="fmap-svg"
+            viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+            role="img"
+            aria-label={t("mapTitle")}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onWheel={onWheel}
           >
-            {/* Festival grounds lawn */}
-            <rect x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT} fill="#e9edc9" />
-
-            {/* Beach sand strip (South / East shoreline) */}
-            <path
-              d="M 0 515 Q 320 480 650 520 T 1000 470 L 1000 720 L 0 720 Z"
-              fill="#f3dfb6"
-            />
-
-            {/* Black Sea water */}
-            <path
-              d="M 0 605 Q 300 570 650 610 T 1000 565 L 1000 720 L 0 720 Z"
-              fill="#38bdf8"
-              opacity="0.88"
-            />
-            <path
-              d="M 0 620 Q 300 585 650 625 T 1000 580"
-              fill="none"
-              stroke="#bae6fd"
-              strokeWidth="4"
-              strokeDasharray="14 10"
-            />
-            <text x="520" y="672" fill="#0c4a6e" fontSize="22" fontWeight="700" opacity="0.85">
-              BLACK SEA · COSTINEȘTI
-            </text>
-
-            {/* Festival walkways */}
-            <path
-              d="M 180 310 L 520 330 L 820 120 M 520 330 L 670 500 M 180 140 L 180 310 L 390 500"
-              fill="none"
-              stroke="#d6d3c4"
-              strokeWidth="22"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M 180 310 L 520 330 L 820 120 M 520 330 L 670 500 M 180 140 L 180 310 L 390 500"
-              fill="none"
-              stroke="#fefce8"
-              strokeWidth="3"
-              strokeDasharray="10 10"
-              strokeLinecap="round"
-            />
-
-            {/* Stage footprints */}
-            <rect x="115" y="270" width="110" height="72" rx="14" fill="#7e22ce" opacity="0.18" />
-            <rect x="120" y="90" width="95" height="60" rx="12" fill="#9333ea" opacity="0.16" />
-            <rect x="345" y="475" width="95" height="58" rx="12" fill="#6b21a8" opacity="0.16" />
-
-            {/* POI markers */}
-            {visiblePois.map((poi) => {
-              const { x, y } = gpsToMapPoint(poi.lat, poi.lon);
-              const isSelected = selected?.kind === "poi" && selected.poi.id === poi.id;
-              return (
-                <g
-                  key={poi.id}
-                  data-marker="poi"
-                  transform={`translate(${x}, ${y})`}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => setSelected({ kind: "poi", poi })}
+            {/* Permanent OSM venue geography layer */}
+            <g id="osm-base">
+              {OSM_BASE_PATHS.map((p) => (
+                <path
+                  key={p.key}
+                  d={p.d}
+                  fill={p.fill}
+                  stroke={p.stroke}
+                  strokeWidth={p.strokeWidth}
+                  strokeDasharray={p.strokeDasharray}
+                  vectorEffect="non-scaling-stroke"
+                  fillRule="evenodd"
+                />
+              ))}
+              {OSM_AREA_LABELS.map((lbl) => (
+                <text
+                  key={lbl.text}
+                  x={lbl.x}
+                  y={lbl.y}
+                  textAnchor="middle"
+                  fill="#688a70"
+                  fontSize="10"
+                  fontWeight="800"
+                  letterSpacing="1"
+                  pointerEvents="none"
                 >
-                  {poi.category === "medical" && (
-                    <circle r={isSelected ? 28 : 23} fill="#ef4444" opacity="0.2" />
-                  )}
-                  {isSelected && (
-                    <circle r="24" fill="none" stroke="#0f172a" strokeWidth="3" />
-                  )}
-                  {poi.category === "water" && (
-                    <>
-                      <circle r="16" fill="#0284c7" stroke="#fff" strokeWidth="2.5" />
-                      <text y="5" textAnchor="middle" fontSize="15" fill="#fff">
-                        💧
-                      </text>
-                    </>
-                  )}
-                  {poi.category === "medical" && (
-                    <>
-                      <circle r="17" fill="#dc2626" stroke="#fff" strokeWidth="2.5" />
-                      <text y="6" textAnchor="middle" fontSize="17" fontWeight="900" fill="#fff">
-                        ✚
-                      </text>
-                    </>
-                  )}
-                  {poi.category === "stage" && (
-                    <>
-                      <circle r="18" fill="#7e22ce" stroke="#fff" strokeWidth="2.5" />
-                      <text y="6" textAnchor="middle" fontSize="16" fill="#fff">
-                        🎵
-                      </text>
-                    </>
-                  )}
-                  {poi.category === "facility" && (
-                    <>
-                      <circle r="15" fill="#d97706" stroke="#fff" strokeWidth="2.5" />
-                      <text y="5" textAnchor="middle" fontSize="14" fill="#fff">
-                        ★
-                      </text>
-                    </>
-                  )}
-                  <text
-                    y="30"
-                    textAnchor="middle"
-                    fontSize="11.5"
-                    fontWeight="700"
-                    fill="#0f172a"
-                    stroke="#fff"
-                    strokeWidth="3"
-                    paintOrder="stroke"
-                  >
-                    {poi.name[lang]}
-                  </text>
-                </g>
-              );
-            })}
+                  {lbl.text}
+                </text>
+              ))}
+            </g>
 
-            {/* Crew friends markers */}
-            {showFriendMarkers &&
-              visibleFriends.map((friend) => {
-                const { x, y } = gpsToMapPoint(friend.lat, friend.lon);
-                const color = friendColor(friend.user_id);
+            {/* Edition-specific places layer (72 features from edition-features.geojson) */}
+            <g id="edition-places">
+              {visibleEditionPlaces.map((place) => {
+                const [x, y] = projectCoords([place.lon, place.lat]);
                 const isSelected =
-                  selected?.kind === "friend" && selected.friend.user_id === friend.user_id;
+                  selected?.kind === "edition" && selected.place.id === place.id;
                 return (
                   <g
-                    key={friend.user_id}
-                    data-marker="friend"
-                    transform={`translate(${x}, ${y})`}
+                    key={place.id}
+                    data-marker="edition"
+                    transform={`translate(${x} ${y}) scale(${markerScale})`}
                     style={{ cursor: "pointer" }}
-                    onClick={() => setSelected({ kind: "friend", friend })}
+                    onClick={() => setSelected({ kind: "edition", place })}
                   >
-                    {isSelected && (
-                      <circle r="24" fill="none" stroke="#0f172a" strokeWidth="3" />
-                    )}
-                    <circle r="16" fill={color} stroke="#fff" strokeWidth="3" />
+                    <circle
+                      r={isSelected ? 12 : 9}
+                      fill={EDITION_COLORS[place.category]}
+                      stroke={isSelected ? "#17382e" : "#ffffff"}
+                      strokeWidth={isSelected ? 3 : 2.2}
+                    />
                     <text
-                      y="4.5"
                       textAnchor="middle"
-                      fontSize="12"
-                      fontWeight="800"
-                      fill="#fff"
+                      dominantBaseline="central"
+                      fill="#17382e"
+                      fontWeight="900"
+                      fontSize={place.legendNumber > 9 ? 7 : 8}
+                      pointerEvents="none"
                     >
-                      {initials(friend.display_name || friend.username)}
+                      {place.legendNumber}
                     </text>
-                    <text
-                      y="30"
-                      textAnchor="middle"
-                      fontSize="12"
-                      fontWeight="700"
-                      fill="#0f172a"
-                      stroke="#fff"
-                      strokeWidth="3"
-                      paintOrder="stroke"
-                    >
-                      {friend.display_name}
-                    </text>
+                    <title>{place.name}</title>
                   </g>
                 );
               })}
+            </g>
+
+            {/* Provisional water & medical service stations */}
+            <g id="service-pois">
+              {visibleServices.map((poi) => {
+                const [x, y] = projectCoords([poi.lon, poi.lat]);
+                const isSelected = selected?.kind === "service" && selected.poi.id === poi.id;
+                const isMedical = poi.category === "medical";
+                return (
+                  <g
+                    key={poi.id}
+                    data-marker="service"
+                    transform={`translate(${x} ${y}) scale(${markerScale})`}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => setSelected({ kind: "service", poi })}
+                  >
+                    {isMedical && (
+                      <circle r={isSelected ? 22 : 17} fill="#ef4444" opacity="0.2" />
+                    )}
+                    {isSelected && (
+                      <circle r="19" fill="none" stroke="#0f172a" strokeWidth="2.5" />
+                    )}
+                    <circle
+                      r="13"
+                      fill={isMedical ? "#dc2626" : "#0284c7"}
+                      stroke="#ffffff"
+                      strokeWidth="2.5"
+                    />
+                    <text
+                      y={isMedical ? 5 : 4.5}
+                      textAnchor="middle"
+                      fontSize={isMedical ? 14 : 12}
+                      fontWeight="900"
+                      fill="#ffffff"
+                      pointerEvents="none"
+                    >
+                      {isMedical ? "✚" : "💧"}
+                    </text>
+                    <title>{poi.name[lang]}</title>
+                  </g>
+                );
+              })}
+            </g>
+
+            {/* Crew friends layer */}
+            {showFriendMarkers && (
+              <g id="crew-friends">
+                {visibleFriends.map((friend) => {
+                  const [x, y] = projectCoords([friend.lon, friend.lat]);
+                  const color = friendColor(friend.user_id);
+                  const isSelected =
+                    selected?.kind === "friend" && selected.friend.user_id === friend.user_id;
+                  return (
+                    <g
+                      key={friend.user_id}
+                      data-marker="friend"
+                      transform={`translate(${x} ${y}) scale(${markerScale})`}
+                      style={{ cursor: "pointer" }}
+                      onClick={() => setSelected({ kind: "friend", friend })}
+                    >
+                      {isSelected && (
+                        <circle r="20" fill="none" stroke="#0f172a" strokeWidth="2.5" />
+                      )}
+                      <circle r="13" fill={color} stroke="#ffffff" strokeWidth="2.5" />
+                      <text
+                        y="4"
+                        textAnchor="middle"
+                        fontSize="10"
+                        fontWeight="800"
+                        fill="#ffffff"
+                        pointerEvents="none"
+                      >
+                        {initials(friend.display_name || friend.username)}
+                      </text>
+                      <text
+                        y="24"
+                        textAnchor="middle"
+                        fontSize="10.5"
+                        fontWeight="700"
+                        fill="#0f172a"
+                        stroke="#ffffff"
+                        strokeWidth="2.5"
+                        paintOrder="stroke"
+                        pointerEvents="none"
+                      >
+                        {friend.display_name}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
 
             {/* Own live position */}
             {myPoint && (myPoint.insideBounds || previewInFestival) && (
-              <g transform={`translate(${myPoint.x}, ${myPoint.y})`}>
-                <circle r="22" fill="#2563eb" opacity="0.22" />
-                <circle r="10" fill="#2563eb" stroke="#fff" strokeWidth="3" />
+              <g transform={`translate(${myPoint.x} ${myPoint.y}) scale(${markerScale})`}>
+                <circle r="18" fill="#2563eb" opacity="0.22" />
+                <circle r="8.5" fill="#2563eb" stroke="#ffffff" strokeWidth="2.5" />
                 <text
-                  y="-16"
+                  y="-13"
                   textAnchor="middle"
-                  fontSize="12"
+                  fontSize="10.5"
                   fontWeight="800"
                   fill="#1d4ed8"
-                  stroke="#fff"
-                  strokeWidth="3"
+                  stroke="#ffffff"
+                  strokeWidth="2.5"
                   paintOrder="stroke"
+                  pointerEvents="none"
                 >
                   {t("you").toUpperCase()}
                 </text>
               </g>
             )}
-          </g>
-        </svg>
+          </svg>
 
-        <div className="fmap-zoom-controls">
-          <button
-            type="button"
-            aria-label={t("mapZoomIn")}
-            onClick={() => setZoom((z) => clamp(z + 0.3, 1, 3))}
-          >
-            +
-          </button>
-          <button
-            type="button"
-            aria-label={t("mapZoomOut")}
-            onClick={() => {
-              const next = clamp(zoom - 0.3, 1, 3);
-              setZoom(next);
-              if (next === 1) setPan({ x: 0, y: 0 });
-            }}
-          >
-            −
-          </button>
-          <button type="button" aria-label={t("mapResetView")} onClick={handleResetView}>
-            ⟲
-          </button>
+          <div className="fmap-north" aria-hidden="true">
+            ↑<span>N</span>
+          </div>
+
+          <div className="fmap-zoom-controls">
+            <button type="button" aria-label={t("mapZoomIn")} onClick={() => zoomBy(0.75)}>
+              +
+            </button>
+            <button type="button" aria-label={t("mapZoomOut")} onClick={() => zoomBy(1.33)}>
+              −
+            </button>
+            <button
+              type="button"
+              aria-label={t("mapResetView")}
+              onClick={() => setView(DEFAULT_VIEW)}
+            >
+              ⟲
+            </button>
+          </div>
+
+          <div className="fmap-key">
+            <span>
+              <i className="key-venue" /> OSM venue
+            </span>
+            <span>
+              <i className="key-road" /> Streets
+            </span>
+            <span>
+              <i className="key-rail" /> Railway
+            </span>
+          </div>
         </div>
-      </div>
 
-      {/* Crew friends quick-jump strip */}
-      {showFriends && (
-        <div className="fmap-friends-strip">
-          <span className="fmap-hint">
-            👥 {visibleFriends.length} {t("mapFriendsCount")}
-          </span>
-          {visibleFriends.length === 0 ? (
-            <span className="fmap-hint">· {t("mapNoFriendsLoc")}</span>
-          ) : (
-            visibleFriends.map((friend) => (
+        {/* Places directory */}
+        <aside className="fmap-directory" aria-label={t("mapPlacesCount")}>
+          <div className="fmap-directory-head">
+            <span>{t("mapPlacesCount").toUpperCase()}</span>
+            <span>{listCount}</span>
+          </div>
+          <div className="fmap-directory-list">
+            {listCount === 0 && <p className="fmap-empty">{t("mapNoMatches")}</p>}
+            {visibleServices.map((poi) => (
               <button
-                key={friend.user_id}
+                key={poi.id}
                 type="button"
-                className="fmap-friend-chip"
+                className="fmap-dir-row"
                 onClick={() => {
-                  setSelected({ kind: "friend", friend });
-                  const pt = gpsToMapPoint(friend.lat, friend.lon);
-                  centerOnPoint(pt.x, pt.y, 1.5);
+                  setSelected({ kind: "service", poi });
+                  focusOnCoords(poi.lon, poi.lat, 320);
                 }}
               >
                 <span
-                  className="fmap-friend-dot"
-                  style={{ background: friendColor(friend.user_id) }}
+                  className="fmap-dir-badge"
+                  style={{
+                    background: poi.category === "medical" ? "#dc2626" : "#0284c7",
+                    color: "#fff",
+                  }}
                 >
-                  {initials(friend.display_name || friend.username)}
+                  {poi.category === "medical" ? "✚" : "💧"}
                 </span>
-                {friend.display_name}
+                <span className="fmap-dir-text">
+                  <strong>{poi.name[lang]}</strong>
+                  <small>
+                    {poi.category === "medical"
+                      ? t("mapCategoryMedical")
+                      : t("mapCategoryWater")}
+                  </small>
+                </span>
               </button>
-            ))
-          )}
-        </div>
-      )}
+            ))}
+            {visibleEditionPlaces.map((place) => (
+              <button
+                key={place.id}
+                type="button"
+                className="fmap-dir-row"
+                onClick={() => {
+                  setSelected({ kind: "edition", place });
+                  focusOnCoords(place.lon, place.lat, 280);
+                }}
+              >
+                <span
+                  className="fmap-dir-badge"
+                  style={{ background: EDITION_COLORS[place.category], color: "#17382e" }}
+                >
+                  {place.legendNumber}
+                </span>
+                <span className="fmap-dir-text">
+                  <strong>{place.name}</strong>
+                  <small>{editionCategoryLabel(place.category)}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </aside>
+      </div>
 
-      {/* Selected POI / Friend detail card */}
+      {/* Selected POI / Edition Place / Friend detail card */}
       {selected && (
         <div className="fmap-card" role="region" aria-live="polite">
           <div>
-            {selected.kind === "poi" ? (
+            {selected.kind === "service" ? (
               <>
                 <span className={`fmap-card-badge ${selected.poi.category}`}>
                   {selected.poi.category === "water"
                     ? t("mapCategoryWater")
-                    : selected.poi.category === "medical"
-                      ? t("mapCategoryMedical")
-                      : selected.poi.category === "stage"
-                        ? t("mapCategoryStage")
-                        : t("mapCategoryFacility")}
+                    : t("mapCategoryMedical")}
                 </span>
                 <h3>{selected.poi.name[lang]}</h3>
                 <p>{selected.poi.description[lang]}</p>
@@ -581,6 +720,27 @@ export function FestivalMap({
                     originForDistance.lon,
                     selected.poi.lat,
                     selected.poi.lon,
+                  );
+                  return (
+                    <p className="fmap-card-meta">
+                      {t("mapDistance")}: {m} m (~{walkingMinutes(m)} {t("mapWalkMin")})
+                    </p>
+                  );
+                })()}
+              </>
+            ) : selected.kind === "edition" ? (
+              <>
+                <span className={`fmap-card-badge ${selected.place.category}`}>
+                  {editionCategoryLabel(selected.place.category)} · #{selected.place.legendNumber}
+                </span>
+                <h3>{selected.place.name}</h3>
+                <p>{selected.place.notes || t("mapApproxNotice")}</p>
+                {(() => {
+                  const m = distanceMeters(
+                    originForDistance.lat,
+                    originForDistance.lon,
+                    selected.place.lat,
+                    selected.place.lon,
                   );
                   return (
                     <p className="fmap-card-meta">
@@ -621,6 +781,40 @@ export function FestivalMap({
           </button>
         </div>
       )}
+
+      {/* Crew friends quick-jump strip */}
+      {showFriends && (
+        <div className="fmap-friends-strip">
+          <span className="fmap-hint">
+            👥 {visibleFriends.length} {t("mapFriendsCount")}
+          </span>
+          {visibleFriends.length === 0 ? (
+            <span className="fmap-hint">· {t("mapNoFriendsLoc")}</span>
+          ) : (
+            visibleFriends.map((friend) => (
+              <button
+                key={friend.user_id}
+                type="button"
+                className="fmap-friend-chip"
+                onClick={() => {
+                  setSelected({ kind: "friend", friend });
+                  focusOnCoords(friend.lon, friend.lat, 320);
+                }}
+              >
+                <span
+                  className="fmap-friend-dot"
+                  style={{ background: friendColor(friend.user_id) }}
+                >
+                  {initials(friend.display_name || friend.username)}
+                </span>
+                {friend.display_name}
+              </button>
+            ))
+          )}
+        </div>
+      )}
+
+      <footer className="fmap-attribution">{t("mapOsmAttribution")}</footer>
     </section>
   );
 }

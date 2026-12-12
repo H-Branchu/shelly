@@ -66,3 +66,23 @@ A crew is a group of friends who look after one shared Shelly (`src/crew/`, `bac
 - **Frontend:** `useCrew()` (from `src/crew/CrewContext.tsx`) gives you `crew` anywhere after login. It's cached for offline use (with a "last updated" time) and refreshes every 30s, every 10s on the crew page, and when the app comes back to the front.
 - **Shared avatar (for #3):** store the avatar on the crew (`crew_id`), not on users, and let the server apply updates (e.g. `UPDATE ... SET hydration = hydration + 1`) so two members' events at the same time never overwrite each other. New members see the crew's current avatar; someone leaving doesn't reset it.
 - **Demo mode** seeds the crew "Plaja Squad 🌊" (Shelly Demo, Ana, Ioana, Radu). Vlad has no crew, so you can show him scanning the QR and joining live.
+
+## Android screen activity
+
+Shelly includes an Android-only Tauri plugin for screen activity. Android 9 (API 28) or newer is required. It reads Android's screen interactive/non-interactive transitions, **not** app names or identifiers, and processes them locally. It does not upload or persist the data. Android's Usage Access is special access: call `openPhoneActivityAccessSettings()` only after the user chooses to grant it, then call `checkPhoneActivityAccess()` again after returning. Opening Settings does not mean access was granted. A denial can be reversed in system Settings.
+
+Import the helpers from `src/phoneActivity.ts`:
+
+```ts
+import { checkPhoneActivityAccess, queryPhoneActivity } from "./phoneActivity";
+
+const access = await checkPhoneActivityAccess();
+if (access.status === "granted") {
+  const result = await queryPhoneActivity(startMs, endMs);
+  // Use result.intervals only when status is "available" or "partial".
+}
+```
+
+Windows use Unix epoch milliseconds, must end no later than now, and may span up to seven days. Results partition the window into `interactive`, `non_interactive`, and `unknown` intervals; totals are milliseconds. Only intervals bounded by two opposite screen transitions are classified. Unbounded edges, duplicate transitions and shutdown/startup gaps remain unknown. `partial` means some of the window is unknown; `history_unavailable` means there was no usable bounded interval (including when Android has purged history or the profile is locked). `permission_denied`, `unsupported` and `unavailable` are distinct from zero screen activity. Android retains events for only a limited time and device vendors may omit events, so even a classified interval is best-effort, not a guarantee of complete coverage. Android 9 lacks reboot events, so only transitions since the current boot are considered; clock changes can also affect timestamps. No app-specific data is read.
+
+**Screen inactivity is only a rough proxy for sleep:** a screen can be off while someone is awake, or on while they sleep. It is not a medical measurement. The plugin supplies intervals; it does not calculate a sleep duration or make medical claims. A physical Android test should verify granting and revoking Usage Access, querying an overnight window with known screen transitions, missing history, and behavior across a reboot. Android setup and builds require the Tauri Android prerequisites and `bun run tauri android init` for a fresh checkout.

@@ -1,0 +1,3 @@
+[default]
+description = "Allow checking usage access and querying screen activity."
+permissions = ["allow-check-access", "allow-open-access-settings", "allow-query-activity"]

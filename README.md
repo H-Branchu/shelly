@@ -139,3 +139,50 @@ Only SOS attaches your location (a maps link). It tries a fresh GPS fix for 4 s;
 **Limits:** tapping the same button again within 30 s doesn't notify anyone twice, and you can send at most 20 alerts per 10 minutes. Deleting your account deletes your alerts.
 
 **Later:** delivery over Bluetooth between nearby phones, for when there's no signal at all. That only changes the phone side; the buttons and the server stay the same.
+
+## Beach Please wristband (SIMULATED API)
+At Beach Please you pay for everything with your wristband, so its purchases are the only way to know what the crew drinks and eats. This part only delivers that data; what it does to the avatar is a separate task. We don't have the festival's real API, so everything below runs on **simulated data** (issue #11). Every response says `"simulated": true`, and the app shows a "SIMULATED DATA" label.
+
+**Swapping in the real API.** The app only talks to a `WristbandProvider` (`backend/src/shelly_backend/wristband_provider.py`). It has two methods: `wristband_exists(id)` and `get_transactions(id, since)`. The fake one is in `wristband_mock.py`, and the app never imports it (a test checks this). A real `BeachPleaseProvider` would implement the same two methods and be picked with `SHELLY_WRISTBAND_PROVIDER`.
+
+**Data model.**
+- A transaction has an `id`, `wristband_id`, `timestamp` (UTC), `type` (purchase / refund / top-up), `vendor`, `zone`, `items[]`, `total`, `currency` (RON) and `refund_of`.
+- An item has `product_id`, `name`, `category`, `quantity`, `unit_price`, `volume_ml` and `alcohol_units`.
+- The catalog (`wristband_catalog.py`) has 23 festival products with EN/RO names and RON prices. Categories come from the catalog: water, soft_drink, energy_drink (coffee too), alcohol, food, merch, other.
+- There are no balances or card data anywhere.
+
+**Messy data, handled.**
+- **Duplicates:** our copy (`SyncedTransaction`) is keyed by the provider's id, so a repeated delivery is stored once.
+- **Late or out-of-order deliveries:** the totals are recalculated from all of the day's purchases, sorted by when they happened, so a late one just corrects it.
+- **Refunds:** a refund takes its purchase out, even if the refund arrives first.
+- **Provider down or slow (2 s timeout):** we answer from our copy with `stale: true`, and retry after 5 s, 10 s, 20 s… up to 5 minutes.
+- **Our server unreachable:** the app keeps its cached copy and polls less often (4 s → 1 min).
+
+**Festival day** runs 08:00 to 08:00 Romanian time, so stats don't reset at midnight mid-party.
+
+**Totals.** `GET /api/wristband/me` (you) and `GET /api/wristband/crew-totals` (your crew, added up) return today's numbers, with refunds taken out and repeats counted once:
+- water ml and soft drinks ml
+- energy drinks (coffee included)
+- alcoholic drinks and alcohol units
+- food and merch items
+- purchases and refunds
+- the time of the last water, food, alcohol and energy drink
+
+Turning these into avatar effects is up to the avatar task.
+
+**Privacy.** You can only read your own band (`GET /api/wristband/{code}/transactions` answers 403 otherwise). Your crew sees only the crew's totals (`GET /api/wristband/crew-totals`), never anyone's purchases or per-person numbers. Deleting your account deletes the link and our copy of your purchases.
+
+**API:** `GET /api/wristband/catalog`, `GET /api/wristband`, `POST /api/wristband/link`, `DELETE /api/wristband`, `GET /api/wristband/me`, `GET /api/wristband/crew-totals`, `GET /api/wristband/{code}/transactions`.
+
+**Simulator (dev & demo only).** `/api/sim/*` answers 404 unless `SHELLY_SIM=1` or `SHELLY_DEMO=1`. It's on the Wristband tab too. It can:
+- buy something, optionally backdated or arriving late
+- refund a purchase
+- run a scenario: ☀️ hot afternoon (+4 h), 🍔 crew dinner, 🌙 night out (+4 h), 💧 water round
+- reset your band or your crew's
+- speed up time (1 real minute = 1 festival hour) or skip an hour
+- make the fake API go down, slow or messy (repeats + shuffles)
+- hand you a test wristband
+
+Demo mode seeds the demo crew's bands with a fixed random seed, so every run tells the same story. Vlad has no band, so he can link one live.
+
+**Delivery:** the app polls every 4 s while the Wristband tab is open (simple and sturdy on bad signal). The simulator syncs right away, so a purchase shows on the buyer's phone at once and on teammates' phones within ~4 s.

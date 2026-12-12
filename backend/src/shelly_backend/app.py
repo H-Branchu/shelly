@@ -19,6 +19,8 @@ from .locations import router as locations_router, seed_demo_locations
 from .models import Greeting, GreetingCreate
 from .notifications import router as notifications_router
 from .stats import router as stats_router, seed_demo_stats
+from .wristband import router as wristband_router
+from .wristband_sim import router as sim_router, seed_demo_wristbands
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -33,6 +35,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             seed_demo_crew(session)
             seed_demo_locations(session)
             seed_demo_stats(session)
+            seed_demo_wristbands(session)
     yield
 
 
@@ -84,6 +87,8 @@ api.include_router(crew_router)
 api.include_router(locations_router)
 api.include_router(stats_router)
 api.include_router(alerts_router)
+api.include_router(wristband_router)
+api.include_router(sim_router)  # 404 unless SHELLY_SIM=1 or SHELLY_DEMO=1
 app.include_router(api)
 
 STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))

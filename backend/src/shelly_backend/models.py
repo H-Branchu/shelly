@@ -2,8 +2,10 @@ from datetime import UTC, datetime
 
 import re
 
+from typing import Any
+
 from pydantic import field_validator
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.]+$")
@@ -393,3 +395,107 @@ class CrewMeetupOut(SQLModel):
     lon: float
     set_by_name: str
     updated_at: datetime
+
+# --- Beach Please wristbands: our side (see wristband.py) ----------------------
+
+
+class Wristband(SQLModel, table=True):
+    """Which wristband is linked to which account, and how syncing with Beach Please is going."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    code: str = Field(unique=True, index=True)  # BP-XXXX-XXXX, the provider's wristband id
+    user_id: int = Field(foreign_key="user.id", unique=True)  # one band per account, one account per band
+    linked_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    last_synced_at: datetime | None = None  # real time of the last successful fetch
+    sync_failures: int = 0
+    retry_at: datetime | None = None  # backoff: don't call the provider again before this
+
+
+class SyncedTransaction(SQLModel, table=True):
+    """Our copy of a provider transaction. The provider's id is the key, so repeats are dropped."""
+
+    id: str = Field(primary_key=True)
+    wristband_code: str = Field(index=True)
+    timestamp: datetime = Field(index=True)
+    type: str
+    vendor: str
+    zone: str
+    items: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))
+    total: int
+    currency: str = "RON"
+    refund_of: str | None = Field(default=None, index=True)
+    synced_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class WristbandLink(SQLModel):
+    code: str = Field(min_length=4, max_length=40)
+
+
+class ProductOut(SQLModel):
+    id: str
+    name_en: str
+    name_ro: str
+    emoji: str
+    price: int  # bani
+    category: str
+    volume_ml: int
+    alcohol_units: float
+
+
+class TxItemOut(SQLModel):
+    product_id: str
+    name: str
+    category: str
+    quantity: int
+    unit_price: int
+    volume_ml: int
+
+
+class TransactionOut(SQLModel):
+    id: str
+    timestamp: datetime
+    type: str
+    vendor: str
+    zone: str
+    items: list[TxItemOut]
+    total: int
+    currency: str
+    refund_of: str | None
+    refunded: bool
+
+
+class WristbandOut(SQLModel):
+    code: str
+    linked_at: datetime
+    simulated: bool  # True: SIMULATED DATA from the fake Beach Please API
+    stale: bool  # the provider couldn't be reached; this is the last known state
+    last_synced_at: datetime | None
+    recent: list[TransactionOut]
+
+
+class ConsumptionTotals(SQLModel):
+    """What was bought this festival day (08:00 to 08:00), refunds taken out, repeats counted once.
+
+    Plain data from the wristbands. What it means for the avatar is decided elsewhere.
+    """
+
+    scope: str  # "me" | "crew"
+    people: int  # how many wristbands these totals come from
+    day_started_at: datetime
+    as_of: datetime  # festival time
+    simulated: bool  # True: SIMULATED DATA from the fake Beach Please API
+    stale: bool  # a provider couldn't be reached; this is the last known state
+    last_synced_at: datetime | None
+    water_ml: int
+    soft_drinks_ml: int
+    energy_drinks: int  # energy drinks and coffee
+    alcoholic_drinks: int
+    alcohol_units: float  # 1 unit = 10 g of pure alcohol
+    food_items: int
+    merch_items: int
+    purchases: int
+    refunds: int
+    last_water_at: datetime | None
+    last_food_at: datetime | None
+    last_alcohol_at: datetime | None
+    last_energy_drink_at: datetime | None

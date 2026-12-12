@@ -1,0 +1,181 @@
+.wb-page {
+  max-width: 440px;
+}
+
+.wb-fake {
+  display: inline-block;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #fff4d6;
+  color: #7a5800;
+  font-size: 0.75rem;
+}
+
+.wb-switch {
+  display: inline-flex;
+  margin-bottom: 0.3rem;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.wb-switch button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wb-switch button.active {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.wb-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.wb-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.6rem 0.4rem;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.wb-stat-emoji {
+  font-size: 1.5rem;
+}
+
+.wb-products {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.wb-product {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 1.4rem;
+}
+
+.wb-product:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.wb-product-name {
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.wb-paid {
+  color: #1a7f37;
+  font-weight: 600;
+}
+
+.wb-recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.wb-recent li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.wb-recent-what {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (prefers-color-scheme: dark) {
+  .wb-product {
+    background: #2a2a2a;
+    color: inherit;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  .wb-stat,
+  .wb-switch {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .wb-switch button.active {
+    background: #444;
+  }
+}
+
+.wb-sim {
+  border: 2px dashed rgba(0, 0, 0, 0.12);
+  border-radius: 16px;
+  padding: 0.75rem;
+}
+
+.wb-sim h3 {
+  margin: 0.9rem 0 0.2rem;
+  font-size: 0.9rem;
+}
+
+.wb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.wb-chips button {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  background: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.wb-chips button.active {
+  background: #ff8a3d;
+  border-color: #ff8a3d;
+  color: #fff;
+}
+
+.wb-refund {
+  border: 0;
+  background: none;
+  color: #b3261e;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.wb-refunded .wb-recent-what {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .wb-chips button {
+    background: #2a2a2a;
+    color: inherit;
+  }
+}

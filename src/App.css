@@ -43,20 +43,21 @@
   gap: 8px;
 }
 
-/* Quick actions in the dock: Wrapped (seasonal), share, studio. */
+/* Quick actions in the dock: Wrapped (seasonal), share, wardrobe. */
 .home-dock {
   display: flex;
   flex-direction: row;
   /* "safe" keeps the first pill reachable when the row overflows. */
   justify-content: safe center;
   gap: 6px;
-  /* Three pills never fit one row on a narrow phone: scroll sideways instead
-     of wrapping into a tall stack. The mask fades the cut-off edge so a pill
-     reads as "more this way" instead of looking clipped.
-     (Once the row fits, the fade sits over empty space.) */
+  /* The three pills fit one row on ordinary phones thanks to the tighter
+     .home-dock button padding; on anything narrower (tiny screens, big
+     system fonts) the row wraps instead of being scrolled sideways. The
+     overflow-x below stays only as a last-resort valve for a single pill
+     wider than the screen; the mask then sits over empty space. */
+  flex-wrap: wrap;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-right: 0.6rem;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
 }
@@ -67,6 +68,16 @@
 
 .home-dock .share-box {
   margin: 0;
+}
+
+/* One row, no sideways scrolling (#88 follow-up): a touch less horizontal
+   padding and the share pill's own 0.85rem label size, so all three read at
+   the same size and fit one row on ordinary phones. On anything narrower
+   (tiny screens, big system fonts) the row wraps instead of scrolling. */
+.home-dock button {
+  padding-left: 0.75em;
+  padding-right: 0.75em;
+  font-size: 0.85rem;
 }
 
 .home-pill {

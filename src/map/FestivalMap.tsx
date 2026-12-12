@@ -1279,7 +1279,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                     <h3>{selected.meetup.label}</h3>
                     <p className="fmap-card-note">
                       {t("mapMeetupBy")} {selected.meetup.set_by_name} ·{" "}
-                      {new Date(selected.meetup.updated_at).toLocaleTimeString()}
+                      {shiftToFestival(selected.meetup.updated_at).toLocaleTimeString()}
                     </p>
                     <p className="fmap-card-meta">
                       {distanceNote(selected.meetup.lat, selected.meetup.lon)}
@@ -1345,7 +1345,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                     <p className="fmap-card-meta">
                       {distanceNote(selected.friend.lat, selected.friend.lon)} ·{" "}
                       {isStale(selected.friend.updated_at) ? t("mapLastSeen") : t("mapUpdated")}:{" "}
-                      {new Date(selected.friend.updated_at).toLocaleTimeString()}
+                      {shiftToFestival(selected.friend.updated_at).toLocaleTimeString()}
                       {isStale(selected.friend.updated_at) && ` (${t("mapStaleHint")})`}
                     </p>
                   </>

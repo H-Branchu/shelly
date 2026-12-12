@@ -104,7 +104,7 @@ Environment overrides:
   imported by `wristband.py`), `wristband_sim.py` (dev/demo-only simulator),
   `clock.py` (festival time: days run 08:00 to 08:00),
   `proximity.py` (crew "apart" timer from live locations: >150 m apart,
-  together again <100 m, only fresh in-festival positions count),
+  together again <100 m, only in-festival fixes younger than 15 min count),
   `crew_avatar.py` (the crew's shared Shelly: average of members' reported
   vitals + apart timer + opted-in crew totals, state kept per crew in
   `CrewShelly`), `avatar_engine.py` (the server's copy of

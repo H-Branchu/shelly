@@ -12,6 +12,7 @@ from shelly_backend.models import AvatarVitals, CrewProximity, UserLocation
 from shelly_backend.proximity import (
     APART_METERS,
     LOCATION_TTL,
+    PROXIMITY_TTL,
     TOGETHER_METERS,
     haversine_m,
     max_spread_m,
@@ -256,6 +257,34 @@ def test_stale_locations_are_ignored(client):
         gen.close()
     out = client.get("/api/crew/avatar", headers=ana).json()
     assert out["apart_since"] is None and out["members_located"] == 1
+
+
+def test_apart_timer_stops_on_a_stale_fix(client):
+    """A phone that went offline must not keep the crew apart on an old fix.
+
+    The map may still show it as "last seen" for an hour (LOCATION_TTL), but the
+    timer needs a fix that still describes where someone is now.
+    """
+    ana, bob = _crew(client, "ghost_ana", "ghost_bob")
+    _at(client, ana, STAGE)
+    _at(client, bob, east(400))
+    assert client.get("/api/crew/avatar", headers=ana).json()["apart_since"] is not None
+
+    gen, session = _session(client)
+    try:
+        bob_id = client.get("/api/auth/me", headers=bob).json()["id"]
+        row = session.get(UserLocation, bob_id)
+        assert row is not None
+        row.updated_at = datetime.now(UTC) - PROXIMITY_TTL - timedelta(minutes=1)
+        session.add(row)
+        session.commit()
+    finally:
+        gen.close()
+
+    out = client.get("/api/crew/avatar", headers=ana).json()
+    # Not enough live positions to tell: back to "together", and the timer is gone.
+    assert out["apart_since"] is None and out["members_located"] == 1
+    assert out["crew_split_minutes"] == 0
 
 
 def test_another_crew_never_leaks_in(client):

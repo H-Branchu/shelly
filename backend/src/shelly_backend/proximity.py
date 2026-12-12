@@ -5,9 +5,10 @@ phone can't tell that on its own (it only sees its own GPS), so the server keeps
 one `apart_since` per crew and every phone reads the same timer.
 
 Rules, each chosen so Shelly never punishes people unfairly:
-- Only fresh positions count (LOCATION_TTL), and only positions inside the
-  festival area: a crewmate still at home before the festival, or a laptop on
-  the pitch stage, is not "apart".
+- Only fresh positions count (PROXIMITY_TTL, 15 min), and only positions inside
+  the festival area: a crewmate still at home before the festival, or a laptop on
+  the pitch stage, is not "apart". A phone that stopped uploading stops holding
+  the timer apart.
 - Fewer than two people sharing means "can't tell", which counts as together.
   Not sharing your location must never make Shelly sad.
 - Hysteresis: apart above APART_METERS, together again only below
@@ -26,6 +27,13 @@ from .models import CrewMember, CrewProximity, UserLocation
 # A shared position stops being "live" after this. Crew reads never return older
 # rows, so closing the app or losing signal does not leave a ghost dot behind.
 LOCATION_TTL = timedelta(hours=1)
+
+# The apart timer is stricter than the map: a dot may stay on screen as "last
+# seen" for an hour, but a fix that old no longer says where someone is *now*.
+# Phones upload every few seconds while sharing, so 15 quiet minutes mean the
+# phone is off or offline; treating that as "still apart" would keep counting
+# time nobody can vouch for. The timer restarts when sharing resumes.
+PROXIMITY_TTL = timedelta(minutes=15)
 
 # Same line as the map's "crew spread" pill (CREW_APART_METERS in festivalData.ts).
 APART_METERS = 150
@@ -66,9 +74,11 @@ def inside_festival(lat: float, lon: float) -> bool:
     return b["south"] <= lat <= b["north"] and b["west"] <= lon <= b["east"]
 
 
-def is_fresh(session: Session, loc: UserLocation, now: datetime) -> bool:
-    """A live position: updated within LOCATION_TTL, or held by the god panel."""
-    return _utc(loc.updated_at) >= now - LOCATION_TTL or pinned_location(session, loc.user_id)
+def is_fresh(
+    session: Session, loc: UserLocation, now: datetime, ttl: timedelta = LOCATION_TTL
+) -> bool:
+    """A live position: updated within `ttl`, or held by the god panel."""
+    return _utc(loc.updated_at) >= now - ttl or pinned_location(session, loc.user_id)
 
 
 def crew_points(session: Session, crew_id: int, now: datetime) -> list[tuple[float, float]]:
@@ -77,7 +87,7 @@ def crew_points(session: Session, crew_id: int, now: datetime) -> list[tuple[flo
     points: list[tuple[float, float]] = []
     for user_id in member_ids:
         loc = session.get(UserLocation, user_id)
-        if loc is None or not is_fresh(session, loc, now):
+        if loc is None or not is_fresh(session, loc, now, PROXIMITY_TTL):
             continue
         if inside_festival(loc.lat, loc.lon):
             points.append((loc.lat, loc.lon))

@@ -39,17 +39,22 @@ export function useCrewAvatar(
   const last = useRef<LastVitalsReport>(null);
   const latest = useRef(report);
   latest.current = report;
+  // A fetch that was in flight when the crew was left must not write the old
+  // crew's Shelly back into the cache: the next crew would draw it briefly.
+  const member = useRef(inCrew);
+  member.current = inCrew;
 
   const refresh = useCallback(async () => {
     try {
       const next = await crewAvatarApi.get();
+      if (!member.current) return;
       setShared(next);
       setFetchedAt(Date.now());
       writeCachedCrewAvatar(next);
     } catch (err) {
       // 404: we're not in a crew any more (left on another phone). Anything
       // else is festival wifi: keep the cached Shelly.
-      if (err instanceof ApiError && err.status === 404) {
+      if (err instanceof ApiError && err.status === 404 && member.current) {
         setShared(null);
         writeCachedCrewAvatar(null);
       }

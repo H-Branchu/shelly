@@ -826,3 +826,59 @@
 .fx-death-caption {
   animation: fx-bsod-pop 0.45s ease-out 0.9s both;
 }
+
+.shelly-wing-left {
+  transform-origin: 92px 150px;
+  animation: shelly-wing-flap-l 0.24s ease-in-out infinite alternate;
+}
+
+.shelly-wing-right {
+  transform-origin: 228px 150px;
+  animation: shelly-wing-flap-r 0.24s ease-in-out infinite alternate;
+}
+
+.fx-burp-bubble {
+  transform-origin: 176px 153px;
+  animation: fx-burp-pop 1.8s ease-out forwards;
+}
+
+.fx-hyper-sparks {
+  animation: shelly-wing-flap-l 0.35s ease-in-out infinite alternate;
+}
+
+@keyframes shelly-wing-flap-l {
+  from {
+    transform: rotate(-10deg) scale(0.96);
+  }
+  to {
+    transform: rotate(14deg) scale(1.04);
+  }
+}
+
+@keyframes shelly-wing-flap-r {
+  from {
+    transform: rotate(10deg) scale(0.96);
+  }
+  to {
+    transform: rotate(-14deg) scale(1.04);
+  }
+}
+
+@keyframes fx-burp-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) translate(0, 6px);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.08) translate(4px, -4px);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1) translate(8px, -12px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9) translate(12px, -22px);
+  }
+}

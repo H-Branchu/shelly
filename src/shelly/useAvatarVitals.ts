@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { STORAGE_PREFIX } from "../api";
+import {
+  evaluateAvatarState,
+  SURVIVAL_THRESHOLD,
+  type FestivalVitalsInput,
+} from "./avatarEngine";
+import type { ShellyActionAnimation } from "./types";
+
+const VITALS_KEY = `${STORAGE_PREFIX}avatarVitals`;
+
+type StoredVitals = Omit<FestivalVitalsInput, "nowMs"> & {
+  simOffsetMs: number;
+};
+
+function defaultVitals(): StoredVitals {
+  return {
+    uvIndex: 8,
+    uvExposureMinutes: 15,
+    inShade: false,
+    waterPurchases: 2,
+    minutesSinceLastWater: 25,
+    foodPurchasesRecent: 1,
+    crewSplitMinutes: 0,
+    energyDrinkAtMs: null,
+    alcoholDrinkAtMs: null,
+    everDroppedBelowThreshold: false,
+    simOffsetMs: 0,
+  };
+}
+
+function readStoredVitals(): StoredVitals {
+  try {
+    const raw = localStorage.getItem(VITALS_KEY);
+    if (!raw) return defaultVitals();
+    return { ...defaultVitals(), ...(JSON.parse(raw) as Partial<StoredVitals>) };
+  } catch {
+    return defaultVitals();
+  }
+}
+
+export function useAvatarVitals() {
+  const [vitals, setVitals] = useState<StoredVitals>(readStoredVitals);
+  const [clockMs, setClockMs] = useState(() => Date.now());
+  const [activeAction, setActiveAction] = useState<ShellyActionAnimation | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(VITALS_KEY, JSON.stringify(vitals));
+  }, [vitals]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setClockMs(Date.now()), 15_000);
+    return () => {
+      window.clearInterval(id);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const triggerAction = useCallback((action: ShellyActionAnimation, durationMs = 1900) => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    setActiveAction(action);
+    timerRef.current = window.setTimeout(() => {
+      setActiveAction(null);
+      timerRef.current = null;
+    }, durationMs);
+  }, []);
+
+  const nowMs = clockMs + vitals.simOffsetMs;
+
+  const evaluation = useMemo(
+    () => evaluateAvatarState({ ...vitals, nowMs }),
+    [vitals, nowMs],
+  );
+
+  // Persist if health ever dropped below threshold so early-ticket tracking stays honest.
+  useEffect(() => {
+    if (!evaluation.aboveThreshold && !vitals.everDroppedBelowThreshold) {
+      setVitals((prev) => ({ ...prev, everDroppedBelowThreshold: true }));
+    }
+  }, [evaluation.aboveThreshold, vitals.everDroppedBelowThreshold]);
+
+  const drinkWater = useCallback(() => {
+    triggerAction("drink_water", 1800);
+    setVitals((prev) => ({
+      ...prev,
+      waterPurchases: prev.waterPurchases + 1,
+      minutesSinceLastWater: 0,
+    }));
+  }, [triggerAction]);
+
+  const eatFood = useCallback(() => {
+    setVitals((prev) => {
+      const nextFood = prev.foodPurchasesRecent + 1;
+      triggerAction(nextFood >= 3 ? "burp" : "eat_food", 1850);
+      return { ...prev, foodPurchasesRecent: nextFood };
+    });
+  }, [triggerAction]);
+
+  const drinkEnergy = useCallback(() => {
+    triggerAction("energy_boost", 1900);
+    setVitals((prev) => ({
+      ...prev,
+      energyDrinkAtMs: Date.now() + prev.simOffsetMs,
+    }));
+  }, [triggerAction]);
+
+  const drinkAlcohol = useCallback(() => {
+    triggerAction("drink_potion", 2000);
+    setVitals((prev) => ({
+      ...prev,
+      alcoholDrinkAtMs: Date.now() + prev.simOffsetMs,
+    }));
+  }, [triggerAction]);
+
+  const addSunExposure = useCallback(
+    (minutes = 45) => {
+      setVitals((prev) => {
+        const nextUv = prev.uvExposureMinutes + minutes;
+        if (nextUv >= 45 && prev.uvIndex >= 6 && !prev.inShade) {
+          triggerAction("get_burnt", 1800);
+        }
+        return { ...prev, inShade: false, uvExposureMinutes: nextUv };
+      });
+    },
+    [triggerAction],
+  );
+
+  const toggleShade = useCallback(() => {
+    setVitals((prev) => ({
+      ...prev,
+      inShade: !prev.inShade,
+      uvExposureMinutes: !prev.inShade ? 0 : prev.uvExposureMinutes,
+    }));
+  }, []);
+
+  const toggleDehydration = useCallback(() => {
+    setVitals((prev) => ({
+      ...prev,
+      minutesSinceLastWater: prev.minutesSinceLastWater >= 90 ? 10 : 120,
+      waterPurchases: prev.minutesSinceLastWater >= 90 ? Math.max(1, prev.waterPurchases) : 0,
+    }));
+  }, []);
+
+  const toggleCrewSplit = useCallback(() => {
+    setVitals((prev) => ({
+      ...prev,
+      crewSplitMinutes: prev.crewSplitMinutes > 30 ? 0 : 45,
+    }));
+  }, []);
+
+  const advanceTimeMinutes = useCallback((minutes: number) => {
+    setVitals((prev) => ({
+      ...prev,
+      simOffsetMs: prev.simOffsetMs + minutes * 60_000,
+    }));
+    setClockMs(Date.now());
+  }, []);
+
+  const resetVitals = useCallback(() => {
+    setActiveAction(null);
+    setVitals(defaultVitals());
+  }, []);
+
+  return {
+    vitals,
+    evaluation,
+    activeAction,
+    threshold: SURVIVAL_THRESHOLD,
+    drinkWater,
+    eatFood,
+    drinkEnergy,
+    drinkAlcohol,
+    addSunExposure,
+    toggleShade,
+    toggleDehydration,
+    toggleCrewSplit,
+    advanceTimeMinutes,
+    resetVitals,
+  };
+}

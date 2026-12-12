@@ -236,6 +236,22 @@ export function evaluateStatePose(state: ShellyBaseState, t: number): RigPose {
       pose.shadow.sx = 1.05;
       break;
     }
+
+    case "hyper": {
+      const hover = (Math.sin(t * 7.5) + 1) * 0.5;
+      const zip = Math.sin(t * 14);
+      pose.body.y = -14 - hover * 10;
+      pose.body.rot = zip * 3.5;
+      pose.body.sx = 0.98 + hover * 0.04;
+      pose.body.sy = 1.03 - hover * 0.03;
+      pose.armL.rot = 26 + hover * 20;
+      pose.armR.rot = -26 - hover * 20;
+      pose.legL.rot = 10 + hover * 8;
+      pose.legR.rot = -10 - hover * 8;
+      pose.hat.y = -3 * hover;
+      pose.shadow.sx = 0.78 - hover * 0.12;
+      break;
+    }
   }
 
   return pose;
@@ -334,6 +350,29 @@ export function evaluateActionPose(
       pose.forearmR.rot = 28 * hold;
       pose.shadow.sx = 1 - 0.24 * floatUp;
       pose.shadow.sy = 1 - 0.18 * floatUp;
+      break;
+    }
+
+    case "burp": {
+      const swell = envelope(p, 0.06, 0.32, 0.55, 0.92);
+      const pop = envelope(p, 0.35, 0.52, 0.72, 0.95);
+      pose.body.y = 4 * swell - 6 * pop;
+      pose.body.sx = 1 + 0.18 * swell;
+      pose.body.sy = 1 - 0.05 * swell + 0.06 * pop;
+      pose.armL.rot = -18 * swell + 28 * pop;
+      pose.armR.rot = 18 * swell - 28 * pop;
+      pose.shadow.sx = 1 + 0.2 * swell;
+      break;
+    }
+
+    case "energy_boost": {
+      const boost = envelope(p, 0.04, 0.26, 0.82, 1);
+      const flutter = Math.sin(p * Math.PI * 10) * boost;
+      pose.body.y = -18 * boost + flutter * 3;
+      pose.body.rot = flutter * 4;
+      pose.armL.rot = 48 * boost + flutter * 14;
+      pose.armR.rot = -48 * boost - flutter * 14;
+      pose.shadow.sx = 1 - 0.28 * boost;
       break;
     }
   }

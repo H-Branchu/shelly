@@ -5,13 +5,22 @@
   overflow: hidden;
 }
 
-/* Bottom dock over Shelly's scene: Wrapped (seasonal), share, studio. */
-.home-dock {
+/* Bottom stack over Shelly's scene: quick actions dock and the vitals panel. */
+.home-bottom {
   position: absolute;
   z-index: 6;
   left: 50%;
   bottom: 1.1rem;
   transform: translateX(-50%);
+  width: min(94%, 680px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Quick actions in the dock: Wrapped (seasonal), share, studio. */
+.home-dock {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -29,6 +38,108 @@
 .home-chips {
   display: flex;
   gap: 6px;
+}
+
+.home-vitals-dock {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.94);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
+  padding: 0.65rem 0.8rem;
+  box-shadow: 0 3px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.vitals-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+}
+
+.vitals-ticket {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+}
+
+.vitals-ticket.ok {
+  background: var(--mint);
+}
+
+.vitals-ticket.warn {
+  background: var(--danger);
+}
+
+.vitals-bar-wrap {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: #e9ecef;
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+
+.vitals-bar-fill {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.vitals-bar-fill.ok {
+  background: var(--mint);
+}
+
+.vitals-bar-fill.low {
+  background: var(--danger);
+}
+
+.vitals-threshold-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2.5px;
+  background: var(--ink);
+}
+
+.vitals-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.vitals-pill {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-weight: 700;
+  border: 1.5px solid var(--ink);
+}
+
+.vitals-pill.buff {
+  background: var(--sun);
+}
+
+.vitals-pill.nerf {
+  background: var(--danger);
+}
+
+.vitals-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.vitals-actions button {
+  font-size: 0.76rem;
+  padding: 0.28rem 0.55rem;
 }
 
 /* Settings and any other scrolling page. */

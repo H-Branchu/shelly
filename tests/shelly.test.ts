@@ -39,10 +39,10 @@ function expectFinitePose(pose: RigPose) {
 }
 
 describe("shelly catalogue", () => {
-  test("ships 6 shell skins, 8 states, 6 actions and 4 death animations", () => {
+  test("ships 6 shell skins, 9 states, 8 actions and 4 death animations", () => {
     expect(SHELL_SKINS).toHaveLength(6);
-    expect(SHELLY_STATES).toHaveLength(8);
-    expect(SHELLY_ACTIONS).toHaveLength(6);
+    expect(SHELLY_STATES).toHaveLength(9);
+    expect(SHELLY_ACTIONS).toHaveLength(8);
     expect(SHELLY_DEATHS).toHaveLength(4);
   });
 

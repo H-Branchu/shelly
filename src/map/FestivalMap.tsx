@@ -5,7 +5,6 @@ import {
   useState,
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
 } from "react";
 import { STORAGE_PREFIX, type CrewMeetupPin, type CrewMemberLocation } from "../api";
 import { useLang } from "../auth/i18n";
@@ -54,8 +53,6 @@ import {
   MedicalCrossIcon,
   MeetupBeacon,
   MeetupPinIcon,
-  NorthArrowIcon,
-  ResetViewIcon,
   ServiceBuilding,
   ShareIcon,
   ShellIcon,
@@ -64,9 +61,10 @@ import {
   TrashIcon,
   WaterIcon,
   YouBeacon,
-  ZoomInIcon,
-  ZoomOutIcon,
 } from "./MapBuildings";
+import type { ViewBox } from "./mapView";
+import { MapControls } from "./MapControls";
+import { useMapView } from "./useMapView";
 import "./map.css";
 
 type SortMode = "plan" | "closest";
@@ -76,8 +74,6 @@ type SelectedTarget =
   | { kind: "edition"; place: EditionPlace }
   | { kind: "friend"; friend: CrewMemberLocation }
   | { kind: "meetup"; meetup: CrewMeetupPin };
-
-type ViewBox = { x: number; y: number; w: number; h: number };
 
 type FestivalMapProps = {
   /**
@@ -95,6 +91,7 @@ const FAVORITES_KEY = `${STORAGE_PREFIX}mapFavorites`;
 const LOCAL_MEETUP_KEY = `${STORAGE_PREFIX}localMeetup`;
 const MIN_VIEW_W = Math.round(140 * 0.75 ** 4);
 const MAX_VIEW_W = Math.round(MAP_SIZE * 0.75 ** 4);
+const VIEW_LIMITS = { minW: MIN_VIEW_W, maxW: MAX_VIEW_W };
 const NEAREST_ZOOM_W = Math.round(MIN_VIEW_W / 0.75);
 const DEFAULT_VIEW_W = Math.round(MAP_SIZE * 0.75 ** 7);
 const DEFAULT_VIEW: ViewBox = {
@@ -200,32 +197,6 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
-/** Keep the viewBox inside the festival venue bounds: never zoom out past full-venue view. */
-function clampView(v: ViewBox): ViewBox {
-  const w = clamp(v.w, MIN_VIEW_W, MAX_VIEW_W);
-  const margin = w * 0.08;
-  const minPos = -margin;
-  const maxPos = MAP_SIZE - w + margin;
-  return {
-    x: clamp(v.x, minPos, maxPos),
-    y: clamp(v.y, minPos, maxPos),
-    w,
-    h: w,
-  };
-}
-
-function zoomView(v: ViewBox, factor: number, anchor?: { fx: number; fy: number }): ViewBox {
-  const nextW = clamp(v.w * factor, MIN_VIEW_W, MAX_VIEW_W);
-  const fx = anchor?.fx ?? 0.5;
-  const fy = anchor?.fy ?? 0.5;
-  return clampView({
-    x: v.x + (v.w - nextW) * fx,
-    y: v.y + (v.h - nextW) * fy,
-    w: nextW,
-    h: nextW,
-  });
-}
-
 export function FestivalMap({ showFriends = false, currentUsername }: FestivalMapProps) {
   const { lang, t } = useLang();
   const crewLocations = useCrewLocations();
@@ -261,20 +232,22 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [directoryOpen, setDirectoryOpen] = useState(false);
 
-  const [view, setView] = useState<ViewBox>(DEFAULT_VIEW);
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const dragRef = useRef<{
-    startX: number;
-    startY: number;
-    vx: number;
-    vy: number;
-    sx: number;
-    sy: number;
-    moved: boolean;
-  } | null>(null);
-  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
-  const pinchRef = useRef<{ distance: number; w: number } | null>(null);
-  const suppressClickRef = useRef(false);
+  const {
+    view,
+    setView,
+    svgRef,
+    zoomBy,
+    reset: resetView,
+    focusOn,
+    canZoomIn,
+    canZoomOut,
+    wasDragged,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onDoubleClick: onSvgDoubleClick,
+    onKeyDown: onMapKey,
+  } = useMapView({ limits: VIEW_LIMITS, initial: DEFAULT_VIEW });
 
   const favSet = useMemo(() => new Set(favorites), [favorites]);
 
@@ -418,12 +391,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
   /** Center target slightly above the middle when the floating inspector card is open. */
   function focusOnCoords(lon: number, lat: number, size = 320, withCardOffset = true) {
     const [x, y] = projectCoords([lon, lat]);
-    const yBias = withCardOffset ? 0.39 : 0.5;
-    setView(clampView({ x: x - size / 2, y: y - size * yBias, w: size, h: size }));
-  }
-
-  function zoomBy(factor: number, anchor?: { fx: number; fy: number }) {
-    setView((prev) => zoomView(prev, factor, anchor));
+    focusOn(x, y, size, withCardOffset ? 0.39 : 0.5);
   }
 
   function handleNearest(category: ServiceCategory) {
@@ -452,84 +420,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
     setView(fitPointsViewBox(pts, 280));
   }
 
-  function onPointerDown(e: PointerEvent<SVGSVGElement>) {
-    if ((e.target as HTMLElement).closest("[data-marker]")) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (pointersRef.current.size === 2) {
-      const [a, b] = [...pointersRef.current.values()];
-      pinchRef.current = {
-        distance: Math.hypot(b.x - a.x, b.y - a.y),
-        w: view.w,
-      };
-      dragRef.current = null;
-      return;
-    }
-
-    if (e.button !== 0) return;
-    dragRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      vx: view.x,
-      vy: view.y,
-      sx: view.w / Math.max(1, rect.width),
-      sy: view.h / Math.max(1, rect.height),
-      moved: false,
-    };
-  }
-
-  function onPointerMove(e: PointerEvent<SVGSVGElement>) {
-    if (pointersRef.current.has(e.pointerId)) {
-      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    }
-
-    if (pointersRef.current.size === 2 && pinchRef.current) {
-      const [a, b] = [...pointersRef.current.values()];
-      const dist = Math.hypot(b.x - a.x, b.y - a.y);
-      if (dist > 0 && pinchRef.current.distance > 0) {
-        const nextW = clamp(pinchRef.current.w * (pinchRef.current.distance / dist), MIN_VIEW_W, MAX_VIEW_W);
-        setView((prev) =>
-          clampView({
-            x: prev.x + (prev.w - nextW) / 2,
-            y: prev.y + (prev.h - nextW) / 2,
-            w: nextW,
-            h: nextW,
-          }),
-        );
-      }
-      return;
-    }
-
-    const d = dragRef.current;
-    if (!d) return;
-    if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 5) {
-      d.moved = true;
-      suppressClickRef.current = true;
-    }
-    setView((prev) =>
-      clampView({
-        ...prev,
-        x: d.vx - (e.clientX - d.startX) * d.sx,
-        y: d.vy - (e.clientY - d.startY) * d.sy,
-      }),
-    );
-  }
-
-  function onPointerUp(e: PointerEvent<SVGSVGElement>) {
-    pointersRef.current.delete(e.pointerId);
-    if (pointersRef.current.size < 2) pinchRef.current = null;
-    if (dragRef.current?.moved) {
-      window.setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 0);
-    }
-    dragRef.current = null;
-  }
-
   function onSvgClick(e: MouseEvent<SVGSVGElement>) {
-    if (suppressClickRef.current) return;
+    if (wasDragged()) return;
     if ((e.target as HTMLElement).closest("[data-marker]")) return;
 
     if (droppingPin) {
@@ -551,56 +443,13 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
     }
   }
 
-  function onSvgDoubleClick(e: MouseEvent<SVGSVGElement>) {
-    if ((e.target as HTMLElement).closest("[data-marker]")) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const fx = (e.clientX - rect.left) / Math.max(1, rect.width);
-    const fy = (e.clientY - rect.top) / Math.max(1, rect.height);
-    zoomBy(0.65, { fx, fy });
-  }
-
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const step = view.w * 0.14;
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setView((v) => clampView({ ...v, y: v.y - step }));
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setView((v) => clampView({ ...v, y: v.y + step }));
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      setView((v) => clampView({ ...v, x: v.x - step }));
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      setView((v) => clampView({ ...v, x: v.x + step }));
-    } else if (e.key === "+" || e.key === "=") {
-      e.preventDefault();
-      zoomBy(0.75);
-    } else if (e.key === "-") {
-      e.preventDefault();
-      zoomBy(1.33);
-    } else if (e.key === "0") {
-      e.preventDefault();
-      setView(DEFAULT_VIEW);
-    } else if (e.key === "Escape") {
+    if (onMapKey(e)) return;
+    if (e.key === "Escape") {
       if (droppingPin) setDroppingPin(false);
       else if (selected) setSelected(null);
     }
   }
-
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const onWheel = (e: globalThis.WheelEvent) => {
-      e.preventDefault();
-      const rect = svg.getBoundingClientRect();
-      const fx = (e.clientX - rect.left) / Math.max(1, rect.width);
-      const fy = (e.clientY - rect.top) / Math.max(1, rect.height);
-      setView((prev) => zoomView(prev, e.deltaY < 0 ? 0.84 : 1.19, { fx, fy }));
-    };
-    svg.addEventListener("wheel", onWheel, { passive: false });
-    return () => svg.removeEventListener("wheel", onWheel);
-  }, []);
 
   const markerScale = view.w / MAP_SIZE;
   const buildingScale = clamp(Math.pow(markerScale, 0.72) * 1.15, 0.36, 1.15);
@@ -1128,35 +977,13 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               })()}
           </svg>
 
-          <div className="fmap-north" aria-hidden="true">
-            <NorthArrowIcon size={13} />
-            <span>N</span>
-          </div>
-
-          <div className="fmap-zoom-controls">
-            <button
-              type="button"
-              aria-label={t("mapZoomIn")}
-              disabled={view.w <= MIN_VIEW_W + 1}
-              onClick={() => zoomBy(0.75)}
-            >
-              <ZoomInIcon size={18} />
-            </button>
-            <button
-              type="button"
-              aria-label={t("mapZoomOut")}
-              disabled={view.w >= MAX_VIEW_W - 1}
-              onClick={() => zoomBy(1.33)}
-            >
-              <ZoomOutIcon size={18} />
-            </button>
-            <button
-              type="button"
-              aria-label={t("mapResetView")}
-              onClick={() => setView(DEFAULT_VIEW)}
-            >
-              <ResetViewIcon size={17} />
-            </button>
+          <MapControls
+            canZoomIn={canZoomIn}
+            canZoomOut={canZoomOut}
+            onZoomIn={() => zoomBy(0.75)}
+            onZoomOut={() => zoomBy(1.33)}
+            onReset={resetView}
+          >
             <button
               type="button"
               className="fmap-locate-btn"
@@ -1169,7 +996,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
             >
               <LocateMeIcon size={18} />
             </button>
-          </div>
+          </MapControls>
 
           <div className="fmap-bottom-hud">
             <div className="fmap-key">

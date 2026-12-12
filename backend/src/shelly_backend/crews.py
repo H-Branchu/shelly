@@ -105,6 +105,7 @@ def _crew_out(session: Session, crew: Crew) -> CrewOut:
                 id=u.id,  # type: ignore[arg-type]
                 username=u.username,
                 display_name=u.display_name,
+                avatar_url=u.avatar_url,
                 is_owner=u.id == crew.owner_id,
                 joined_at=_utc(m.joined_at),
             )

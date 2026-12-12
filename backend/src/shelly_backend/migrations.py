@@ -31,6 +31,8 @@ from typing import NamedTuple
 
 from sqlalchemy import Connection, Engine, inspect, text
 
+from .avatars import random_default_avatar
+
 log = logging.getLogger("shelly.migrations")
 
 
@@ -51,8 +53,20 @@ def _add_user_avatar_url(conn: Connection) -> None:
     add_column_if_missing(conn, "user", "avatar_url", "VARCHAR")
 
 
+def _backfill_default_avatars(conn: Connection) -> None:
+    # Accounts made before every user got a random picture. Only NULLs, so a
+    # picture someone chose is never overwritten, and a rerun finds nothing.
+    ids = conn.execute(text('SELECT id FROM "user" WHERE avatar_url IS NULL')).scalars().all()
+    for user_id in ids:
+        conn.execute(
+            text('UPDATE "user" SET avatar_url = :url WHERE id = :id AND avatar_url IS NULL'),
+            {"url": random_default_avatar(), "id": user_id},
+        )
+
+
 MIGRATIONS: list[Migration] = [
     Migration(1, "add user.avatar_url", _add_user_avatar_url),
+    Migration(2, "backfill random default avatars", _backfill_default_avatars),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1].version

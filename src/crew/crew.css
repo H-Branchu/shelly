@@ -187,6 +187,7 @@
 
 .crew-avatar {
   flex: none;
+  overflow: hidden;
   width: 2.5rem;
   height: 2.5rem;
   border: var(--stroke-ctl) solid var(--hairline);
@@ -196,6 +197,13 @@
   font-weight: 700;
   font-size: 1.1rem;
   background: var(--peach);
+}
+
+.crew-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .crew-members li:nth-child(4n + 2) .crew-avatar {

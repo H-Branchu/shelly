@@ -218,10 +218,6 @@ const strings = {
     pfpSaved: "Profile picture saved!",
     close: "Close",
     // home
-    serverLabel: "Server",
-    serverChecking: "checking…",
-    serverOnline: "online",
-    serverOffline: "offline",
     devTools: "Dev tools",
     // permissions checklist
     permTitle: "Before we hit the beach",
@@ -748,10 +744,6 @@ const strings = {
     pfpSaved: "Poza de profil a fost salvată!",
     close: "Închide",
     // home
-    serverLabel: "Server",
-    serverChecking: "se verifică…",
-    serverOnline: "online",
-    serverOffline: "offline",
     devTools: "Unelte de dev",
     // permissions checklist
     permTitle: "Înainte să ieșim pe plajă",

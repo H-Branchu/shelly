@@ -217,3 +217,30 @@ class CrewOut(SQLModel):
     invite_expires_at: datetime
     max_size: int
     members: list[CrewMemberOut]
+
+
+# --- live crew locations ---------------------------------------------------------
+
+
+class UserLocation(SQLModel, table=True):
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    lat: float
+    lon: float
+    accuracy: float | None = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class LocationUpdate(SQLModel):
+    lat: float = Field(ge=-90.0, le=90.0)
+    lon: float = Field(ge=-180.0, le=180.0)
+    accuracy: float | None = Field(default=None, ge=0.0)
+
+
+class CrewMemberLocationOut(SQLModel):
+    user_id: int
+    username: str
+    display_name: str
+    lat: float
+    lon: float
+    accuracy: float | None = None
+    updated_at: datetime

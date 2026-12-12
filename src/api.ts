@@ -237,3 +237,24 @@ export const crewApi = {
   leave: () => request<void>("/crew/leave", { method: "POST" }),
   removeMember: (id: number) => request<Crew>(`/crew/members/${id}`, { method: "DELETE" }),
 };
+
+// --- live crew locations -----------------------------------------------------
+
+export type CrewMemberLocation = {
+  user_id: number;
+  username: string;
+  display_name: string;
+  lat: number;
+  lon: number;
+  accuracy: number | null;
+  updated_at: string;
+};
+
+export const locationApi = {
+  update: (lat: number, lon: number, accuracy?: number | null) =>
+    request<CrewMemberLocation>("/location", {
+      method: "PUT",
+      body: JSON.stringify({ lat, lon, accuracy: accuracy ?? null }),
+    }),
+  crewLocations: () => request<CrewMemberLocation[]>("/crew/locations"),
+};

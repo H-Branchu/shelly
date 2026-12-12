@@ -14,6 +14,7 @@ from .auth import demo_enabled, router as auth_router, seed_demo_accounts
 from .battery import router as battery_router
 from .crews import cleanup_orphans, router as crew_router, seed_demo_crew
 from .db import engine, get_session, init_db
+from .locations import router as locations_router, seed_demo_locations
 from .models import Greeting, GreetingCreate
 from .notifications import router as notifications_router
 
@@ -28,6 +29,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if demo_enabled():
             seed_demo_accounts(session)
             seed_demo_crew(session)
+            seed_demo_locations(session)
     yield
 
 
@@ -71,6 +73,7 @@ api.include_router(auth_router)
 api.include_router(battery_router)
 api.include_router(notifications_router)
 api.include_router(crew_router)
+api.include_router(locations_router)
 app.include_router(api)
 
 STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))

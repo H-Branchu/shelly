@@ -6,6 +6,7 @@ import { AuthGate } from "./auth/AuthGate";
 import { AuthProvider } from "./auth/AuthContext";
 import { CrewProvider } from "./crew/CrewContext";
 import { CrewGate } from "./crew/CrewGate";
+import { OfflineMapModal } from "./map/OfflineMapModal";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
@@ -17,6 +18,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
           </CrewGate>
         </CrewProvider>
       </AuthGate>
+      <OfflineMapModal />
     </AuthProvider>
   </React.StrictMode>,
 );

@@ -23,6 +23,7 @@ tauri-plugin-opener = "2"
 tauri-plugin-steps = { path = "plugins/steps" }
 tauri-plugin-notification = "2"
 tauri-plugin-phone-activity = { path = "plugins/phone-activity" }
+tauri-plugin-instagram-share = { path = "plugins/instagram-share" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

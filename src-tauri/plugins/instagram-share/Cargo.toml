@@ -1,0 +1,20 @@
+[package]
+name = "tauri-plugin-instagram-share"
+version = "0.1.0"
+edition = "2021"
+links = "tauri-plugin-instagram-share"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[package.metadata.platforms.support]
+android = { level = "partial", notes = "Android; opens Instagram Stories" }
+ios = { level = "none" }
+macos = { level = "none" }
+linux = { level = "none" }
+windows = { level = "none" }

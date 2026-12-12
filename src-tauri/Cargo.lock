@@ -3094,6 +3094,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-geolocation",
+ "tauri-plugin-instagram-share",
  "tauri-plugin-notification",
  "tauri-plugin-opener",
  "tauri-plugin-phone-activity",
@@ -3514,6 +3515,16 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tauri-plugin-instagram-share"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

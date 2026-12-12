@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 11+ hides other apps unless we declare them: needed to detect Instagram. -->
+    <queries>
+        <package android:name="com.instagram.android" />
+    </queries>
+    <application>
+        <!-- Instagram can only read our image through a content:// URI. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.shelly.storyshare"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/story_share_paths" />
+        </provider>
+    </application>
+</manifest>

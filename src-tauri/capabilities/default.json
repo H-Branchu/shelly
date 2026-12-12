@@ -8,6 +8,7 @@
     "opener:default",
     "steps:default",
     "notification:default",
-    "phone-activity:default"
+    "phone-activity:default",
+    "instagram-share:default"
   ]
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { crewErrorKey, useLang, type StringKey } from "../auth/i18n";
 import { useCrew } from "./CrewContext";
+import { ShellyStage } from "../shelly/ShellyStage";
 import { CrewQr } from "./CrewQr";
 import { formatCode, inviteLink } from "./invite";
 import "./crew.css";
@@ -150,9 +151,7 @@ export function CrewPage() {
   return (
     <main className="crew-page">
       <header className="crew-header">
-        <div className="crew-emoji" aria-hidden>
-          🐚
-        </div>
+        <ShellyStage size={190} className="crew-stage" />
         {editing ? (
           <form className="crew-rename" onSubmit={submitRename}>
             <input

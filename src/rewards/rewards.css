@@ -1,0 +1,359 @@
+/* Daily goals & story streak, in the same cards as the rest of the crew tab. */
+
+.rw-card,
+.rw-story {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rw-card h2,
+.rw-story h2 {
+  margin-bottom: 0;
+}
+
+.rw-small {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.rw-intro {
+  margin-top: -0.35rem;
+}
+
+.rw-note {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  background: var(--sky-soft);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
+  font-weight: 600;
+}
+
+/* --- today ---------------------------------------------------------------- */
+
+.rw-today {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  background: var(--sun-soft);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
+}
+
+.rw-today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rw-badge {
+  min-width: 3.2rem;
+  padding: 0.15rem 0.55rem;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font-weight: 700;
+  text-align: center;
+}
+
+.rw-badge.rw-good {
+  background: var(--mint);
+}
+
+.rw-badge.rw-bad {
+  background: var(--pink-soft);
+}
+
+.rw-bar {
+  position: relative;
+  height: 14px;
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.rw-bar-fill {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.rw-bar-fill.rw-good {
+  background: var(--mint);
+}
+
+.rw-bar-fill.rw-bad {
+  background: var(--coral);
+}
+
+/* The goal line the average has to reach. */
+.rw-bar-goal {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--ink);
+}
+
+.rw-prize {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 600;
+}
+
+.rw-prize img,
+.rw-code img {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 12px;
+  padding: 3px;
+}
+
+/* --- the five days -------------------------------------------------------- */
+
+.rw-days {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rw-day {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.4rem 0.15rem;
+  background: var(--paper);
+  border: var(--stroke-ctl) solid var(--ink-faint);
+  border-radius: var(--r-ctl);
+  text-align: center;
+  font-size: 0.72rem;
+}
+
+.rw-day img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.rw-day-n {
+  font-weight: 700;
+}
+
+.rw-day-goal {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.rw-day-status {
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  line-height: 1.1;
+}
+
+.rw-day.rw-s-today {
+  background: var(--sun-soft);
+  border-color: var(--ink);
+}
+
+.rw-day.rw-s-won {
+  background: var(--mint-soft);
+  border-color: var(--ink);
+}
+
+.rw-day.rw-s-won .rw-day-status {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.rw-day.rw-s-missed {
+  opacity: 0.6;
+}
+
+.rw-day.rw-s-missed img,
+.rw-day.rw-s-upcoming img {
+  filter: grayscale(1);
+}
+
+/* --- codes ---------------------------------------------------------------- */
+
+.rw-codes h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.rw-codes ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.rw-code {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem;
+  background: var(--mint-soft);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
+}
+
+.rw-code-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.rw-code-text small {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+}
+
+.rw-code-text code {
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.rw-copy {
+  flex: none;
+  padding: 0.35rem 0.7rem;
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 999px;
+  box-shadow: var(--lift-sm);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rw-copy:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* --- story streak --------------------------------------------------------- */
+
+.rw-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.rw-grid th {
+  font-weight: 700;
+  text-align: center;
+}
+
+.rw-grid tbody th {
+  max-width: 7rem;
+  overflow: hidden;
+  padding-right: 0.4rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rw-grid tbody th::first-letter {
+  text-transform: uppercase;
+}
+
+.rw-grid td {
+  text-align: center;
+}
+
+.rw-grid .rw-now {
+  background: var(--sun-soft);
+}
+
+.rw-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: var(--stroke-ctl) solid var(--ink-faint);
+  border-radius: 50%;
+  background: var(--white);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.rw-dot-done {
+  background: var(--mint);
+  border-color: var(--ink);
+}
+
+.rw-dot-missed {
+  background: var(--pink-soft);
+}
+
+.rw-entered,
+.rw-done {
+  margin: 0;
+  font-weight: 700;
+}
+
+.rw-entered {
+  padding: 0.6rem 0.8rem;
+  background: var(--lav-soft);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
+}
+
+/* --- demo day switcher ---------------------------------------------------- */
+
+.rw-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.55rem;
+  background: var(--lav-soft);
+  border: var(--stroke-ctl) dashed var(--ink);
+  border-radius: var(--r-inner);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.rw-demo span {
+  margin-right: 0.2rem;
+}
+
+.rw-demo button {
+  min-width: 2rem;
+  padding: 0.2rem 0.45rem;
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rw-demo button[aria-pressed="true"] {
+  background: var(--lav);
+}
+
+/* --- Home chip ------------------------------------------------------------ */
+
+.rw-chip {
+  cursor: pointer;
+  font: inherit;
+}

@@ -499,3 +499,91 @@ class ConsumptionTotals(SQLModel):
     last_food_at: datetime | None
     last_alcohol_at: datetime | None
     last_energy_drink_at: datetime | None
+
+
+# --- daily goals & sponsor rewards ----------------------------------------------
+
+
+class HealthSample(SQLModel, table=True):
+    """Shelly's health as one crew member's phone saw it, at most every few minutes.
+
+    A festival day's result is the crew's average of these, so a short dip
+    doesn't ruin the day but a bad day overall does."""
+
+    __table_args__ = (UniqueConstraint("user_id", "day", "slot"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    day: int  # festival day, 1..5
+    # Which few-minute window of the day it belongs to: one sample per window
+    # per person, so leaving the app open doesn't count more than opening it.
+    slot: int
+    percent: int
+    recorded_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class HealthReport(SQLModel):
+    percent: int = Field(ge=0, le=100)
+
+
+class RewardCode(SQLModel, table=True):
+    """A sponsor code a crew member won on a festival day. One per person per day."""
+
+    __table_args__ = (UniqueConstraint("user_id", "day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    day: int
+    code: str = Field(unique=True, max_length=32)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class StoryShare(SQLModel, table=True):
+    """Someone shared Shelly's status to their story on a festival day."""
+
+    __table_args__ = (UniqueConstraint("user_id", "day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    day: int
+    shared_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class RewardDayOut(SQLModel):
+    day: int
+    date: str  # ISO date the festival day starts on
+    goal: int  # percent the crew's average must reach
+    reward: str  # key the app translates, e.g. "water_free"
+    sponsor: str  # logo under /sponsors, or "beach-please"
+    # upcoming | today | won | missed
+    status: str
+    average: float | None
+    samples: int
+
+
+class RewardCodeOut(SQLModel):
+    day: int
+    reward: str
+    sponsor: str
+    code: str
+
+
+class StoryMemberOut(SQLModel):
+    user_id: int
+    display_name: str
+    days: list[bool]
+
+
+class RewardsOut(SQLModel):
+    festival_start: str
+    festival_days: int
+    # 0 before the festival, 1..5 during it, 6 once it's over.
+    current_day: int
+    days: list[RewardDayOut]
+    codes: list[RewardCodeOut]
+    story: list[StoryMemberOut]
+    shared_today: bool
+    # Everyone in the crew shared their story every day: the crew is in the
+    # giveaway for next year's tickets.
+    giveaway_entered: bool
+    demo: bool

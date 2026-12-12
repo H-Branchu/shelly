@@ -18,6 +18,7 @@ from .db import engine, get_session, init_db
 from .locations import router as locations_router, seed_demo_locations
 from .models import Greeting, GreetingCreate
 from .notifications import router as notifications_router
+from .rewards import router as rewards_router
 from .stats import router as stats_router, seed_demo_stats
 from .wristband import router as wristband_router
 from .wristband_sim import router as sim_router, seed_demo_wristbands
@@ -87,6 +88,7 @@ api.include_router(crew_router)
 api.include_router(locations_router)
 api.include_router(stats_router)
 api.include_router(alerts_router)
+api.include_router(rewards_router)
 api.include_router(wristband_router)
 api.include_router(sim_router)  # 404 unless SHELLY_SIM=1 or SHELLY_DEMO=1
 app.include_router(api)

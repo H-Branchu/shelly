@@ -1,8 +1,10 @@
 """Daily weather (UV index + rain probability) backed by the free Open-Meteo API."""
 
 import json
+import threading
+import time
+from http.client import HTTPException as HttpClientError
 from typing import Annotated, Any
-from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -12,7 +14,17 @@ from pydantic import BaseModel
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 TIMEOUT_SECONDS = 10
 
+# Open-Meteo needs no API key, refreshes its forecast every ~15 minutes and
+# snaps requests to a 1-11 km grid. Caching for a few minutes per ~110 m cell
+# therefore loses no accuracy, but keeps a single backend (and flaky festival
+# wifi) from issuing one upstream request per GPS jitter of every phone.
+CACHE_TTL_SECONDS = 600
+CACHE_MAX_ENTRIES = 256
+
 router = APIRouter(prefix="/weather", tags=["weather"])
+
+_cache: dict[tuple[float, float], tuple[float, dict[str, Any]]] = {}
+_cache_lock = threading.Lock()
 
 
 class DailyWeather(BaseModel):
@@ -38,7 +50,7 @@ def uv_level(uv: float | None) -> str | None:
     return "extreme"
 
 
-def fetch_open_meteo(latitude: float, longitude: float) -> dict[str, Any]:
+def _request_open_meteo(latitude: float, longitude: float) -> dict[str, Any]:
     query = urlencode(
         {
             "latitude": latitude,
@@ -51,8 +63,31 @@ def fetch_open_meteo(latitude: float, longitude: float) -> dict[str, Any]:
     try:
         with urlopen(f"{OPEN_METEO_URL}?{query}", timeout=TIMEOUT_SECONDS) as resp:
             return json.load(resp)
-    except (URLError, TimeoutError, ValueError) as exc:
+    except (OSError, ValueError, HttpClientError) as exc:
+        # URLError/HTTPError/socket timeouts are OSErrors, bad JSON is a
+        # ValueError and truncated chunked bodies are http.client errors.
+        # Never surface a provider hiccup (or flaky festival wifi) as a 500.
         raise HTTPException(status_code=502, detail="Weather provider unavailable") from exc
+
+
+def fetch_open_meteo(latitude: float, longitude: float) -> dict[str, Any]:
+    """Return the provider payload for a location, cached briefly per grid cell."""
+    key = (round(latitude, 3), round(longitude, 3))
+    now = time.monotonic()
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit is not None and now - hit[0] < CACHE_TTL_SECONDS:
+            return hit[1]
+
+    payload = _request_open_meteo(*key)
+
+    with _cache_lock:
+        if len(_cache) >= CACHE_MAX_ENTRIES:
+            # Anyone can hit this unauthenticated route with arbitrary
+            # coordinates, so the cache must never grow without bound.
+            _cache.clear()
+        _cache[key] = (now, payload)
+    return payload
 
 
 def parse_daily(payload: dict[str, Any]) -> DailyWeather:
@@ -67,7 +102,9 @@ def parse_daily(payload: dict[str, Any]) -> DailyWeather:
             rain_probability=rain,
             timezone=payload["timezone"],
         )
-    except (KeyError, IndexError, TypeError) as exc:
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        # ValueError also covers pydantic's ValidationError when the provider
+        # starts returning a different shape (e.g. a numeric date).
         raise HTTPException(status_code=502, detail="Unexpected weather provider response") from exc
 
 
@@ -76,5 +113,9 @@ def get_weather(
     lat: Annotated[float, Query(ge=-90, le=90)],
     lon: Annotated[float, Query(ge=-180, le=180)],
 ) -> DailyWeather:
-    """Today's max UV index and max rain probability (%) for a location."""
+    """Today's max UV index and max rain probability (%) for a location.
+
+    `timezone=auto` makes Open-Meteo pick the location's timezone and return
+    today's local date, so the answer does not depend on the server's clock.
+    """
     return parse_daily(fetch_open_meteo(lat, lon))

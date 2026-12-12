@@ -4,24 +4,13 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import type { ShellyActionAnimation, ShellyBaseState } from "../shelly/types";
-import { buildAstronaut } from "./astronaut";
 
-const TINT: Record<ShellyBaseState, number> = {
-  idle: 0x39ff14,
-  hyper: 0xc6ff00,
-  sunburnt: 0xff7a1a,
-  dry: 0xffc21a,
-  sleepy: 0x1f7a45,
-  sad: 0x2f8fff,
-  fat: 0x8dff6a,
-  drunk: 0xb04cff,
-  low_health: 0xff2e45,
-};
-
-export type AstroScene = {
-  set(state: ShellyBaseState, action: ShellyActionAnimation | null): void;
-  dispose(): void;
+/** Where the floor is on screen, so the drawn astronaut can stand on it. */
+export type StageFit = {
+  /** Pixels from the bottom of the stage to the floor under the astronaut. */
+  floor: number;
+  /** Pixels per unit of height there. */
+  unit: number;
 };
 
 const NOISE_VERT = `
@@ -37,7 +26,7 @@ const NOISE_VERT = `
   }`;
 
 /** A wide cone of light through haze: bright at the lamp, soft at the edges. */
-function beam(topX: number, topY: number, z: number, length: number, radius: number) {
+function beam(radius: number) {
   const material = new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color(0x39ff14) }, uPower: { value: 1 }, uTime: { value: 0 } },
     vertexShader: NOISE_VERT,
@@ -55,10 +44,9 @@ function beam(topX: number, topY: number, z: number, length: number, radius: num
     depthWrite: false,
     side: THREE.FrontSide,
   });
-  const geometry = new THREE.CylinderGeometry(0.07, radius, length, 64, 1, true);
-  geometry.translate(0, -length / 2, 0);
+  const geometry = new THREE.CylinderGeometry(0.07, radius, 1, 64, 1, true);
+  geometry.translate(0, -0.5, 0);
   const cone = new THREE.Mesh(geometry, material);
-  cone.position.set(topX, topY, z);
   return { cone, material };
 }
 
@@ -113,59 +101,27 @@ async function logoTexture(): Promise<THREE.CanvasTexture> {
   return t;
 }
 
-/** What the glossy helmet and visor reflect: a dark hall with a few big lamps. */
-function reflections(renderer: THREE.WebGLRenderer): THREE.Texture {
-  const room = new THREE.Scene();
-  room.background = new THREE.Color(0x050807);
-  const panel = (color: number, power: number, w: number, h: number, x: number, y: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    room.add(m);
-  };
-  panel(0x39ff14, 3, 1.2, 7, -6, 2, 2);
-  panel(0x39ff14, 3, 1.2, 7, 6, 2, 1);
-  panel(0xffffff, 2.5, 5, 1.4, -1, 6, 4);
-  panel(0xffffff, 1.2, 1, 3, 4, 1, 6);
-  panel(0x39ff14, 0.5, 10, 0.4, 0, -1, 7);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const texture = pmrem.fromScene(room, 0.02).texture;
-  pmrem.dispose();
-  return texture;
-}
-
-export function createAstroScene(host: HTMLElement): AstroScene {
+export function createAstroScene(host: HTMLElement, onFit: (fit: StageFit) => void): () => void {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   const ratio = Math.min(window.devicePixelRatio, 1.75);
   renderer.setPixelRatio(ratio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
   renderer.domElement.className = "astro-canvas";
-  renderer.domElement.setAttribute("role", "img");
-  renderer.domElement.setAttribute("aria-label", "Shelly the astronaut on the Beach Please stage");
+  renderer.domElement.setAttribute("aria-hidden", "true");
   host.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x010302);
-  scene.environment = reflections(renderer);
-  scene.environmentIntensity = 0.75;
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 
-  // lights on the astronaut: white from the front, green from both sides behind
+  // light on the floor
   scene.add(new THREE.HemisphereLight(0xdfffe0, 0x060a06, 0.35));
-  const key = new THREE.DirectionalLight(0xffffff, 1.9);
-  key.position.set(-2.5, 5, 5);
-  key.castShadow = true;
-  scene.add(key);
-  const rims = [-1, 1].map((s) => {
+  const rims = [-1, 1].map((side) => {
     const rim = new THREE.DirectionalLight(0x39ff14, 2.4);
-    rim.position.set(4 * s, 3, -2.5);
+    rim.position.set(4 * side, 3, -2.5);
     scene.add(rim);
     return rim;
   });
-
-  const astro = buildAstronaut();
-  scene.add(astro.root);
 
   // back of the stage
   const wall = ledWall();
@@ -199,15 +155,14 @@ export function createAstroScene(host: HTMLElement): AstroScene {
   haze.scale.set(8, 5, 1);
   scene.add(haze);
 
-  // two huge beams, mirrored, swinging together
-  const beams = [-1, 1].map((s) => {
-    const b = beam(2.15 * s, 5.7, -1.8, 7.5, 1.35);
+  // two huge beams from the upper corners, mirrored, swinging together
+  const beams = [-1, 1].map((side) => {
+    const b = beam(1.45);
     scene.add(b.cone);
-    const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xcaffc0, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
-    lamp.position.copy(b.cone.position);
-    lamp.scale.set(1.3, 1.3, 1);
+    const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xcaffc0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    lamp.scale.set(1.5, 1.5, 1);
     scene.add(lamp);
-    return { ...b, side: s };
+    return { ...b, lamp, side, aim: 0 };
   });
 
   // glossy black stage floor
@@ -218,7 +173,6 @@ export function createAstroScene(host: HTMLElement): AstroScene {
   const gloss = new THREE.Mesh(new THREE.PlaneGeometry(30, 18), new THREE.MeshStandardMaterial({ color: 0x020402, roughness: 0.9, transparent: true, opacity: 0.86 }));
   gloss.rotation.x = -Math.PI / 2;
   gloss.position.set(0, 0.002, 3);
-  gloss.receiveShadow = true;
   scene.add(gloss);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(30, 0.025, 0.025), halo);
   edge.position.set(0, 0.01, -3.1);
@@ -260,15 +214,28 @@ export function createAstroScene(host: HTMLElement): AstroScene {
     camera.position.set(0, 1.9, distance);
     camera.lookAt(0, 2.18, 0);
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    // Put each lamp exactly in its top corner, whatever the shape of the screen.
+    for (const b of beams) {
+      const ray = new THREE.Vector3(b.side, 1, 0.5).unproject(camera).sub(camera.position);
+      const corner = camera.position.clone().addScaledVector(ray, (-1.8 - camera.position.z) / ray.z);
+      b.cone.position.copy(corner);
+      b.lamp.position.copy(corner);
+      const toX = 0.25 * b.side - corner.x;
+      const toY = -0.3 - corner.y;
+      b.aim = Math.atan2(toX, -toY);
+      b.cone.scale.y = Math.hypot(toX, toY) * 1.08;
+    }
+
+    const y = (height: number) => ((1 - new THREE.Vector3(0, height, 0).project(camera).y) / 2) * h;
+    onFit({ floor: h - y(0), unit: (y(0) - y(2.95)) / 2.95 });
   };
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   resize();
 
-  let state: ShellyBaseState = "idle";
-  let busy = false;
   const clock = new THREE.Clock();
-  const color = new THREE.Color(TINT.idle);
 
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let last = 0;
@@ -278,32 +245,11 @@ export function createAstroScene(host: HTMLElement): AstroScene {
     if (now - last < 31) return;
     last = now;
     const t = clock.getElapsedTime();
-    color.lerp(new THREE.Color(TINT[state]), 0.06);
-    astro.accent.emissive.copy(color);
-    astro.visor.color.copy(color).multiplyScalar(0.06);
-
-    const down = state === "low_health";
-    const tired = state === "sleepy";
-    const speed = state === "hyper" || busy ? 4 : tired ? 0.8 : 1.6;
-    const breathe = Math.sin(t * speed);
-    astro.root.position.y = state === "hyper" ? 0.22 + breathe * 0.06 : 0;
-    astro.root.rotation.y = -0.16 + Math.sin(t * 0.45) * 0.2;
-    astro.root.rotation.z = state === "drunk" ? Math.sin(t * 2) * 0.09 : down ? -0.07 : 0;
-    astro.head.position.y = 1.9 + breathe * 0.012;
-    astro.head.rotation.y = Math.sin(t * 0.7 + 1) * 0.14;
-    astro.head.rotation.x = tired || down ? 0.24 : Math.sin(t * 0.5) * 0.03;
-    astro.armL.rotation.z = -0.04 - breathe * 0.025;
-    astro.armR.rotation.z = 0.04 + breathe * 0.025;
-    astro.armR.rotation.x = busy ? -0.9 + Math.sin(t * 9) * 0.15 : 0;
-    astro.jets.visible = state === "hyper";
-    astro.jets.scale.y = 1 + Math.sin(t * 30) * 0.12;
-    astro.crack.visible = down;
-
     // One shared, gentle dip in the lights now and then (never fast enough to hurt).
     const cycle = t % 6;
     const dip = still ? 1 : cycle > 5.1 && cycle < 5.3 ? 0.55 : cycle > 5.55 && cycle < 5.75 ? 0.7 : 1;
     for (const b of beams) {
-      b.cone.rotation.z = b.side * (-0.36 + (still ? 0 : Math.sin(t * 0.5) * 0.15));
+      b.cone.rotation.z = b.aim + b.side * (still ? 0 : Math.sin(t * 0.5) * 0.11);
       b.material.uniforms.uPower.value = dip;
       b.material.uniforms.uTime.value = t;
     }
@@ -316,12 +262,7 @@ export function createAstroScene(host: HTMLElement): AstroScene {
     composer.render();
   });
 
-  return {
-    set(next, action) {
-      state = next;
-      busy = action !== null;
-    },
-    dispose() {
+  return () => {
       alive = false;
       renderer.setAnimationLoop(null);
       observer.disconnect();
@@ -334,13 +275,11 @@ export function createAstroScene(host: HTMLElement): AstroScene {
           mat.dispose();
         }
       });
-      scene.environment?.dispose();
       mirror.dispose();
       bloom.dispose();
       composer.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
-    },
   };
 }

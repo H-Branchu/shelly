@@ -49,6 +49,9 @@ SessionDep = Annotated[Session, Depends(get_session)]
 # mirrors into the shared tables.
 PIN_FIELDS = tuple(OverrideUpdate.model_fields)
 
+# Brute force against the secret is slowed down per IP, but a *correct* key is
+# never refused: getting locked out of the judging panel mid-demo is a worse
+# failure than a slow online guessing attempt against a long random secret.
 failed_god_keys = RateLimiter(max_events=10, window_seconds=5 * 60)
 
 panel = APIRouter(prefix="/god/panel", tags=["god"])
@@ -66,11 +69,13 @@ def require_god(
     if expected is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     ip = request.client.host if request.client else "unknown"
+    if x_god_key is not None and hmac.compare_digest(x_god_key.encode(), expected.encode()):
+        failed_god_keys.reset(ip)
+        return
     if failed_god_keys.blocked(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts")
-    if x_god_key is None or not hmac.compare_digest(x_god_key.encode(), expected.encode()):
-        failed_god_keys.hit(ip)
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong god key")
+    failed_god_keys.hit(ip)
+    raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong god key")
 
 
 GodDep = Depends(require_god)

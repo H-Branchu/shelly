@@ -40,10 +40,19 @@ def test_panel_needs_the_right_key(client):
     assert client.get("/api/god/panel/users", headers=KEY).status_code == 200
 
 
-def test_wrong_keys_are_rate_limited(client):
+def test_wrong_keys_never_lock_out_the_right_one(client):
     for _ in range(10):
         client.get("/api/god/panel/users", headers={"X-God-Key": "nope"})
-    assert client.get("/api/god/panel/users", headers=KEY).status_code == 429
+    # Even from a blocked IP, the right key opens the panel (and clears the
+    # budget), so a demo can never be interrupted by an earlier typo.
+    assert client.get("/api/god/panel/users", headers=KEY).status_code == 200
+    assert client.get("/api/god/panel/users", headers=KEY).status_code == 200
+
+
+def test_wrong_keys_are_still_rate_limited(client):
+    for _ in range(10):
+        assert client.get("/api/god/panel/users", headers={"X-God-Key": "nope"}).status_code == 401
+    assert client.get("/api/god/panel/users", headers={"X-God-Key": "nope"}).status_code == 429
 
 
 def test_users_table_lists_everyone(client):

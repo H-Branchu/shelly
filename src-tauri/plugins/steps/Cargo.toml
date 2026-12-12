@@ -1,0 +1,18 @@
+[package]
+name = "tauri-plugin-steps"
+version = "0.1.0"
+description = "Tauri plugin exposing the user's step count, refreshed every 5 minutes"
+edition = "2024"
+links = "tauri-plugin-steps"
+
+[dependencies]
+tauri = { version = "2" }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+tokio = { version = "1", features = ["time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["time", "macros", "rt", "test-util"] }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

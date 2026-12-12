@@ -1,4 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  onStepsError,
+  onStepsUpdated,
+  requestPermission,
+  startTracking,
+  type StepsReading,
+} from "tauri-plugin-steps-api";
 import reactLogo from "./assets/react.svg";
 import { api, type Greeting } from "./api";
 import { useLiveLocation } from "./useLiveLocation";
@@ -19,6 +26,9 @@ function App() {
     refreshOnce,
   } = useLiveLocation();
 
+  const [reading, setReading] = useState<StepsReading | null>(null);
+  const [stepsError, setStepsError] = useState("");
+
   const refresh = useCallback(async () => {
     try {
       await api.health();
@@ -34,6 +44,26 @@ function App() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    const offs = [
+      onStepsUpdated((r) => {
+        setReading(r);
+        setStepsError("");
+      }),
+      onStepsError(setStepsError),
+    ];
+    return () => offs.forEach((p) => p.then((off) => off()));
+  }, []);
+
+  async function startSteps() {
+    try {
+      await requestPermission();
+      await startTracking();
+    } catch (e) {
+      setStepsError(String(e));
+    }
+  }
 
   async function greet() {
     if (!name.trim()) return;
@@ -131,6 +161,15 @@ function App() {
           </div>
         )}
       </section>
+
+      <h2>Steps today</h2>
+      <p>
+        {reading
+          ? `${reading.steps} (updated ${new Date(reading.end).toLocaleTimeString()})`
+          : "—"}
+      </p>
+      <button onClick={startSteps}>Start tracking (every 5 min)</button>
+      {stepsError && <p>{stepsError}</p>}
     </main>
   );
 }

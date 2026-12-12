@@ -1,0 +1,10 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Allows reading the step count and controlling the 5-minute refresh."
+permissions = [
+    "allow-get-steps",
+    "allow-start-tracking",
+    "allow-stop-tracking",
+    "allow-request-permission",
+]

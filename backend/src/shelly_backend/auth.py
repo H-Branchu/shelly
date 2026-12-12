@@ -22,6 +22,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, delete, select
 
 from .db import get_session
@@ -178,7 +179,13 @@ def signup(body: SignupRequest, session: SessionDep, request: Request) -> AuthRe
         password_hash=hash_password(body.password),
     )
     session.add(user)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        # The pre-check above can lose a race with a concurrent signup for the
+        # same username; the unique index is the source of truth.
+        session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "That username is taken") from None
     session.refresh(user)
     return _issue_token(session, user)
 

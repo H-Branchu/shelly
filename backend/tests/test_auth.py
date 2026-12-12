@@ -1,6 +1,7 @@
 import pytest
 
 from shelly_backend import auth as auth_module
+from shelly_backend.models import User
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +39,41 @@ def test_signup_validation(client):
     assert signup(client, username="ab").status_code == 422
     assert signup(client, password="123").status_code == 422
     assert signup(client, username="has space").status_code == 422
+
+
+def test_signup_username_length_is_checked_after_trim(client):
+    # Padding must not bypass the 3 character minimum.
+    assert signup(client, username=" a ").status_code == 422
+    assert signup(client, username="  ab  ").status_code == 422
+    assert signup(client, username="   ").status_code == 422
+    # Padding is still fine when the trimmed name is long enough.
+    res = signup(client, username="  Abc  ")
+    assert res.status_code == 201
+    assert res.json()["user"]["username"] == "abc"
+
+
+def test_signup_race_losing_the_unique_check_returns_409(client, monkeypatch):
+    assert signup(client).status_code == 201  # "shelly" now exists
+
+    real_select = auth_module.select
+
+    def stale_select(*args, **kwargs):
+        """Make the pre-check miss, as if another signup committed just after it."""
+        return real_select(*args, **kwargs).where(User.id == -1)
+
+    monkeypatch.setattr(auth_module, "select", stale_select)
+    res = signup(client)
+    assert res.status_code == 409
+    assert res.json() == {"detail": "That username is taken"}
+    monkeypatch.undo()
+
+    # The failed transaction must not poison later requests.
+    login = client.post(
+        "/api/auth/login", json={"username": "shelly", "password": "beachplease"}
+    )
+    assert login.status_code == 200
+    assert login.json()["user"]["username"] == "shelly"
+    assert signup(client, username="someone_else").status_code == 201
 
 
 def test_signup_requires_age_16(client):

@@ -48,10 +48,16 @@ class SignupRequest(SQLModel):
     # Romania's digital consent age is 16 (GDPR art. 8).
     is_16_or_older: bool
 
+    @field_validator("username", mode="before")
+    @classmethod
+    def strip_username(cls, v: object) -> object:
+        """Trim before the length check, so "  a  " is rejected as too short."""
+        return v.strip() if isinstance(v, str) else v
+
     @field_validator("username")
     @classmethod
     def username_chars(cls, v: str) -> str:
-        if not USERNAME_RE.match(v.strip()):
+        if not USERNAME_RE.match(v):
             raise ValueError("Use only letters, numbers, dots and underscores")
         return v
 

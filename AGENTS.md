@@ -161,8 +161,10 @@ the API under `/api` and the built frontend as static files) and restarts the
 container, then health-checks `/api/health`. **Merging to main deploys to
 production** — don't merge untested code.
 
-Pull requests also run `.github/workflows/android.yml`, which builds a signed
-arm64 APK and updates the `android-pr` prerelease. It needs the
+Every branch push also runs `.github/workflows/android.yml` on the same
+self-hosted runner: it builds a signed arm64 APK and updates the
+`android-builds` prerelease (`shelly-<branch>.apk`). It needs the
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
 `ANDROID_KEY_PASSWORD` repository secrets, plus the `ANDROID_API_URL` variable
-(see README, "Android PR builds").
+(see README, "Android builds"). Keep its caches in `~/.cache/shelly` and
+`~/.gradle` on the runner — deleting them makes builds slow again.

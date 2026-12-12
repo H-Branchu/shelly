@@ -1,0 +1,4 @@
+# Let actionlint know about the custom label on the shell's self-hosted runner.
+self-hosted-runner:
+  labels:
+    - shelly

@@ -67,14 +67,18 @@ A crew is a group of friends who look after one shared Shelly (`src/crew/`, `bac
 - **Shared avatar (for #3):** store the avatar on the crew (`crew_id`), not on users, and let the server apply updates (e.g. `UPDATE ... SET hydration = hydration + 1`) so two members' events at the same time never overwrite each other. New members see the crew's current avatar; someone leaving doesn't reset it.
 - **Demo mode** seeds the crew "Plaja Squad 🌊" (Shelly Demo, Ana, Ioana, Radu). Vlad has no crew, so you can show him scanning the QR and joining live.
 
-## Android PR builds
+## Android builds
 
-Every pull request builds an arm64 APK in `.github/workflows/android.yml` and
-publishes it to the rolling `android-pr` prerelease as
-`shelly-pr-<number>.apk`; the workflow also comments the download link on the
-PR. New commits replace the same asset, and `versionCode` only grows, so the
-new APK installs over the old one without uninstalling.
+Every push to a branch builds an arm64 APK in `.github/workflows/android.yml`
+and replaces `shelly-<branch>.apk` on the rolling `android-builds` prerelease.
+If the branch has an open PR, the workflow also updates a sticky download link
+on it. `versionCode` only grows, so the new APK installs over the old one
+without uninstalling.
 
+- Builds run on the self-hosted `shelly` runner. Toolchains use the runner's
+  persistent tool cache, Rust compiles into `~/.cache/shelly/cargo-target`,
+  Gradle caches into `~/.gradle` (build cache enabled), and bun reuses its
+  install cache, so a warm build only recompiles what changed.
 - The APK talks to `https://shelly.bylazar.com/api` (override with the
   `ANDROID_API_URL` repository variable; `ANDROID_PUBLIC_URL` sets the invite
   QR links). It is built with `tauri android build --apk --target aarch64`,
@@ -83,8 +87,7 @@ new APK installs over the old one without uninstalling.
   `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets. Keep that
   keystore: a different key means phones have to uninstall the old app before
   installing a new build.
-- Fork PRs are skipped (they get no secrets and a read-only token). Rebuild a
-  PR from the Actions tab with the workflow's `pr` input.
+- Rebuild any branch by hand from the Actions tab (`android` → Run workflow).
 
 ## Android screen activity
 

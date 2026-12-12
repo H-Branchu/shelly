@@ -3096,6 +3096,7 @@ dependencies = [
  "tauri-plugin-geolocation",
  "tauri-plugin-notification",
  "tauri-plugin-opener",
+ "tauri-plugin-phone-activity",
  "tauri-plugin-steps",
 ]
 
@@ -3555,6 +3556,16 @@ dependencies = [
  "url",
  "windows",
  "zbus 5.19.0",
+]
+
+[[package]]
+name = "tauri-plugin-phone-activity"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

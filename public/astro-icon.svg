@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.52" r="0.62">
+      <stop offset="0" stop-color="#0f5a1c"/>
+      <stop offset="0.55" stop-color="#06220c"/>
+      <stop offset="1" stop-color="#020503"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#39ff14" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#39ff14" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="helmet" cx="0.36" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#dfe4e8"/>
+      <stop offset="1" stop-color="#6d7680"/>
+    </radialGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a414a"/>
+      <stop offset="1" stop-color="#0d0f12"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5d656e"/>
+      <stop offset="0.35" stop-color="#eef2f5"/>
+      <stop offset="1" stop-color="#59616a"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0.1" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#1d3527"/>
+      <stop offset="0.45" stop-color="#020604"/>
+      <stop offset="1" stop-color="#0c3a18"/>
+    </linearGradient>
+    <clipPath id="visor"><path d="M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <path d="M0 0h150L640 1024H250z" fill="url(#beam)"/>
+  <path d="M1024 0H874L384 1024h390z" fill="url(#beam)"/>
+  <circle cx="512" cy="530" r="418" fill="none" stroke="#39ff14" stroke-width="16" opacity="0.9"/>
+  <circle cx="512" cy="530" r="452" fill="none" stroke="#39ff14" stroke-width="5" opacity="0.45"/>
+  <g transform="translate(512 536) scale(5.05) translate(-160 -94)">
+    <circle cx="160" cy="94" r="59" fill="url(#helmet)" stroke="#07090b" stroke-width="2.5"/>
+    <path d="M197 48a59 59 0 0 1-6 96" fill="none" stroke="#39ff14" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+    <path d="M123 48q37-30 74 0" fill="none" stroke="#1c2127" stroke-width="7" stroke-linecap="round"/>
+    <rect x="146" y="32" width="28" height="13" rx="4" fill="url(#dark)" stroke="#07090b" stroke-width="1.5"/>
+    <rect x="152" y="37" width="16" height="3.5" rx="1.75" fill="#39ff14"/>
+    <circle cx="103" cy="96" r="15" fill="url(#dark)" stroke="#aab2bb" stroke-width="2"/><circle cx="103" cy="96" r="8.5" fill="none" stroke="#39ff14" stroke-width="2.5"/><circle cx="103" cy="96" r="3.5" fill="url(#metal)"/><circle cx="217" cy="96" r="15" fill="url(#dark)" stroke="#aab2bb" stroke-width="2"/><circle cx="217" cy="96" r="8.5" fill="none" stroke="#39ff14" stroke-width="2.5"/><circle cx="217" cy="96" r="3.5" fill="url(#metal)"/>
+    <path d="M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z" fill="url(#glass)" stroke="#07090b" stroke-width="9"/>
+    <path d="M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z" fill="none" stroke="#c9a24a" stroke-width="4.5"/>
+    <g clip-path="url(#visor)">
+      <path d="M122 50l12 0 34 92-30 0z" fill="#39ff14" opacity="0.16"/>
+      <path d="M196 56l8 0-30 84-14 0z" fill="#39ff14" opacity="0.26"/>
+      <path d="M115 118q45-13 90 0" fill="none" stroke="#39ff14" stroke-width="1.2" opacity="0.6"/>
+      <path d="M128 84q6-19 28-22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+      <circle cx="129" cy="96" r="3" fill="#fff" opacity="0.7"/>
+      <circle cx="186" cy="74" r="2" fill="#fff" opacity="0.5"/>
+    </g>
+  </g>
+</svg>

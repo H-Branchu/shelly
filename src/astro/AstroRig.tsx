@@ -117,9 +117,10 @@ function Prop({ action }: { action: ShellyActionAnimation | null }) {
 function VisorFace({ kind }: { kind: "cry" | "drunk" | "thirsty" }) {
   if (kind === "cry")
     return (
-      <g fill="none" stroke={GLOW} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M126 88l19 8-19 8M194 88l-19 8 19 8" />
-        <ellipse className="ar-wail" cx="160" cy="121" rx="11" ry="8" fill="#020604" />
+      <g fill="none" stroke={GLOW} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M122 88l18-6M198 88l-18-6" />
+        <path d="M125 98q10 8 20 0M175 98q10 8 20 0" />
+        <path d="M150 124q10-8 20 0" />
       </g>
     );
   if (kind === "drunk")
@@ -133,11 +134,16 @@ function VisorFace({ kind }: { kind: "cry" | "drunk" | "thirsty" }) {
         <path d="M142 122q6-7 12 0t12 0 12 0" />
       </g>
     );
+  // thirsty: worried eyes fixed on the glass he is imagining, a dry mouth, a bead of sweat
   return (
-    <g fill="none" stroke={GLOW} strokeWidth="4" strokeLinecap="round">
-      <path d="M127 92q9 6 18 0M175 92q9 6 18 0" />
-      <path d="M148 114h24" />
-      <path className="ar-pant" d="M153 114v9q7 8 14 0v-9z" fill="#ff7a9a" stroke="#07090b" strokeWidth="1.5" />
+    <g fill="none" stroke={GLOW} strokeWidth="3.5" strokeLinecap="round">
+      <path d="M121 85l19-6M199 85l-19-6" />
+      <circle cx="133" cy="99" r="8.5" />
+      <circle cx="187" cy="99" r="8.5" />
+      <circle cx="136.5" cy="95.5" r="3.6" fill={GLOW} stroke="none" />
+      <circle cx="190.5" cy="95.5" r="3.6" fill={GLOW} stroke="none" />
+      <path d="M148 123q6-5 12 0t12 0" />
+      <path className="ar-sweat" d="M197 60c4 6 5 9 0 12c-5-3-4-6 0-12z" fill="#7cc4ff" stroke="none" />
     </g>
   );
 }
@@ -159,29 +165,17 @@ function ThoughtOfWater() {
   );
 }
 
-/** The puddle he is standing in. */
-function TearPuddle() {
+/** A few tears rolling down the glass and dripping off the helmet. */
+function Tears() {
   return (
-    <g>
-      <ellipse className="ar-puddle" cx="160" cy="324" rx="132" ry="12" fill="#2f8fff" opacity="0.8" />
-      <path className="ar-flow" d="M44 322q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" fill="none" stroke="#cfeaff" strokeWidth="2" strokeLinecap="round" strokeDasharray="14 12" />
-    </g>
-  );
-}
-
-/** Two cartoon fountains of tears arcing out of his eyes. */
-function TearRiver() {
-  return (
-    <g fill="none" strokeLinecap="round">
-      {[1, -1].map((side) => (
-        <g key={side} transform={side === 1 ? undefined : "translate(320 0) scale(-1 1)"}>
-          <path d="M136 106C112 82 64 140 60 318" stroke="#07090b" strokeWidth="13" />
-          <path d="M136 106C112 82 64 140 60 318" stroke="#3aa0ff" strokeWidth="9" />
-          <path className="ar-flow" d="M136 106C112 82 64 140 60 318" stroke="#d6eeff" strokeWidth="3" strokeDasharray="10 16" />
-          {[[44, 0], [60, 0.3], [76, 0.6]].map(([x, delay]) => (
-            <circle key={x} className="ar-splash" cx={x} cy="316" r="4" fill="#7cc4ff" style={{ animationDelay: `${delay}s` }} />
-          ))}
-        </g>
+    <g fill="#7cc4ff" stroke="#07090b" strokeWidth="1.2">
+      {[[135, 0], [185, 0.6], [135, 1.2], [185, 1.8]].map(([x, delay]) => (
+        <path
+          key={`${x}-${delay}`}
+          className="ar-tear"
+          d={`M${x} 102c5 7 6 11 0 15c-6-4-5-8 0-15z`}
+          style={{ animationDelay: `${delay}s` }}
+        />
       ))}
     </g>
   );
@@ -376,8 +370,6 @@ export function AstroRig({ state, action, wardrobe, style }: Props) {
         <ellipse cx="160" cy="321" rx="72" ry="10" fill="#000" opacity="0.7" />
       </g>
 
-      {sad && <TearPuddle />}
-
       <g ref={bone("root")}>
         <g ref={bone("legL")}>
           <Leg x={141} out={-1} />
@@ -490,6 +482,8 @@ export function AstroRig({ state, action, wardrobe, style }: Props) {
                 </g>
               )}
             </g>
+            {/* drawn before the arms, so the tears run under his hands */}
+            {sad && <Tears />}
             {/* the shell's hats, sat on top of the helmet */}
             {wardrobe && (
               <g transform="translate(160 44) scale(1.12) translate(-160 -68)">
@@ -537,8 +531,6 @@ export function AstroRig({ state, action, wardrobe, style }: Props) {
           <Effects state={state} action={action} />
         </g>
       </g>
-
-      {sad && <TearRiver />}
     </svg>
   );
 }

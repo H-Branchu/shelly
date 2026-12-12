@@ -67,20 +67,26 @@ export function astroActionPose(action: ShellyActionAnimation, p: number): Astro
   return { pose: evaluateActionPose(action, clamp01(p)), puff: 0, forearmL: 0 };
 }
 
-/** Standing there bawling: fists clenched, shoulders shaking, tears flying from his eyes. */
+/** Sniffling, then burying his face in both hands for a sob, then looking up again. */
 function crying(t: number): AstroPose {
   const pose = neutralPose();
-  const sob = Math.sin(t * 10) * (0.55 + 0.45 * Math.sin(t * 1.3));
-  pose.body.y = 6 + sob * 2;
-  pose.hat.rot = sob * 2;
-  pose.armL.rot = 10 + sob * 4;
-  pose.armR.rot = -10 - sob * 4;
-  pose.armL.y = 3;
-  pose.armR.y = 3;
-  return { pose, puff: 0, forearmL: 0 };
+  const cover = hold((t % 7) / 7, 0.2, 0.3, 0.86, 0.96);
+  // elbows fold first, so the hands come up past the chest instead of swinging out wide
+  const tuck = Math.sin(Math.PI * cover) * 95;
+  const sob = Math.sin(t * 9) * (0.25 + 0.75 * cover);
+  pose.body.y = 6 + 2 * cover + sob * 1.6;
+  pose.body.rot = sob * 0.6;
+  pose.hat.y = 8 * cover;
+  pose.hat.rot = sob * 1.5;
+  pose.armR.rot = -8 - 135 * cover - sob * 2;
+  pose.forearmR.rot = -80 * cover - tuck;
+  pose.armL.rot = 8 + 135 * cover + sob * 2;
+  pose.armL.y = 3 * (1 - cover);
+  pose.armR.y = 3 * (1 - cover);
+  return { pose, puff: 0, forearmL: 80 * cover + tuck };
 }
 
-/** Parched: thinner, drooping, panting, and reaching for the water he is imagining. */
+/** Parched: thinner, drooping, and reaching for the water he is imagining. */
 function parched(t: number): AstroPose {
   const pose = neutralPose();
   const sway = Math.sin(t * 1.1);

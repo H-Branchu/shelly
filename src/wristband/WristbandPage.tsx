@@ -259,8 +259,8 @@ export function WristbandPage() {
           </div>
           <p className="crew-small">
             {shown === data.crew ? t("wbCrewTotals") : t("wbOnlyYou")} ·{" "}
-            {shown.people} {t("wbBands")} · {t("wbSince")}{" "}
-            {time(shown.day_started_at)}
+            {shown.people} {t(shown.people === 1 ? "wbOneBand" : "wbBands")} ·{" "}
+            {t("wbSince")} {time(shown.day_started_at)}
           </p>
           <div className="wb-stats">
             <Stat

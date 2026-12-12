@@ -54,6 +54,9 @@ Environment overrides:
   dev/Tauri, `/api` when the backend serves the built frontend.
 - `SHELLY_DB_PATH` — SQLite file. Default `backend/shelly.db`, `/data/shelly.db` in Docker.
 - `SHELLY_DEMO=1` — backend: seed demo accounts and enable demo login.
+- `SHELLY_WRISTBAND_PROVIDER` — backend: cashless provider. The only one today
+  is `mock` (the default), which serves SIMULATED data labelled as such in the
+  app; `/api/sim/*` answers 404 unless `SHELLY_SIM=1` or `SHELLY_DEMO=1`.
 - `VITE_DEMO_LOGIN=1` — frontend: show one-tap demo login buttons (for the pitch).
 - `VITE_WRAPPED_PREVIEW=1` — frontend: unlock Beach Please Wrapped before the
   festival ends (demos only; production follows `FESTIVAL_END`).
@@ -77,13 +80,21 @@ Environment overrides:
 - `src/alerts/` — crew alert buttons (SOS, water, artist on stage, meet at our
   spot). `outbox.ts` keeps unsent alerts in localStorage with backoff, and
   `lastLocation.ts` keeps the SOS fallback fix on the phone only.
+- `src/wristband/` — the Beach Please wristband tab. `WristbandPage.tsx` polls
+  `GET /api/wristband` while it's open and caches the last answer under
+  `shelly.wristband`; `poll.ts` is the backoff schedule (4 s → 1 min).
 - `backend/src/shelly_backend/` — `app.py` (FastAPI app, `/api` router, CORS,
   static serving), `auth.py` (signup/login/tokens/rate limiting/demo mode),
   `db.py` (engine), `models.py` (SQLModel tables and request/response models),
   `notifications.py` (per-user notification queue, keyed by username),
   `stats.py` (realtime stats sync + consent),
   `alerts.py` (crew alerts: one notification per other crew member, rate
-  limited, ids picked by the phone so retries never send twice).
+  limited, ids picked by the phone so retries never send twice),
+  `wristband.py` (linked bands, our copy of their transactions, today's totals),
+  `wristband_provider.py` (the two-method boundary a real Beach Please API will
+  implement), `wristband_mock.py` (the SIMULATED API behind that boundary, never
+  imported by `wristband.py`), `wristband_sim.py` (dev/demo-only simulator),
+  `clock.py` (festival time: days run 08:00 to 08:00).
 - `src-tauri/` — Rust shell. Capabilities: `capabilities/default.json`
   (desktop), `capabilities/mobile.json` (geolocation, android/iOS only).
   `src-tauri/plugins/steps/` is a local plugin exposing the phone's step count

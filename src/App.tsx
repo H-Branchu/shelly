@@ -19,6 +19,10 @@ import { CrewSetup } from "./crew/CrewSetup";
 import { useCrew } from "./crew/CrewContext";
 import { AccountPanel } from "./auth/AccountPanel";
 import { StatsPanel } from "./stats/StatsPanel";
+import { DevStatsPanel } from "./stats/DevStatsPanel";
+import { PERMISSION_IDS } from "./permissions/permissions";
+import { PERMISSION_META } from "./permissions/PermissionsGate";
+import { usePermissions } from "./permissions/PermissionsContext";
 import { ShareStoryButton } from "./share/ShareStoryButton";
 import { WrappedPage } from "./share/WrappedPage";
 import { buildStatusSlide } from "./share/wrappedSlides";
@@ -112,6 +116,7 @@ type Tab = "home" | "map" | "crew" | "wristband" | "settings";
 function App() {
   const { user } = useAuth();
   const { t } = useLang();
+  const { states: permStates, reopenChecklist } = usePermissions();
   // Notifications are private to the logged-in account (AuthGate guarantees a user).
   const clientId = user?.username ?? "";
   const { crew } = useCrew();
@@ -685,16 +690,53 @@ function App() {
 
       <StatsPanel />
 
+      <Panel
+        tone="mint"
+        icon="✅"
+        title={t("permSettingsTitle")}
+        action={
+          <button type="button" className="panel-action" onClick={reopenChecklist}>
+            {t("permReview")}
+          </button>
+        }
+      >
+        <ul className="perm-summary">
+          {PERMISSION_IDS.map((id) => {
+            const meta = PERMISSION_META[id];
+            const state = permStates[id];
+            const label =
+              state === "granted"
+                ? t("permGranted")
+                : state === "denied"
+                  ? t("permDenied")
+                  : t("permPending");
+            return (
+              <li key={id}>
+                <span>
+                  {meta.icon} {t(meta.titleKey)}
+                </span>
+                <span className={`perm-pill perm-pill-${state}`}>{label}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+
       {error && (
         <p className="auth-error" role="alert">
           {error}
         </p>
       )}
 
-      <Panel
-        tone="mint"
-        icon="🔋"
-        title={t("battery")}
+      <details className="devtools">
+        <summary>{t("devTools")}</summary>
+
+        <DevStatsPanel />
+
+        <Panel
+          tone="mint"
+          icon="🔋"
+          title={t("battery")}
         action={
           liveBattery && (
             <button
@@ -1080,8 +1122,6 @@ function App() {
         </Panel>
       )}
 
-      <details className="devtools">
-        <summary>{t("devTools")}</summary>
         <form
           className="notif-form"
           onSubmit={(e) => {

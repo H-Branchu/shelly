@@ -108,6 +108,27 @@ function webGetCurrentPosition(options: PositionOptions): Promise<LocationSnapsh
   });
 }
 
+/** Check native geolocation permission without prompting. Returns null outside Tauri mobile. */
+export async function checkLocationPermission(): Promise<boolean | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    const status = await checkPermissions();
+    return status.location === "granted" || status.coarseLocation === "granted";
+  } catch {
+    return null;
+  }
+}
+
+/** Request native geolocation permission. Returns true if granted. */
+export async function requestLocationPermission(): Promise<boolean> {
+  if (!isTauriRuntime()) return false;
+  try {
+    return await ensureNativePermission();
+  } catch {
+    return false;
+  }
+}
+
 export async function getCurrentLocation(options?: LocationOptions): Promise<LocationSnapshot> {
   const resolved = resolveOptions(options);
   if (await tryNative()) {

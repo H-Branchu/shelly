@@ -1,0 +1,228 @@
+.perm-gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem 5rem;
+  box-sizing: border-box;
+}
+
+.perm-card {
+  width: 100%;
+  max-width: var(--page-w);
+  background: var(--paper);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--lift);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.perm-head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.perm-shell {
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.perm-intro {
+  margin: 0;
+  color: var(--ink-soft);
+  max-width: 44ch;
+}
+
+.perm-web-note {
+  margin: 0.25rem 0 0;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: var(--sky-soft);
+  border: 2px solid var(--ink);
+  font-size: 0.85rem;
+}
+
+.perm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.perm-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--r-inner);
+  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--white);
+}
+
+.perm-item.perm-granted {
+  background: var(--mint-soft);
+}
+
+.perm-item.perm-denied {
+  background: var(--pink-soft);
+}
+
+.perm-icon {
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.perm-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.perm-copy small {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.perm-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.perm-btn-done {
+  background: var(--mint);
+  color: var(--ink);
+}
+
+.perm-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding-top: 0.25rem;
+}
+
+.perm-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.perm-offline-hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.perm-progress {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.perm-continue {
+  min-width: 10rem;
+}
+
+/* A 360px phone squeezes the copy into 4-word lines with the button beside it;
+   let the button drop to its own row and give the description the width. */
+@media (max-width: 420px) {
+  .perm-card {
+    padding: 1.15rem 0.9rem;
+  }
+
+  .perm-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "icon copy"
+      "btn btn";
+    column-gap: 0.6rem;
+    row-gap: 0.5rem;
+    align-items: start;
+  }
+
+  .perm-icon {
+    grid-area: icon;
+  }
+
+  .perm-copy {
+    grid-area: copy;
+  }
+
+  .perm-btn {
+    grid-area: btn;
+    justify-self: end;
+  }
+
+  .perm-continue {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  /* Stack: progress, full-width "Let's go", then the quiet skip link under it.
+     At 360px a side-by-side row breaks both labels onto two lines. */
+  .perm-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .perm-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    margin-left: 0;
+  }
+
+  .perm-skip {
+    align-self: center;
+    white-space: nowrap;
+  }
+}
+
+/* Compact summary list inside Settings */
+.perm-summary {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.perm-summary li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.perm-pill {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.perm-pill-granted {
+  background: var(--mint-soft);
+}
+
+.perm-pill-denied {
+  background: var(--pink-soft);
+}
+
+.perm-pill-pending {
+  background: var(--sun-soft);
+}

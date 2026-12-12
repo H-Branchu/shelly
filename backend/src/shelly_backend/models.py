@@ -105,6 +105,44 @@ class NotificationCreate(SQLModel):
         return v.strip() if isinstance(v, str) else v
 
 
+# --- battery ---------------------------------------------------------------------
+
+
+class BatteryReading(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    # Readings are private: every query filters by this, derived from the token.
+    user_id: int = Field(foreign_key="user.id", index=True)
+    device_name: str = Field(min_length=1, max_length=100, index=True)
+    level: int = Field(ge=0, le=100)
+    charging: bool = Field(default=False)
+    note: str = Field(default="", max_length=250)
+    recorded_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class BatteryReadingCreate(SQLModel):
+    device_name: str = Field(min_length=1, max_length=100)
+    level: int = Field(ge=0, le=100)
+    charging: bool = False
+    note: str = Field(default="", max_length=250)
+
+    @field_validator("device_name", "note", mode="before")
+    @classmethod
+    def strip_text(cls, v: object) -> object:
+        """Trim before the length check, so "   " is rejected as too short."""
+        return v.strip() if isinstance(v, str) else v
+
+
+class BatteryReadingOut(SQLModel):
+    """What the app sees. `user_id` stays server-side: it is always the caller's."""
+
+    id: int
+    device_name: str
+    level: int
+    charging: bool
+    note: str
+    recorded_at: datetime
+
+
 # --- crews -----------------------------------------------------------------------
 
 

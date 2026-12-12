@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, col, select
 
 from .auth import demo_enabled, router as auth_router, seed_demo_accounts
+from .battery import router as battery_router
 from .crews import cleanup_orphans, router as crew_router, seed_demo_crew
 from .db import engine, get_session, init_db
 from .models import Greeting, GreetingCreate
@@ -67,6 +68,7 @@ def list_greetings(session: SessionDep, limit: int = 50) -> list[Greeting]:
 
 
 api.include_router(auth_router)
+api.include_router(battery_router)
 api.include_router(notifications_router)
 api.include_router(crew_router)
 app.include_router(api)

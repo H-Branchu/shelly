@@ -1,7 +1,47 @@
-/* Test design: the astronaut (AstroRig.tsx) over the stage drawn in scene.ts. */
+/* The astronaut (AstroRig.tsx) over the stage drawn in scene.ts. */
 
 .astro-scene {
+  position: relative;
+  overflow: hidden;
+  border: var(--stroke) solid var(--hairline);
+  border-radius: var(--r-card);
+  box-shadow: var(--lift);
   background: #010302;
+  isolation: isolate;
+  aspect-ratio: 640 / 420;
+}
+
+/* Edge-to-edge variant: the home screen. It is a flex child that takes the
+   space above the vitals panel. */
+.astro-scene-fill {
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.astro-scene-over {
+  position: absolute;
+  z-index: 5;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.astro-scene-over > * {
+  pointer-events: auto;
+}
+
+/* A plain picture of him, off the stage (Wrapped). */
+.astro-still {
+  overflow: visible;
 }
 
 .astro-canvas {

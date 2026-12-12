@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useLang, type StringKey } from "../auth/i18n";
 import { PERMISSION_IDS, type PermissionId, type PermissionState } from "./permissions";
 import { usePermissions } from "./PermissionsContext";
-import { ShellMark } from "../ui/icons";
+import { AstroMark } from "../ui/icons";
 import "./permissions.css";
 
 type ItemMeta = {
@@ -62,7 +62,7 @@ export function PermissionsGate({ children }: { children: ReactNode }) {
       <div className="perm-card">
         <header className="perm-head">
           <span className="perm-shell" aria-hidden>
-            <ShellMark size={40} />
+            <AstroMark size={40} />
           </span>
           <h1>{t("permTitle")}</h1>
           <p className="perm-intro">{t("permIntro")}</p>

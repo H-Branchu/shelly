@@ -10,7 +10,7 @@ import { usePins } from "./god/usePins";
 import { useLang, type StringKey } from "./auth/i18n";
 import { batterySupported, batteryTone, watchBattery, type BatterySnapshot } from "./battery";
 import { startNotificationPolling } from "./notifications";
-import { BatteryIcon, BoltIcon, ShellMark, StepsIcon, TargetIcon } from "./ui/icons";
+import { BatteryIcon, BoltIcon, AstroMark, StepsIcon, TargetIcon } from "./ui/icons";
 import { CrewPage } from "./crew/CrewPage";
 import { CrewSetup } from "./crew/CrewSetup";
 import { useCrew } from "./crew/CrewContext";
@@ -38,7 +38,7 @@ import {
   CrewIcon,
   MapIcon,
   SettingsIcon,
-  ShellIcon,
+  PlanetIcon,
   TabBar,
   TicketIcon,
   type TabItem,
@@ -174,7 +174,7 @@ function App() {
     !crew && (tab === "crew" || tab === "wristband") ? "home" : tab;
 
   const tabs: TabItem<Tab>[] = [
-    { id: "home", label: t("navHome"), icon: <ShellIcon />, tone: "peach" },
+    { id: "home", label: t("navHome"), icon: <PlanetIcon />, tone: "peach" },
     // The map is available to everyone, crew or not: water and medical are the
     // reason the app has to work with no account and no signal.
     { id: "map", label: t("navMap"), icon: <MapIcon />, tone: "sky" },
@@ -227,7 +227,7 @@ function App() {
               <span
                 className={`chip ${evaluation.aboveThreshold ? "chip-high" : "chip-low"}`}
               >
-                <ShellMark /> {evaluation.healthPercent}%
+                <AstroMark /> {evaluation.healthPercent}%
               </span>
               {goalToday && (
                 <button
@@ -255,7 +255,7 @@ function App() {
               )}
             </span>
           </header>
-          <AstroStage state={evaluation.baseState} action={activeAction} />
+          <AstroStage fill state={evaluation.baseState} action={activeAction} />
           <div className="home-bottom">
             <div className="home-alerts">
               <AlertBar />

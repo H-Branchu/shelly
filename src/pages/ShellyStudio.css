@@ -80,56 +80,6 @@
   overflow: hidden;
 }
 
-.studio-tod-bar {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--white);
-}
-
-.tod-pill {
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.12s ease;
-}
-
-.tod-pill.is-active {
-  background: var(--neon);
-  color: var(--on-tone);
-  transform: translateY(1px);
-}
-
-.tod-divider {
-  width: 2px;
-  height: 22px;
-  background: var(--ink-faint);
-  align-self: center;
-  margin: 0 2px;
-}
-
-.studio-stage-bg {
-  position: relative;
-  min-height: 370px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 20px 20px 10px;
-  overflow: hidden;
-}
-
-.studio-rig-layer {
-  position: relative;
-  z-index: 2;
-}
-
 .studio-stage-caption {
   display: flex;
   justify-content: space-between;
@@ -287,14 +237,6 @@
   transform: translateY(2px);
 }
 
-.skin-swatch {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--hairline);
-  margin-bottom: 4px;
-}
-
 .skin-name {
   font-weight: 800;
   font-size: 0.95rem;
@@ -305,7 +247,7 @@
   color: var(--ink-soft);
 }
 
-/* Test design: the astronaut on its stage. */
+/* The astronaut on its stage. */
 .studio-astro-stage {
   display: flex;
   height: 440px;

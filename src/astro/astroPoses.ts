@@ -10,8 +10,8 @@ import type { ShellyActionAnimation, ShellyBaseState } from "../shelly/types";
 
 /**
  * Poses drawn for the astronaut's own body. Anything not listed here uses the
- * shell's pose as it is. `puff` is how fat the suit is (0 to 1); `forearmL` bends
- * the left elbow, which the shell does not have.
+ * engine's pose as it is. `puff` is how fat the suit is (0 to 1); `forearmL` bends
+ * the left elbow, which the engine has no bone for.
  */
 export type AstroPose = { pose: RigPose; puff: number; forearmL: number };
 
@@ -157,7 +157,7 @@ export function astroStatePose(state: ShellyBaseState, t: number): AstroPose {
 
   const pose = evaluateStatePose(state, t);
   if (state === "fat") {
-    // Stays round, and the shell's own squash is not needed on top.
+    // Stays round, and the engine's own squash is not needed on top.
     pose.body.sx = 1;
     pose.body.sy = 1;
     return { pose, puff: 0.6 + Math.sin(t * 2.5) * 0.05, forearmL: 0 };

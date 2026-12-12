@@ -19,7 +19,7 @@
   text-align: center;
 }
 
-.auth-card .shelly-scene {
+.auth-card .astro-scene {
   border: 0;
   border-bottom: var(--stroke) solid var(--hairline);
   border-radius: 0;
@@ -251,7 +251,7 @@
   justify-content: flex-end;
 }
 
-/* The shell bobbing while the crew loads. */
+/* The helmet mark bobbing while the crew loads. */
 .auth-loading {
   animation: auth-bob 0.9s ease-in-out infinite alternate;
 }
@@ -262,7 +262,7 @@
   }
 }
 
-.auth-shell {
+.auth-mark {
   font-size: 4rem;
   line-height: 1;
 }

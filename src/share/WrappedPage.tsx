@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLang } from "../auth/i18n";
-import { ShellyRig } from "../shelly/ShellyRig";
+import { AstroRig } from "../astro/AstroRig";
 import { ShareStoryButton, slideToCard } from "./ShareStoryButton";
 import { EMPTY_WRAPPED_STATS, type WrappedStats } from "./types";
 import { isWrappedUnlocked } from "./wrappedGate";
@@ -65,9 +65,9 @@ export function WrappedPage({
       <div className="wrapped-stage">
         <span className="wrapped-brand">Shelly × Beach, Please!</span>
         <h1>{card.title}</h1>
-        {/* The same rig and pose the story card draws, so what you see is what you share. */}
+        {/* The same astronaut and mood the story card draws, so what you see is what you share. */}
         <div className="wrapped-shelly" aria-hidden>
-          <ShellyRig key={slide.id} skin="scallop" state={slide.shellyState} size={200} />
+          <AstroRig key={slide.id} state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} />
         </div>
         {card.big && <div className="wrapped-big">{card.big}</div>}
         <p>{card.body}</p>

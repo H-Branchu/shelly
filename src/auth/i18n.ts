@@ -5,7 +5,7 @@ import { ApiError, NetworkError, STORAGE_PREFIX } from "../api";
 const strings = {
   en: {
     taglineLogin: "Welcome back. Shelly missed you (and your water bottle).",
-    taglineSignup: "Make an account and adopt your festival shell.",
+    taglineSignup: "Make an account and adopt your festival astronaut.",
     login: "Log in",
     signup: "Sign up",
     username: "Username",
@@ -151,7 +151,7 @@ const strings = {
     shareFailed: "Couldn't make the story. Try again.",
     shareUnsupported: "Sharing isn't available in the desktop app. Use the Android app or the web version.",
     statusTitle: "Shelly is vibing",
-    statusBody: "Live from the festival, one shell for the whole crew.",
+    statusBody: "Live from the festival, one astronaut for the whole crew.",
     statusEmpty: "No health data yet — Shelly is still warming up.",
     moodHappy: "Shelly is thriving",
     moodSunburnt: "Shelly is toast (literally)",
@@ -475,7 +475,7 @@ const strings = {
   },
   ro: {
     taglineLogin: "Bine ai revenit. Lui Shelly i-a fost dor de tine (și de sticla ta de apă).",
-    taglineSignup: "Fă-ți cont și adoptă-ți scoica de festival.",
+    taglineSignup: "Fă-ți cont și adoptă-ți astronautul de festival.",
     login: "Intră în cont",
     signup: "Cont nou",
     username: "Nume de utilizator",
@@ -622,7 +622,7 @@ const strings = {
     shareUnsupported:
       "Partajarea nu e disponibilă în aplicația desktop. Folosește aplicația de Android sau versiunea web.",
     statusTitle: "Shelly e în vibe",
-    statusBody: "Live de la festival, o singură scoică pentru toată gașca.",
+    statusBody: "Live de la festival, un singur astronaut pentru toată gașca.",
     statusEmpty: "Încă nu avem date despre sănătatea lui Shelly — se încălzește.",
     moodHappy: "Shelly înflorește",
     moodSunburnt: "Shelly e prăjită (la propriu)",

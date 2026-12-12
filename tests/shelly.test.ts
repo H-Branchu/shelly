@@ -14,12 +14,8 @@ import {
 import {
   GLASSES_OPTIONS,
   HAT_OPTIONS,
-  PANTS_OPTIONS,
-  SHELL_SKINS,
   SHELLY_ACTIONS,
-  SHELLY_DEATHS,
   SHELLY_STATES,
-  SHIRT_OPTIONS,
   type ShellyBaseState,
 } from "../src/shelly/types";
 
@@ -39,15 +35,13 @@ function expectFinitePose(pose: RigPose) {
 }
 
 describe("shelly catalogue", () => {
-  test("ships 6 shell skins, 9 states, 8 actions and 4 death animations", () => {
-    expect(SHELL_SKINS).toHaveLength(6);
+  test("ships 9 states and 8 actions", () => {
     expect(SHELLY_STATES).toHaveLength(9);
     expect(SHELLY_ACTIONS).toHaveLength(8);
-    expect(SHELLY_DEATHS).toHaveLength(4);
   });
 
-  test("offers 24 wardrobe items (6 per slot, plus 'none')", () => {
-    for (const options of [HAT_OPTIONS, GLASSES_OPTIONS, SHIRT_OPTIONS, PANTS_OPTIONS]) {
+  test("offers 12 wardrobe items (6 hats and 6 glasses, plus 'none')", () => {
+    for (const options of [HAT_OPTIONS, GLASSES_OPTIONS]) {
       expect(options).toHaveLength(7);
       expect(options.filter((o) => o.id !== "none")).toHaveLength(6);
     }

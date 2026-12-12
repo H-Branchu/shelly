@@ -20,7 +20,6 @@ const { applyPins, getPins, setPins } = await import("../src/god/pins");
 const { playPurchases, registerPurchaseHandlers } = await import("../src/god/purchases");
 const { isGodRoute } = await import("../src/god/route");
 const { gpsToMapPoint, mapPointToGps } = await import("../src/map/festivalData");
-const { timeOfDayNow } = await import("../src/shelly/timeOfDay");
 const { evaluateAvatarState } = await import("../src/shelly/avatarEngine");
 
 beforeEach(() => {
@@ -57,15 +56,6 @@ describe("festival clock", () => {
     clock.setClockOffset(3_600_000);
     const shifted = clock.shiftToFestival("2026-07-10T10:00:00Z");
     expect(shifted.toISOString()).toBe("2026-07-10T11:00:00.000Z");
-  });
-
-  test("drives the time-of-day backdrop", () => {
-    const noon = new Date();
-    noon.setHours(12, 0, 0, 0);
-    clock.setClockOffset(noon.getTime() - Date.now());
-    expect(timeOfDayNow(clock.festivalDate())).toBe("day");
-    clock.setClockOffset(noon.getTime() - Date.now() + 10 * 3_600_000);
-    expect(timeOfDayNow(clock.festivalDate())).toBe("night");
   });
 });
 

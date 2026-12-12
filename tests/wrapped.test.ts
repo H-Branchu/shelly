@@ -103,17 +103,17 @@ describe("wrapped is linked to the stats sync", () => {
 
 describe("shelly on the story", () => {
   const markup =
-    '<div class="shelly-stage shelly-state-sunburnt"><svg viewBox="0 0 320 320" width="640" class="shelly-svg"><g class="shell-part"></g></svg></div>';
-  test("rig markup becomes a standalone, tinted SVG", () => {
-    const svg = standaloneShellySvg(markup, "sunburnt")!;
-    expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
-    expect(svg).toContain('class="shelly-svg shelly-state-sunburnt"');
-    expect(svg).toContain(".shelly-state-sunburnt .shell-part");
+    '<svg class="astro" viewBox="0 0 320 340" style="--tint:#ff5a3c"><path stroke="var(--tint)"></path></svg>';
+  test("astronaut markup becomes a standalone, square SVG in the mood's colour", () => {
+    const svg = standaloneShellySvg(markup, 640)!;
+    expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640"')).toBe(true);
+    expect(svg).toContain('viewBox="-10 0 340 340"');
+    expect(svg).toContain('stroke="#ff5a3c"');
+    expect(svg).not.toContain("var(--tint)");
     expect(svg.endsWith("</svg>")).toBe(true);
-    expect(svg).not.toContain("<div");
   });
   test("no svg, no image", () => {
-    expect(standaloneShellySvg("<div></div>", "idle")).toBeNull();
+    expect(standaloneShellySvg("<div></div>")).toBeNull();
   });
 });
 

@@ -1204,16 +1204,130 @@ export function TrashIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-export function MapIcon({ size = 16 }: { size?: number }) {
+export function WarningIcon({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <path
-        d="M3.5 5L7.8 3.5L12.2 5L16.5 3.5V15L12.2 16.5L7.8 15L3.5 16.5Z"
+        d="M10 3.2L17.6 16.4H2.4L10 3.2Z"
         stroke="currentColor"
         strokeWidth="1.9"
         strokeLinejoin="round"
       />
-      <path d="M7.8 3.5V15M12.2 5V16.5" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M10 7.8V11.6"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <circle cx="10" cy="14" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ShellIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M10 17.2C6 17.2 3 14.2 3 10.4C3 6.6 6 2.8 10 2.8C14 2.8 17 6.6 17 10.4C17 14.2 14 17.2 10 17.2Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10 17V3M10 17L5.6 5.6M10 17L4.4 9.8M10 17L14.4 5.6M10 17L15.6 9.8"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function CrewIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="7.4" cy="7" r="2.6" stroke="currentColor" strokeWidth="1.8" />
+      <path
+        d="M2.8 16.2C2.8 13.5 4.9 11.7 7.4 11.7C9.9 11.7 12 13.5 12 16.2"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <circle cx="14.2" cy="7.6" r="2.1" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M13.4 11.9C15.6 11.9 17.4 13.5 17.4 16.2"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function MusicIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M8 14.2V5.6L15.4 4V12.6"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="6" cy="14.6" r="2.1" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="13.4" cy="13" r="2.1" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+export function FoodIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M6.2 3V8.2C6.2 9.4 7.1 10.3 8.3 10.3C9.5 10.3 10.4 9.4 10.4 8.2V3"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path d="M8.3 10.3V17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M14.6 3V17M14.6 3C16.2 3.4 17 5.2 17 7.4C17 8.8 16 9.6 14.6 9.6"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SparkleIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M9.6 2.8L11.4 7.6L16.2 9.4L11.4 11.2L9.6 16L7.8 11.2L3 9.4L7.8 7.6L9.6 2.8Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M15.6 13.4L16.3 15.1L18 15.8L16.3 16.5L15.6 18.2L14.9 16.5L13.2 15.8L14.9 15.1L15.6 13.4Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+export function FerrisIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="9.4" r="6" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M10 9.4L10 3.4M10 9.4L15.2 6.4M10 9.4L15.2 12.4M10 9.4L10 15.4M10 9.4L4.8 12.4M10 9.4L4.8 6.4"
+        stroke="currentColor"
+        strokeWidth="1.2"
+      />
+      <circle cx="10" cy="9.4" r="1.3" fill="currentColor" />
     </svg>
   );
 }

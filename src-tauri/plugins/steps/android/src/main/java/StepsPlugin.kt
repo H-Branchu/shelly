@@ -17,6 +17,7 @@ import app.tauri.plugin.Plugin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -45,7 +46,10 @@ class StepsPlugin(private val activity: Activity) : Plugin(activity) {
             }
             val intent = PermissionController.createRequestPermissionResultContract()
                 .createIntent(activity, permissions)
-            startActivityForResult(invoke, intent, "permissionResult")
+            // Activity result launchers must be started from the main thread.
+            withContext(Dispatchers.Main) {
+                startActivityForResult(invoke, intent, "permissionResult")
+            }
         }
     }
 

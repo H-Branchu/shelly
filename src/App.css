@@ -514,30 +514,6 @@
   font-size: 0.95rem;
 }
 
-/* ---------- Dev leftovers ---------- */
-
-.devtools {
-  padding: 0.7rem 1rem;
-  border: var(--stroke-ctl) dashed var(--ink-faint);
-  border-radius: var(--r-inner);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.devtools summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.devtools[open] summary {
-  margin-bottom: 0.7rem;
-}
-
-.devtools[open] {
-  display: flex;
-  flex-direction: column;
-}
-
 /* Phone: the festival crowd taps with one thumb, often with sunscreen on, so
    the dock's action buttons get at least a 40px touch target (the global
    button padding alone leaves them around 30px). */

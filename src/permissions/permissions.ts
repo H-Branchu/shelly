@@ -159,7 +159,7 @@ export async function grantPermission(
   }
 
   // On web/desktop, sensor permissions are simulated checkboxes to keep the
-  // checklist modal consistent; real stats can be tweaked in Dev tools.
+  // checklist modal consistent.
   if (!android) {
     return "granted";
   }

@@ -1,7 +1,16 @@
+import pytest
+
 from shelly_backend import auth as auth_module
 from shelly_backend import stats as stats_module
 from shelly_backend.db import get_session
 from shelly_backend.models import StatsConsent, User, UserStats
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    auth_module.failed_logins.reset()
+    auth_module.signups.reset()
+    yield
 
 
 def signup(client, username="shelly", password="beachplease", **extra):

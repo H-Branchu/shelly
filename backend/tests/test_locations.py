@@ -1,12 +1,23 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlmodel import select
 
+from shelly_backend import auth as auth_module
 from shelly_backend.app import app
 from shelly_backend.crews import DEMO_CREW
 from shelly_backend.db import get_session
 from shelly_backend.locations import LOCATION_TTL, _DEMO_POSITIONS
 from shelly_backend.models import CrewMeetup, UserLocation
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    # Signup limits are per-process; without this a later module sees 429s
+    # depending on how many accounts earlier tests created.
+    auth_module.failed_logins.reset()
+    auth_module.signups.reset()
+    yield
 
 
 def _signup(client, username: str, display_name: str | None = None) -> dict[str, str]:

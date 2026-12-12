@@ -1,8 +1,18 @@
+import pytest
+
+from shelly_backend import auth as auth_module
 from shelly_backend import send_notification_to_client
 from shelly_backend.app import app
 from shelly_backend.db import get_session
 
 PASSWORD = "beachplease"
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    auth_module.failed_logins.reset()
+    auth_module.signups.reset()
+    yield
 
 
 def signup(client, username: str) -> dict[str, str]:

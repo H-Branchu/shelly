@@ -18,11 +18,22 @@ def client() -> Iterator[TestClient]:
     )
     SQLModel.metadata.create_all(engine)
 
+    # StaticPool means every session shares one DBAPI connection, so a leaked
+    # session finalised mid-test rolls back whatever another session just wrote.
+    # Test helpers call next(...) on this generator and never exhaust it, so keep
+    # the sessions alive and close them at teardown instead of letting the
+    # garbage collector decide when a rollback lands.
+    sessions: list[Session] = []
+
     def override() -> Iterator[Session]:
         with Session(engine) as session:
+            sessions.append(session)
             yield session
 
     app.dependency_overrides[get_session] = override
     with TestClient(app) as c:
         yield c
+    for session in sessions:
+        session.close()
+    sessions.clear()
     app.dependency_overrides.clear()

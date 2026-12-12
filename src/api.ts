@@ -281,6 +281,15 @@ export type CrewMemberLocation = {
   updated_at: string;
 };
 
+export type CrewMeetupPin = {
+  label: string;
+  note: string;
+  lat: number;
+  lon: number;
+  set_by_name: string;
+  updated_at: string;
+};
+
 export const locationApi = {
   update: (lat: number, lon: number, accuracy?: number | null) =>
     request<CrewMemberLocation>("/location", {
@@ -290,6 +299,18 @@ export const locationApi = {
   /** Forget my position now ("Stop sharing"). Idempotent server-side. */
   clear: () => request<void>("/location", { method: "DELETE" }),
   crewLocations: () => request<CrewMemberLocation[]>("/crew/locations"),
+  getMeetup: () => request<CrewMeetupPin | null>("/crew/meetup"),
+  setMeetup: (pin: { label: string; note?: string; lat: number; lon: number }) =>
+    request<CrewMeetupPin>("/crew/meetup", {
+      method: "PUT",
+      body: JSON.stringify({
+        label: pin.label,
+        note: pin.note ?? "",
+        lat: pin.lat,
+        lon: pin.lon,
+      }),
+    }),
+  clearMeetup: () => request<void>("/crew/meetup", { method: "DELETE" }),
 };
 
 // --- crew alerts ----------------------------------------------------------------

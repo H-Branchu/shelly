@@ -6,7 +6,7 @@ from shelly_backend.app import app
 from shelly_backend.crews import DEMO_CREW
 from shelly_backend.db import get_session
 from shelly_backend.locations import LOCATION_TTL, _DEMO_POSITIONS
-from shelly_backend.models import UserLocation
+from shelly_backend.models import CrewMeetup, UserLocation
 
 
 def _signup(client, username: str, display_name: str | None = None) -> dict[str, str]:
@@ -148,3 +148,104 @@ def test_stale_locations_are_not_served(client):
 def test_demo_seed_uses_real_demo_usernames():
     """The seed positions must target accounts that crews.py actually creates."""
     assert set(_DEMO_POSITIONS) <= set(DEMO_CREW)
+
+
+def test_crew_meetup_lifecycle_and_privacy(client):
+    alice = _signup(client, "meetup_alice", "Alice")
+    bob = _signup(client, "meetup_bob", "Bob")
+    eve = _signup(client, "meetup_eve", "Eve")
+
+    # Non-crew user cannot set or see a meetup.
+    assert (
+        client.put(
+            "/api/crew/meetup",
+            json={"label": "Main Stage", "lat": 43.9637, "lon": 28.6409},
+            headers=eve,
+        ).status_code
+        == 404
+    )
+    assert client.get("/api/crew/meetup", headers=eve).json() is None
+
+    crew = client.post("/api/crew", json={"name": "Meetup Squad"}, headers=alice)
+    code = crew.json()["invite_code"]
+    assert client.post("/api/crew/join", json={"code": code}, headers=bob).status_code == 200
+
+    # Alice sets a meetup pin; Bob sees it, Eve does not.
+    res = client.put(
+        "/api/crew/meetup",
+        json={
+            "label": "Main Stage Water Bar",
+            "note": "Left of sound booth",
+            "lat": 43.9634,
+            "lon": 28.6414,
+        },
+        headers=alice,
+    )
+    assert res.status_code == 200
+    assert res.json()["set_by_name"] == "Alice"
+    assert res.json()["label"] == "Main Stage Water Bar"
+
+    bob_view = client.get("/api/crew/meetup", headers=bob).json()
+    assert bob_view is not None
+    assert bob_view["note"] == "Left of sound booth"
+    assert client.get("/api/crew/meetup", headers=eve).json() is None
+
+    # Blank labels are rejected.
+    assert (
+        client.put(
+            "/api/crew/meetup",
+            json={"label": "   ", "lat": 43.9634, "lon": 28.6414},
+            headers=bob,
+        ).status_code
+        == 422
+    )
+
+    # Clearing removes the pin idempotently.
+    assert client.delete("/api/crew/meetup", headers=bob).status_code == 204
+    assert client.get("/api/crew/meetup", headers=alice).json() is None
+    assert client.delete("/api/crew/meetup", headers=alice).status_code == 204
+
+
+def test_crew_meetup_cleaned_on_disband_and_account_delete(client):
+    alice = _signup(client, "meetup_owner", "Owner")
+    bob = _signup(client, "meetup_member", "Member")
+    crew = client.post("/api/crew", json={"name": "Disband Squad"}, headers=alice)
+    code = crew.json()["invite_code"]
+    assert client.post("/api/crew/join", json={"code": code}, headers=bob).status_code == 200
+
+    assert (
+        client.put(
+            "/api/crew/meetup",
+            json={"label": "Tram Stage", "lat": 43.9646, "lon": 28.6464},
+            headers=bob,
+        ).status_code
+        == 200
+    )
+
+    # Deleting Bob's account cleans up the meetup pin he authored (GDPR).
+    assert (
+        client.post(
+            "/api/auth/delete-account",
+            json={"password": "password123"},
+            headers=bob,
+        ).status_code
+        == 204
+    )
+    assert client.get("/api/crew/meetup", headers=alice).json() is None
+
+    # Alice sets a new pin and disbands the crew: must succeed with PRAGMA foreign_keys=ON.
+    assert (
+        client.put(
+            "/api/crew/meetup",
+            json={"label": "Central Medical", "lat": 43.9642, "lon": 28.6428},
+            headers=alice,
+        ).status_code
+        == 200
+    )
+    assert client.post("/api/crew/disband", headers=alice).status_code == 204
+
+    gen, session = _session()
+    try:
+        assert session.exec(select(CrewMeetup)).all() == []
+    finally:
+        gen.close()

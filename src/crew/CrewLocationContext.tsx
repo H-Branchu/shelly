@@ -8,7 +8,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { locationApi, STORAGE_PREFIX, type CrewMemberLocation } from "../api";
+import {
+  locationApi,
+  STORAGE_PREFIX,
+  type CrewMeetupPin,
+  type CrewMemberLocation,
+} from "../api";
 import { useAuth } from "../auth/AuthContext";
 import type { LocationSnapshot } from "../location";
 import { useLiveLocation } from "../useLiveLocation";
@@ -29,6 +34,7 @@ import { useLiveLocation } from "../useLiveLocation";
  */
 
 const CACHE_KEY = `${STORAGE_PREFIX}crewLocations`;
+const MEETUP_CACHE_KEY = `${STORAGE_PREFIX}crewMeetup`;
 const UPLOAD_EVERY_MS = 10_000;
 const POLL_EVERY_MS = 15_000;
 // Re-exported so the map can import everything about sharing from one module.
@@ -38,6 +44,7 @@ export type SharingStatus = "off" | "locating" | "sharing" | "error";
 
 type CrewLocationValue = {
   friends: CrewMemberLocation[];
+  meetup: CrewMeetupPin | null;
   /** My current fix (null until GPS has an answer). */
   location: LocationSnapshot | null;
   status: SharingStatus;
@@ -46,6 +53,8 @@ type CrewLocationValue = {
   start: () => Promise<void>;
   stop: () => Promise<void>;
   refresh: () => Promise<void>;
+  saveMeetup: (pin: { label: string; note?: string; lat: number; lon: number }) => Promise<void>;
+  clearMeetup: () => Promise<void>;
 };
 
 const CrewLocationContext = createContext<CrewLocationValue | null>(null);
@@ -61,6 +70,15 @@ function readCachedFriends(): CrewMemberLocation[] {
   }
 }
 
+function readCachedMeetup(): CrewMeetupPin | null {
+  try {
+    const raw = localStorage.getItem(MEETUP_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as CrewMeetupPin) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function CrewLocationProvider({ children }: { children: ReactNode }) {
   const { user, online } = useAuth();
   const {
@@ -73,6 +91,7 @@ export function CrewLocationProvider({ children }: { children: ReactNode }) {
 
   const [sharing, setSharing] = useState(false);
   const [friends, setFriends] = useState<CrewMemberLocation[]>(readCachedFriends);
+  const [meetup, setMeetup] = useState<CrewMeetupPin | null>(readCachedMeetup);
   const [error, setError] = useState<string | null>(null);
   const lastUploadedRef = useRef(0);
 
@@ -81,12 +100,29 @@ export function CrewLocationProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!user) return;
     try {
-      const list = await locationApi.crewLocations();
-      setFriends(list);
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(list));
-      } catch {
-        // Storage full/blocked: the map still works from memory.
+      const [list, meetupResult] = await Promise.allSettled([
+        locationApi.crewLocations(),
+        locationApi.getMeetup(),
+      ]);
+      if (list.status === "fulfilled") {
+        setFriends(list.value);
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(list.value));
+        } catch {
+          // Storage full/blocked: the map still works from memory.
+        }
+      }
+      if (meetupResult.status === "fulfilled") {
+        setMeetup(meetupResult.value);
+        try {
+          if (meetupResult.value) {
+            localStorage.setItem(MEETUP_CACHE_KEY, JSON.stringify(meetupResult.value));
+          } else {
+            localStorage.removeItem(MEETUP_CACHE_KEY);
+          }
+        } catch {
+          // ignore
+        }
       }
     } catch {
       // Offline-first: keep showing the cached list.
@@ -97,11 +133,13 @@ export function CrewLocationProvider({ children }: { children: ReactNode }) {
     if (!user) {
       // Logged out: drop other people's positions from memory and disk.
       setFriends([]);
+      setMeetup(null);
       setSharing(false);
       setError(null);
       void stopWatching();
       try {
         localStorage.removeItem(CACHE_KEY);
+        localStorage.removeItem(MEETUP_CACHE_KEY);
       } catch {
         // ignore
       }
@@ -155,9 +193,55 @@ export function CrewLocationProvider({ children }: { children: ReactNode }) {
     }
   }, [online, stopWatching, user]);
 
+  const saveMeetup = useCallback(
+    async (pin: { label: string; note?: string; lat: number; lon: number }) => {
+      const optimistic: CrewMeetupPin = {
+        label: pin.label,
+        note: pin.note ?? "",
+        lat: pin.lat,
+        lon: pin.lon,
+        set_by_name: user?.display_name ?? user?.username ?? "You",
+        updated_at: new Date().toISOString(),
+      };
+      setMeetup(optimistic);
+      try {
+        localStorage.setItem(MEETUP_CACHE_KEY, JSON.stringify(optimistic));
+      } catch {
+        // ignore
+      }
+      if (user && online) {
+        try {
+          const saved = await locationApi.setMeetup(pin);
+          setMeetup(saved);
+          localStorage.setItem(MEETUP_CACHE_KEY, JSON.stringify(saved));
+        } catch {
+          // Offline-first: keep optimistic local pin until reconnect.
+        }
+      }
+    },
+    [online, user],
+  );
+
+  const clearMeetup = useCallback(async () => {
+    setMeetup(null);
+    try {
+      localStorage.removeItem(MEETUP_CACHE_KEY);
+    } catch {
+      // ignore
+    }
+    if (user && online) {
+      try {
+        await locationApi.clearMeetup();
+      } catch {
+        // ignore
+      }
+    }
+  }, [online, user]);
+
   const value = useMemo<CrewLocationValue>(
     () => ({
       friends,
+      meetup,
       location,
       status: !sharing ? "off" : watchStatus === "error" ? "error" : location ? "sharing" : "locating",
       error,
@@ -165,8 +249,10 @@ export function CrewLocationProvider({ children }: { children: ReactNode }) {
       start,
       stop,
       refresh,
+      saveMeetup,
+      clearMeetup,
     }),
-    [friends, location, sharing, watchStatus, error, start, stop, refresh],
+    [friends, meetup, location, sharing, watchStatus, error, start, stop, refresh, saveMeetup, clearMeetup],
   );
 
   return <CrewLocationContext.Provider value={value}>{children}</CrewLocationContext.Provider>;

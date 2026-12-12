@@ -11,12 +11,15 @@ Privacy & GDPR:
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, delete, select
 
 from .auth import CurrentUser, account_deletion_hooks
 from .db import get_session
 from .models import (
+    CrewMeetup,
+    CrewMeetupOut,
+    CrewMeetupUpdate,
     CrewMember,
     CrewMemberLocationOut,
     LocationUpdate,
@@ -40,6 +43,8 @@ _DEMO_POSITIONS: dict[str, tuple[float, float]] = {
 # A shared position stops being "live" after this. Crew reads never return older
 # rows, so closing the app or losing signal does not leave a ghost dot behind.
 LOCATION_TTL = timedelta(hours=1)
+# Meetup pins stay visible for a full festival day/night before auto-expiring.
+MEETUP_TTL = timedelta(hours=12)
 
 
 def _utc(dt: datetime) -> datetime:
@@ -49,6 +54,7 @@ def _utc(dt: datetime) -> datetime:
 def _delete_user_location(session: Session, user: User) -> None:
     if user.id is not None:
         session.exec(delete(UserLocation).where(UserLocation.user_id == user.id))  # type: ignore[arg-type]
+        session.exec(delete(CrewMeetup).where(CrewMeetup.set_by_id == user.id))  # type: ignore[arg-type]
 
 
 account_deletion_hooks.append(_delete_user_location)
@@ -172,3 +178,82 @@ def get_crew_locations(
             )
         )
     return results
+
+
+@router.get("/crew/meetup", response_model=CrewMeetupOut | None)
+def get_crew_meetup(
+    user: CurrentUser,
+    session: SessionDep,
+) -> CrewMeetupOut | None:
+    assert user.id is not None
+    membership = session.get(CrewMember, user.id)
+    if membership is None:
+        return None
+    row = session.get(CrewMeetup, membership.crew_id)
+    if row is None:
+        return None
+    updated_at = _utc(row.updated_at)
+    if updated_at < datetime.now(UTC) - MEETUP_TTL:
+        return None
+    return CrewMeetupOut(
+        label=row.label,
+        note=row.note,
+        lat=row.lat,
+        lon=row.lon,
+        set_by_name=row.set_by_name,
+        updated_at=updated_at,
+    )
+
+
+@router.put("/crew/meetup", response_model=CrewMeetupOut)
+def set_crew_meetup(
+    body: CrewMeetupUpdate,
+    user: CurrentUser,
+    session: SessionDep,
+) -> CrewMeetupOut:
+    assert user.id is not None
+    membership = session.get(CrewMember, user.id)
+    if membership is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "You're not in a crew")
+    now = datetime.now(UTC)
+    row = session.get(CrewMeetup, membership.crew_id)
+    if row is None:
+        row = CrewMeetup(
+            crew_id=membership.crew_id,
+            set_by_id=user.id,
+            set_by_name=user.display_name,
+            label=body.label,
+            note=body.note,
+            lat=body.lat,
+            lon=body.lon,
+            updated_at=now,
+        )
+    else:
+        row.set_by_id = user.id
+        row.set_by_name = user.display_name
+        row.label = body.label
+        row.note = body.note
+        row.lat = body.lat
+        row.lon = body.lon
+        row.updated_at = now
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return CrewMeetupOut(
+        label=row.label,
+        note=row.note,
+        lat=row.lat,
+        lon=row.lon,
+        set_by_name=row.set_by_name,
+        updated_at=_utc(row.updated_at),
+    )
+
+
+@router.delete("/crew/meetup", status_code=204)
+def clear_crew_meetup(user: CurrentUser, session: SessionDep) -> Response:
+    assert user.id is not None
+    membership = session.get(CrewMember, user.id)
+    if membership is not None:
+        session.exec(delete(CrewMeetup).where(CrewMeetup.crew_id == membership.crew_id))  # type: ignore[arg-type]
+        session.commit()
+    return Response(status_code=204)

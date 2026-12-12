@@ -196,7 +196,10 @@ export const crewApi = {
     request<Crew>("/crew", { method: "POST", body: JSON.stringify({ name }) }),
   join: (code: string) =>
     request<Crew>("/crew/join", { method: "POST", body: JSON.stringify({ code }) }),
+  rename: (name: string) =>
+    request<Crew>("/crew", { method: "PATCH", body: JSON.stringify({ name }) }),
   newInvite: () => request<Crew>("/crew/invite", { method: "POST" }),
+  disband: () => request<void>("/crew/disband", { method: "POST" }),
   leave: () => request<void>("/crew/leave", { method: "POST" }),
   removeMember: (id: number) => request<Crew>(`/crew/members/${id}`, { method: "DELETE" }),
 };

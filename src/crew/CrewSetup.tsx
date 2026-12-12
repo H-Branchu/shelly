@@ -2,20 +2,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { crewErrorKey, useLang, type StringKey } from "../auth/i18n";
 import { useCrew } from "./CrewContext";
+import { clearCodeFromLink, codeFromLink } from "./invite";
 import "./crew.css";
-
-/** An invite link like https://.../?join=K7PQM3XA pre-fills the code. */
-function codeFromLink(): string {
-  return new URLSearchParams(window.location.search).get("join") ?? "";
-}
-
-function clearCodeFromLink() {
-  const url = new URL(window.location.href);
-  if (url.searchParams.has("join")) {
-    url.searchParams.delete("join");
-    window.history.replaceState(null, "", url);
-  }
-}
 
 /** Shown to a logged-in user who isn't in a crew yet: start one, or join with a code. */
 export function CrewSetup() {
@@ -79,7 +67,7 @@ export function CrewSetup() {
               spellCheck={false}
               required
               minLength={8}
-              maxLength={12}
+              maxLength={200}
             />
           </label>
           {error?.form === "join" && (

@@ -210,3 +210,62 @@
 .crew-leave {
   text-align: center;
 }
+
+.crew-qr {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 0.25rem auto 0.25rem;
+  border-radius: 12px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.crew-center {
+  text-align: center;
+  margin-top: 0 !important;
+  margin-bottom: 0.5rem !important;
+}
+
+.crew-invite-hero {
+  padding: 1rem;
+  border-radius: 16px;
+  background: rgba(255, 159, 107, 0.12);
+}
+
+.crew-rename {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  margin: 0.4rem 0;
+}
+
+.crew-rename input {
+  min-width: 0;
+  flex: 1;
+}
+
+.crew-leave {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.crew-banner {
+  max-width: 400px;
+  margin: 0 auto 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  background: #fff4d6;
+  color: #7a5a00;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.crew-banner button {
+  padding: 0.25em 0.8em;
+  font-size: 0.8rem;
+}

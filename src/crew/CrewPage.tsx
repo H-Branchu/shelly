@@ -1,38 +1,51 @@
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { crewErrorKey, useLang, type StringKey } from "../auth/i18n";
 import { useCrew } from "./CrewContext";
+import { CrewQr } from "./CrewQr";
+import { formatCode, inviteLink } from "./invite";
 import "./crew.css";
 
-const IN_TAURI = "__TAURI_INTERNALS__" in window;
+/** Check for joins/leaves this often while the crew page is on screen. */
+const PAGE_REFRESH_MS = 10_000;
 
-/** K7PQM3XA -> K7PQ-M3XA, easier to read out loud. */
-export function formatCode(code: string) {
-  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
-}
-
-/** "My crew": who's in it, the invite code, and crew management. */
+/** "My crew": who's in it, the invite (QR + code), and crew management. */
 export function CrewPage() {
   const { user, online } = useAuth();
-  const { crew, newInvite, leave, removeMember } = useCrew();
+  const { crew, updatedAt, refresh, rename, newInvite, leave, disband, removeMember } = useCrew();
   const { lang, t } = useLang();
   const [copied, setCopied] = useState(false);
-  const [confirming, setConfirming] = useState<string | null>(null); // "leave" or a member id
+  const [confirming, setConfirming] = useState<string | null>(null); // "leave", "disband" or a member id
+  const [editing, setEditing] = useState(false);
+  const [newName, setNewName] = useState("");
   const [error, setError] = useState<StringKey | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (!online) return;
+    const timer = setInterval(() => document.visibilityState === "visible" && refresh(), PAGE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [online, refresh]);
+
   if (!crew || !user) return null;
 
+  const locale = lang === "ro" ? "ro-RO" : "en-GB";
   const isOwner = crew.owner_id === user.id;
-  const code = formatCode(crew.invite_code);
+  const alone = crew.members.length === 1;
   const full = crew.members.length >= crew.max_size;
-  // A link only makes sense for the web version; the desktop/phone app uses the code.
-  const link = IN_TAURI ? null : `${window.location.origin}/?join=${crew.invite_code}`;
+  const code = formatCode(crew.invite_code);
+  const link = inviteLink(crew.invite_code);
   const shareMessage = `${t("shareText")} ${code}${link ? `\n${link}` : ""}`;
-  const expires = new Date(crew.invite_expires_at).toLocaleString(
-    lang === "ro" ? "ro-RO" : "en-GB",
-    { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" },
-  );
+  const expires = new Date(crew.invite_expires_at).toLocaleString(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const updated = updatedAt
+    ? new Date(updatedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
+    : null;
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -75,23 +88,125 @@ export function CrewPage() {
     else setConfirming(key);
   }
 
+  function submitRename(e: FormEvent) {
+    e.preventDefault();
+    run(async () => {
+      await rename(newName);
+      setEditing(false);
+    });
+  }
+
+  const invite = (
+    <section className={`crew-section crew-invite${alone ? " crew-invite-hero" : ""}`}>
+      {alone ? (
+        <>
+          <h2>{t("aloneTitle")}</h2>
+          <p className="crew-muted">{t("aloneText")}</p>
+        </>
+      ) : (
+        <>
+          <h2>{t("inviteFriends")}</h2>
+          {!full && <p className="crew-muted">{t("inviteHelp")}</p>}
+        </>
+      )}
+      {full ? (
+        <p className="crew-muted">{t("crewFull")}</p>
+      ) : (
+        <>
+          <CrewQr value={link ?? crew.invite_code} label={`${t("inviteCode")} ${code}`} />
+          {link && <p className="crew-small crew-center">{t("scanHint")}</p>}
+          <div className="crew-code" aria-label={t("inviteCode")}>
+            {code}
+          </div>
+          <p className="crew-small">
+            {t("expires")} {expires}
+          </p>
+          <div className="crew-actions">
+            <button type="button" className="auth-submit" onClick={share}>
+              {t("share")}
+            </button>
+            <button type="button" onClick={copy}>
+              {copied ? t("copied") : t("copy")}
+            </button>
+          </div>
+        </>
+      )}
+      {isOwner && (
+        <p className="crew-small">
+          <button
+            type="button"
+            className="auth-link"
+            disabled={busy || !online}
+            onClick={() => run(newInvite)}
+          >
+            {t("newCode")}
+          </button>{" "}
+          {t("newCodeHelp")}
+        </p>
+      )}
+    </section>
+  );
+
   return (
     <main className="crew-page">
       <header className="crew-header">
         <div className="crew-emoji" aria-hidden>
           🐚
         </div>
-        <h1>{crew.name}</h1>
+        {editing ? (
+          <form className="crew-rename" onSubmit={submitRename}>
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.currentTarget.value)}
+              maxLength={40}
+              required
+              autoFocus
+              aria-label={t("crewName")}
+            />
+            <button type="submit" disabled={busy || !online}>
+              {t("save")}
+            </button>
+            <button type="button" onClick={() => setEditing(false)}>
+              {t("cancel")}
+            </button>
+          </form>
+        ) : (
+          <h1>{crew.name}</h1>
+        )}
         <p className="crew-muted">
           {crew.members.length}/{crew.max_size} · {t("members").toLowerCase()}
+          {isOwner && !editing && (
+            <>
+              {" · "}
+              <button
+                type="button"
+                className="auth-link"
+                disabled={!online}
+                onClick={() => {
+                  setNewName(crew.name);
+                  setEditing(true);
+                }}
+              >
+                {t("rename")}
+              </button>
+            </>
+          )}
         </p>
       </header>
+
+      {!online && (
+        <p className="auth-offline">
+          {t("offlineCrew")} {updated && `(${t("lastUpdated")} ${updated})`}
+        </p>
+      )}
 
       {error && (
         <p className="auth-error" role="alert">
           {t(error)}
         </p>
       )}
+
+      {alone && invite}
 
       <section className="crew-section">
         <h2>{t("members")}</h2>
@@ -120,45 +235,14 @@ export function CrewPage() {
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className="crew-section">
-        <h2>{t("inviteFriends")}</h2>
-        {full ? (
-          <p className="crew-muted">{t("crewFull")}</p>
-        ) : (
-          <>
-            <p className="crew-muted">{t("inviteHelp")}</p>
-            <div className="crew-code" aria-label={t("inviteCode")}>
-              {code}
-            </div>
-            <p className="crew-small">
-              {t("expires")} {expires}
-            </p>
-            <div className="crew-actions">
-              <button type="button" className="auth-submit" onClick={share}>
-                {t("share")}
-              </button>
-              <button type="button" onClick={copy}>
-                {copied ? t("copied") : t("copy")}
-              </button>
-            </div>
-          </>
-        )}
-        {isOwner && (
+        {online && updated && (
           <p className="crew-small">
-            <button
-              type="button"
-              className="auth-link"
-              disabled={busy || !online}
-              onClick={() => run(newInvite)}
-            >
-              {t("newCode")}
-            </button>{" "}
-            {t("newCodeHelp")}
+            {t("lastUpdated")} {updated}
           </p>
         )}
       </section>
+
+      {!alone && invite}
 
       <section className="crew-section crew-leave">
         <button
@@ -169,6 +253,16 @@ export function CrewPage() {
         >
           {confirming === "leave" ? t("leaveConfirm") : t("leave")}
         </button>
+        {isOwner && !alone && (
+          <button
+            type="button"
+            className={confirming === "disband" ? "auth-danger" : "auth-link"}
+            disabled={busy || !online}
+            onClick={() => confirmThen("disband", disband)}
+          >
+            {confirming === "disband" ? t("disbandConfirm") : t("disband")}
+          </button>
+        )}
       </section>
     </main>
   );

@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import re
 
 from pydantic import field_validator
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.]+$")
@@ -117,18 +118,35 @@ class Crew(SQLModel, table=True):
 
 
 class CrewMember(SQLModel, table=True):
-    # user_id is the primary key: a user can be in at most one crew.
+    # Both limits are enforced by the database, not just by code, so two requests
+    # racing each other can't break them:
+    # - user_id is the primary key: a user is in at most one crew.
+    # - (crew_id, seat) is unique and seats go 0..MAX_CREW_SIZE-1: two people
+    #   grabbing the last free seat at the same moment can't both get in.
+    __table_args__ = (UniqueConstraint("crew_id", "seat"),)
+
     user_id: int = Field(foreign_key="user.id", primary_key=True)
     crew_id: int = Field(foreign_key="crew.id", index=True)
+    seat: int
     joined_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class CrewCreate(SQLModel):
     name: str = Field(min_length=1, max_length=40)
 
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, v: str) -> str:
+        # Trim, collapse whitespace and drop control characters. Emoji and
+        # diacritics are fine. React escapes text, so "<script>" shows as text.
+        v = " ".join("".join(ch for ch in v if ch.isprintable()).split())
+        if not v:
+            raise ValueError("Give your crew a name")
+        return v
+
 
 class CrewJoin(SQLModel):
-    code: str = Field(min_length=4, max_length=20)
+    code: str = Field(min_length=4, max_length=200)  # a pasted invite link works too
 
 
 class CrewMemberOut(SQLModel):

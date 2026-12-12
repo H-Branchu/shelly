@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { crewApi, STORAGE_PREFIX, type Crew } from "../api";
+import { ApiError, crewApi, STORAGE_PREFIX, type Crew } from "../api";
 import { useAuth } from "../auth/AuthContext";
 
 const CREW_KEY = `${STORAGE_PREFIX}crew`;
@@ -18,23 +18,29 @@ type CrewState = {
   crew: Crew | null;
   /** False until we know whether the user has a crew (from cache or server). */
   loaded: boolean;
+  /** When the crew was last fetched from the server (ms), for the offline hint. */
+  updatedAt: number | null;
   refresh: () => Promise<void>;
   create: (name: string) => Promise<void>;
   join: (code: string) => Promise<void>;
+  rename: (name: string) => Promise<void>;
   newInvite: () => Promise<void>;
   leave: () => Promise<void>;
+  disband: () => Promise<void>;
   removeMember: (id: number) => Promise<void>;
 };
 
+type Cached = { crew: Crew | null; updatedAt: number };
+
 const CrewContext = createContext<CrewState | null>(null);
 
-function readCache(): { known: boolean; crew: Crew | null } {
-  const raw = localStorage.getItem(CREW_KEY);
-  if (raw === null) return { known: false, crew: null };
+function readCache(): Cached | null {
   try {
-    return { known: true, crew: JSON.parse(raw) };
+    const raw = localStorage.getItem(CREW_KEY);
+    const parsed = raw === null ? null : JSON.parse(raw);
+    return parsed && "updatedAt" in parsed ? parsed : null;
   } catch {
-    return { known: false, crew: null };
+    return null;
   }
 }
 
@@ -42,14 +48,19 @@ function readCache(): { known: boolean; crew: Crew | null } {
 export function CrewProvider({ children }: { children: ReactNode }) {
   const { online } = useAuth();
   // Start from the cache so the crew shows instantly, even offline.
-  const [{ crew, loaded }, setState] = useState(() => {
+  const [state, setState] = useState(() => {
     const cached = readCache();
-    return { crew: cached.crew, loaded: cached.known };
+    return {
+      crew: cached?.crew ?? null,
+      loaded: cached !== null,
+      updatedAt: cached?.updatedAt ?? null,
+    };
   });
 
   const store = useCallback((next: Crew | null) => {
-    localStorage.setItem(CREW_KEY, JSON.stringify(next));
-    setState({ crew: next, loaded: true });
+    const cached: Cached = { crew: next, updatedAt: Date.now() };
+    localStorage.setItem(CREW_KEY, JSON.stringify(cached));
+    setState({ crew: next, loaded: true, updatedAt: cached.updatedAt });
   }, []);
 
   const refresh = useCallback(async () => {
@@ -73,25 +84,32 @@ export function CrewProvider({ children }: { children: ReactNode }) {
     };
   }, [online, refresh]);
 
-  const create = useCallback(async (name: string) => store(await crewApi.create(name)), [store]);
-  const join = useCallback(async (code: string) => store(await crewApi.join(code)), [store]);
-  const newInvite = useCallback(async () => store(await crewApi.newInvite()), [store]);
-  const removeMember = useCallback(
-    async (id: number) => store(await crewApi.removeMember(id)),
-    [store],
+  /** Run a crew action. A 404/403 means our view is stale (e.g. we were removed): re-sync. */
+  const act = useCallback(
+    async (action: () => Promise<Crew | null>) => {
+      try {
+        store(await action());
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 404 || err.status === 403)) refresh();
+        throw err;
+      }
+    },
+    [store, refresh],
   );
-  const leave = useCallback(async () => {
-    await crewApi.leave();
-    store(null);
-  }, [store]);
 
-  return (
-    <CrewContext.Provider
-      value={{ crew, loaded, refresh, create, join, newInvite, leave, removeMember }}
-    >
-      {children}
-    </CrewContext.Provider>
-  );
+  const value: CrewState = {
+    ...state,
+    refresh,
+    create: (name) => act(() => crewApi.create(name)),
+    join: (code) => act(() => crewApi.join(code)),
+    rename: (name) => act(() => crewApi.rename(name)),
+    newInvite: () => act(() => crewApi.newInvite()),
+    removeMember: (id) => act(() => crewApi.removeMember(id)),
+    leave: () => act(() => crewApi.leave().then(() => null)),
+    disband: () => act(() => crewApi.disband().then(() => null)),
+  };
+
+  return <CrewContext.Provider value={value}>{children}</CrewContext.Provider>;
 }
 
 /** The current user's crew (shared avatar, members, invite code) and crew actions. */

@@ -249,6 +249,8 @@ def delete_account(body: DeleteAccountRequest, user: CurrentUser, session: Sessi
 DEMO_ACCOUNTS = [
     ("demo_shelly", "Shelly Demo"),
     ("demo_ana", "Ana"),
+    ("demo_ioana", "Ioana"),
+    ("demo_radu", "Radu"),
     ("demo_vlad", "Vlad"),
 ]
 

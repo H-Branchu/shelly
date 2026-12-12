@@ -1,14 +1,18 @@
 """Crews: a group of friends at the festival who look after one shared Shelly.
 
-- A user is in at most one crew. Creating a crew makes you its owner.
-- Friends join with the crew's invite code (8 random characters, 7 days valid).
-  The owner can generate a new code, which kills the old one.
-- A crew holds at most MAX_CREW_SIZE people.
-- Leaving: if the owner leaves, the longest-standing member becomes owner;
-  if the last member leaves, the crew is deleted.
-- The owner can remove members; a removed member immediately loses access.
+Decisions:
+- A user is in at most one crew (one avatar per person). Creating a crew makes
+  you its owner. To join another crew you must leave yours first.
+- Friends join with the crew's invite code (8 random characters, ~40 bits, valid
+  7 days), typed in, or via an invite link / QR code that carries it.
+  Everyone in the crew can share the code.
+- Only the owner can: make a new code (kills the old one), remove members,
+  rename the crew, and disband it.
+- A crew holds at most MAX_CREW_SIZE people, enforced by the database (seats).
+- Owner leaves: the longest-standing member becomes owner. Last person leaves:
+  the crew is deleted. There is never a crew without an owner.
 - Every route works on the CALLER's crew (from the login token). No route takes a
-  crew id from the request, so nobody can read or change another crew.
+  crew id, so nobody can read or change a crew they're not in.
 """
 
 import secrets
@@ -16,7 +20,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session, col, select
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, col, delete, select
 
 from .auth import CurrentUser, RateLimiter, account_deletion_hooks
 from .db import get_session
@@ -35,6 +40,7 @@ INVITE_LIFETIME = timedelta(days=7)
 # No 0/O or 1/I/L, so codes are easy to read out loud and type.
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 8
+SEAT_RETRIES = 3
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -53,8 +59,19 @@ def new_invite_code() -> str:
 
 
 def normalize_code(code: str) -> str:
-    """Accept 'k7pq-m3xa', 'K7PQ M3XA', etc."""
+    """Accept 'k7pq-m3xa', 'K7PQ M3XA', or a whole invite link '...?join=K7PQM3XA'."""
+    if "join=" in code:
+        code = code.split("join=", 1)[1].split("&", 1)[0]
     return "".join(ch for ch in code.upper() if ch.isalnum())
+
+
+def _conflict(detail: str) -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, detail)
+
+
+ALREADY_IN_CREW = "You're already in a crew. Leave it first to join another."
+CREW_FULL = "That crew is full"
+OWNER_ONLY = "Only the crew owner can do that"
 
 
 def _membership(session: Session, user: User) -> CrewMember | None:
@@ -70,7 +87,13 @@ def _members(session: Session, crew_id: int) -> list[CrewMember]:
     return list(session.exec(stmt))
 
 
+def _free_seat(session: Session, crew_id: int) -> int | None:
+    taken = {m.seat for m in _members(session, crew_id)}
+    return next((s for s in range(MAX_CREW_SIZE) if s not in taken), None)
+
+
 def _crew_out(session: Session, crew: Crew) -> CrewOut:
+    # Only what teammates need: names and roles. No health data, no location.
     members = []
     for m in _members(session, crew.id):  # type: ignore[arg-type]
         u = session.get(User, m.user_id)
@@ -101,6 +124,13 @@ def _my_crew(session: Session, user: User) -> Crew:
     crew = session.get(Crew, membership.crew_id) if membership else None
     if crew is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "You're not in a crew")
+    return crew
+
+
+def _my_crew_as_owner(session: Session, user: User) -> Crew:
+    crew = _my_crew(session, user)
+    if crew.owner_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, OWNER_ONLY)
     return crew
 
 
@@ -147,20 +177,23 @@ def get_my_crew(user: CurrentUser, session: SessionDep) -> CrewOut | None:
 @router.post("", response_model=CrewOut, status_code=201)
 def create_crew(body: CrewCreate, user: CurrentUser, session: SessionDep) -> CrewOut:
     if _membership(session, user):
-        raise HTTPException(status.HTTP_409_CONFLICT, "You're already in a crew")
-    name = body.name.strip()
-    if not name:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give your crew a name")
+        raise _conflict(ALREADY_IN_CREW)
     crew = Crew(
-        name=name,
+        name=body.name,
         owner_id=user.id,  # type: ignore[arg-type]
         invite_code=_unique_code(session),
         invite_expires_at=datetime.now(UTC) + INVITE_LIFETIME,
     )
-    session.add(crew)
-    session.flush()
-    session.add(CrewMember(user_id=user.id, crew_id=crew.id))  # type: ignore[arg-type]
-    session.commit()
+    try:
+        session.add(crew)
+        session.flush()
+        session.add(CrewMember(user_id=user.id, crew_id=crew.id, seat=0))  # type: ignore[arg-type]
+        session.commit()
+    except IntegrityError:
+        # A second "create" raced this one (double tap): the database refused the
+        # second membership and the whole transaction, crew included, is undone.
+        session.rollback()
+        raise _conflict(ALREADY_IN_CREW) from None
     session.refresh(crew)
     return _crew_out(session, crew)
 
@@ -173,25 +206,47 @@ def join_crew(body: CrewJoin, user: CurrentUser, session: SessionDep) -> CrewOut
             status.HTTP_429_TOO_MANY_REQUESTS, "Too many wrong codes. Wait a few minutes."
         )
     if _membership(session, user):
-        raise HTTPException(status.HTTP_409_CONFLICT, "You're already in a crew")
+        raise _conflict(ALREADY_IN_CREW)
     code = normalize_code(body.code)
     crew = session.exec(select(Crew).where(Crew.invite_code == code)).first()
     if crew is None or _utc(crew.invite_expires_at) < datetime.now(UTC):
         failed_joins.hit(key)
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That invite code is wrong or expired")
-    if len(_members(session, crew.id)) >= MAX_CREW_SIZE:  # type: ignore[arg-type]
-        raise HTTPException(status.HTTP_409_CONFLICT, "That crew is full")
-    session.add(CrewMember(user_id=user.id, crew_id=crew.id))  # type: ignore[arg-type]
+    crew_id = crew.id
+    for _ in range(SEAT_RETRIES):
+        seat = _free_seat(session, crew_id)  # type: ignore[arg-type]
+        if seat is None:
+            raise _conflict(CREW_FULL)
+        try:
+            session.add(CrewMember(user_id=user.id, crew_id=crew_id, seat=seat))  # type: ignore[arg-type]
+            session.commit()
+            break
+        except IntegrityError:
+            # Someone else took that seat (or this user joined twice at once).
+            session.rollback()
+            if _membership(session, user):
+                raise _conflict(ALREADY_IN_CREW) from None
+    else:
+        raise _conflict(CREW_FULL)
+    crew = session.get(Crew, crew_id)
+    return _crew_out(session, crew)  # type: ignore[arg-type]
+
+
+@router.patch("", response_model=CrewOut)
+def rename_crew(body: CrewCreate, user: CurrentUser, session: SessionDep) -> CrewOut:
+    """Owner only."""
+    crew = _my_crew_as_owner(session, user)
+    crew.name = body.name
+    session.add(crew)
     session.commit()
+    session.refresh(crew)
     return _crew_out(session, crew)
 
 
 @router.post("/invite", response_model=CrewOut)
 def new_invite(user: CurrentUser, session: SessionDep) -> CrewOut:
     """Owner only: replace the invite code. The old code stops working."""
-    crew = _my_crew(session, user)
-    if crew.owner_id != user.id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the crew owner can do that")
+    crew = _my_crew_as_owner(session, user)
     crew.invite_code = _unique_code(session)
     crew.invite_expires_at = datetime.now(UTC) + INVITE_LIFETIME
     session.add(crew)
@@ -206,12 +261,19 @@ def leave_crew(user: CurrentUser, session: SessionDep) -> None:
     remove_from_crew(session, user)
 
 
+@router.post("/disband", status_code=204)
+def disband_crew(user: CurrentUser, session: SessionDep) -> None:
+    """Owner only: delete the crew; everyone is out and can start or join another."""
+    crew = _my_crew_as_owner(session, user)
+    session.exec(delete(CrewMember).where(CrewMember.crew_id == crew.id))  # type: ignore[arg-type]
+    session.delete(crew)
+    session.commit()
+
+
 @router.delete("/members/{member_id}", response_model=CrewOut)
 def remove_member(member_id: int, user: CurrentUser, session: SessionDep) -> CrewOut:
     """Owner only: remove someone from YOUR crew."""
-    crew = _my_crew(session, user)
-    if crew.owner_id != user.id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the crew owner can do that")
+    crew = _my_crew_as_owner(session, user)
     if member_id == user.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Use leave to leave your own crew")
     membership = session.get(CrewMember, member_id)
@@ -227,22 +289,32 @@ def remove_member(member_id: int, user: CurrentUser, session: SessionDep) -> Cre
 
 # --- demo mode -----------------------------------------------------------------
 
+DEMO_CREW = ["demo_shelly", "demo_ana", "demo_ioana", "demo_radu"]
+
 
 def seed_demo_crew(session: Session) -> None:
-    """Demo story: Shelly Demo and Ana are already a crew; Vlad joins live on stage."""
-    owner = session.exec(select(User).where(User.username == "demo_shelly")).first()
-    ana = session.exec(select(User).where(User.username == "demo_ana")).first()
-    if owner is None or ana is None or _membership(session, owner):
+    """Demo story: Shelly Demo, Ana, Ioana and Radu are a crew; Vlad joins live on stage."""
+    users = [session.exec(select(User).where(User.username == n)).first() for n in DEMO_CREW]
+    if any(u is None for u in users) or _membership(session, users[0]):  # type: ignore[arg-type]
         return
+    owner = users[0]
     crew = Crew(
-        name="Plaja Squad",
-        owner_id=owner.id,  # type: ignore[arg-type]
+        name="Plaja Squad 🌊",
+        owner_id=owner.id,  # type: ignore[union-attr]
         invite_code=_unique_code(session),
         invite_expires_at=datetime.now(UTC) + timedelta(days=365),
     )
     session.add(crew)
     session.flush()
-    session.add(CrewMember(user_id=owner.id, crew_id=crew.id))  # type: ignore[arg-type]
-    if not _membership(session, ana):
-        session.add(CrewMember(user_id=ana.id, crew_id=crew.id))  # type: ignore[arg-type]
+    joined = datetime.now(UTC) - timedelta(hours=1)
+    for seat, u in enumerate(users):
+        if seat == 0 or not _membership(session, u):  # type: ignore[arg-type]
+            session.add(
+                CrewMember(
+                    user_id=u.id,  # type: ignore[union-attr]
+                    crew_id=crew.id,  # type: ignore[arg-type]
+                    seat=seat,
+                    joined_at=joined + timedelta(seconds=seat),
+                )
+            )
     session.commit()

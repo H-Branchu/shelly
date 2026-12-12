@@ -800,29 +800,7 @@
   color: var(--ink-soft);
 }
 
-/* Logged-out entry point & modal (outside AuthGate) */
-.fmap-offline-fab {
-  position: fixed;
-  right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  line-height: 1.1;
-  border: var(--stroke-ctl) solid var(--hairline);
-  background: var(--neon);
-  color: var(--on-tone);
-  border-radius: 999px;
-  padding: 0.6rem 1rem;
-  font-size: 0.88rem;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 8px 28px var(--neon-glow);
-  font-family: inherit;
-}
-
+/* Logged-out modal (outside AuthGate); its trigger is a link in the login card. */
 .fmap-modal-backdrop {
   position: fixed;
   inset: 0;

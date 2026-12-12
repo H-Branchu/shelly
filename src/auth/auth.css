@@ -3,10 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* The last row (demo logins) has to scroll clear of the fixed offline-map
-     button in the corner: without the extra bottom room it stays half hidden
-     on a 360x800 phone. */
-  padding: 1.5rem 1rem calc(1.5rem + 4.75rem);
+  padding: 1.5rem 1rem;
   box-sizing: border-box;
 }
 
@@ -156,6 +153,28 @@
   padding: 0.3em 0.8em;
   font-size: 0.85rem;
   background: var(--mint-soft);
+}
+
+/* Logged-out way into the offline water/medical map. A plain in-flow link:
+   as a fixed FAB it overlapped the demo-login row on a 360x800 phone. */
+.auth-offline-map {
+  margin: -0.2rem 0 0.9rem;
+}
+
+.auth-offline-map .auth-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--neon);
+  font-size: 0.82rem;
+  padding: 0.25em 0.5em;
+  text-decoration: none;
+  border: var(--stroke-ctl) solid var(--hairline);
+  border-radius: 999px;
+}
+
+.auth-offline-map .auth-link:hover:not(:disabled) {
+  background: var(--peach-soft);
 }
 
 /* ---------- Settings → account ---------- */

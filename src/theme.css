@@ -359,7 +359,6 @@ body {
 .crew-avatar,
 .crew-tag,
 .crew-tag-you,
-.fmap-offline-fab,
 .stats-badge {
   color: var(--on-tone);
   border-color: transparent;

@@ -6,7 +6,6 @@
   padding: 0.75rem 1rem 2.5rem;
   font-family: inherit;
   color: var(--ink);
-  overflow-x: clip;
 }
 
 .fmap-root.fmap-fullscreen {
@@ -111,19 +110,22 @@
 
 .fmap-action.water {
   background: var(--sky);
+  color: var(--on-tone);
 }
 
 .fmap-action.medical {
   background: var(--danger);
-  color: var(--white);
+  color: var(--on-tone);
 }
 
 .fmap-action.gps-on {
   background: var(--mint);
+  color: var(--on-tone);
 }
 
 .fmap-action.meetup {
   background: var(--sun);
+  color: var(--on-tone);
 }
 
 .fmap-action.meetup-dropping,
@@ -244,12 +246,15 @@
 
 @media (max-width: 820px) {
   .fmap-layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) so the canvas (an SVG with an intrinsic width) cannot set
+       the column's min-content wider than a 360px phone. */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .fmap-canvas-wrap {
   position: relative;
+  min-width: 0;
   border-radius: var(--r-card);
   overflow: hidden;
   border: var(--stroke) solid var(--ink);
@@ -405,12 +410,12 @@
   flex-wrap: wrap;
   gap: 0.65rem;
   background: rgba(255, 250, 245, 0.94);
-  border: 2px solid var(--ink);
+  border: 2px solid #2b1d2e;
   border-radius: 0.65rem;
   padding: 0.32rem 0.6rem;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--ink);
+  color: #2b1d2e;
 }
 
 .fmap-key span {
@@ -445,19 +450,19 @@
   align-items: center;
   gap: 0.12rem;
   background: rgba(255, 250, 245, 0.94);
-  border: 2px solid var(--ink);
+  border: 2px solid #2b1d2e;
   border-radius: 0.55rem;
   padding: 0.25rem 0.5rem;
   font-size: 0.7rem;
   font-weight: 800;
-  color: var(--ink);
+  color: #2b1d2e;
 }
 
 .fmap-scale-line {
   height: 5px;
-  border-bottom: 2.5px solid var(--ink);
-  border-left: 2.5px solid var(--ink);
-  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid #2b1d2e;
+  border-left: 2.5px solid #2b1d2e;
+  border-right: 2.5px solid #2b1d2e;
 }
 
 /* Floating detail card inside map canvas */
@@ -500,10 +505,11 @@
 
 .fmap-card-badge.water {
   background: var(--sky);
+  color: var(--on-tone);
 }
 .fmap-card-badge.medical {
   background: var(--danger);
-  color: var(--white);
+  color: var(--on-tone);
 }
 .fmap-card-badge.stage {
   background: var(--pink-soft);
@@ -519,9 +525,11 @@
 }
 .fmap-card-badge.friend {
   background: var(--mint);
+  color: var(--on-tone);
 }
 .fmap-card-badge.meetup {
   background: var(--sun);
+  color: var(--on-tone);
 }
 
 .fmap-card h3 {
@@ -928,6 +936,34 @@
 @media (max-width: 520px) {
   .fmap-header h2 {
     font-size: 1.3rem;
+  }
+
+  .fmap-controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Column layout: flex-basis would become height, so don't stretch the search. */
+  .fmap-search-wrap {
+    flex: 0 0 auto;
+  }
+
+  /* One swipeable row of filters instead of a tall wrapped block. */
+  .fmap-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 0.15rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fmap-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fmap-toolbar > * {
+    flex-shrink: 0;
   }
 
   .fmap-actions {

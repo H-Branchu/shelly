@@ -15,7 +15,7 @@
 }
 
 .share-pill {
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   background: var(--paper);
   color: var(--ink);

@@ -1,47 +1,57 @@
+/* Cards: dark surface, hairline neon border, a neon-tinted header strip. */
 .panel {
-  --tone: var(--peach);
+  --tone: var(--neon);
   background: var(--white);
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--hairline);
   border-radius: var(--r-card);
   box-shadow: var(--lift);
   overflow: hidden;
 }
 
+/* The brand has two colours, so the old pastel tones collapse onto neon green
+   (default) and magenta (lav/pink); the class names stay for the call sites. */
 .panel-peach {
-  --tone: var(--peach);
+  --tone: var(--neon);
 }
 .panel-lav {
-  --tone: var(--lav);
+  --tone: var(--magenta);
 }
 .panel-mint {
-  --tone: var(--mint);
+  --tone: var(--neon);
 }
 .panel-sky {
-  --tone: var(--sky);
+  --tone: var(--neon);
 }
 .panel-pink {
-  --tone: var(--pink);
+  --tone: var(--magenta);
 }
 .panel-sun {
-  --tone: var(--sun);
+  --tone: var(--neon);
 }
 
+/* The header carries the panel's tone as a solid neon bar with black text,
+   like the green strips in the festival app. */
 .panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
-  padding: 0.6rem 1rem;
+  padding: 0.65rem 1.1rem;
   background: var(--tone);
-  border-bottom: var(--stroke) solid var(--ink);
+  color: var(--on-tone);
 }
 
 .panel-head h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1.2rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+}
+
+.panel-head button {
+  color: var(--ink);
 }
 
 .panel-icon {
@@ -49,9 +59,8 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: var(--stroke-ctl) solid var(--ink);
   border-radius: 50%;
-  background: var(--white);
+  background: var(--on-tone);
   font-size: 1rem;
   line-height: 1;
 }
@@ -60,5 +69,5 @@
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: 1rem;
+  padding: 1.1rem;
 }

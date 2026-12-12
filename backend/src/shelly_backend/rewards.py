@@ -35,6 +35,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from .auth import CurrentUser, account_deletion_hooks, demo_enabled
@@ -188,14 +189,30 @@ def rewards_state(session: Session, user: User) -> RewardsOut:
 
     # Hand out the codes this person won. Only someone who was already in the
     # crew when the day ended gets one: joining afterwards doesn't count.
-    issued = {c.day for c in session.exec(select(RewardCode).where(RewardCode.user_id == user.id))}
-    for d in days:
-        if d.status != "won" or d.day in issued or membership is None:
-            continue
-        if not demo_enabled() and _utc(membership.joined_at) >= day_start(d.day + 1):
-            continue
-        session.add(RewardCode(user_id=user.id, day=d.day, code=_new_code(session, d.reward)))
-    session.commit()
+    # Two tabs (or a React StrictMode double effect) can ask at the same moment,
+    # so a unique-constraint clash is retried instead of surfacing as a 500.
+    for _ in range(3):
+        issued = {
+            c.day for c in session.exec(select(RewardCode).where(RewardCode.user_id == user.id))
+        }
+        pending = [
+            d
+            for d in days
+            if d.status == "won"
+            and d.day not in issued
+            and membership is not None
+            and (demo_enabled() or _utc(membership.joined_at) < day_start(d.day + 1))
+        ]
+        if not pending:
+            break
+        try:
+            for d in pending:
+                session.add(RewardCode(user_id=user.id, day=d.day, code=_new_code(session, d.reward)))
+            session.commit()
+            break
+        except IntegrityError:
+            # Another request won the race: roll back and re-read what exists.
+            session.rollback()
 
     codes = [
         RewardCodeOut(day=c.day, reward=GOALS[c.day][1], sponsor=GOALS[c.day][2], code=c.code)
@@ -253,19 +270,28 @@ def report_health(body: HealthReport, user: CurrentUser, session: SessionDep) ->
     if 1 <= day <= FESTIVAL_DAYS:
         now = datetime.now(UTC)
         slot = _slot(day, now)
-        sample = session.exec(
-            select(HealthSample).where(
-                HealthSample.user_id == user.id, HealthSample.day == day, HealthSample.slot == slot
-            )
-        ).first()
-        if sample is None:
-            sample = HealthSample(user_id=user.id, day=day, slot=slot, percent=body.percent)
-        else:
-            # Same few minutes: keep the latest reading, not one per request.
-            sample.percent = body.percent
-            sample.recorded_at = now
-        session.add(sample)
-        session.commit()
+        # One row per user/day/slot: two requests in the same few minutes (a
+        # double effect, a retry) must update it, not 500 on the unique index.
+        for _ in range(2):
+            sample = session.exec(
+                select(HealthSample).where(
+                    HealthSample.user_id == user.id,
+                    HealthSample.day == day,
+                    HealthSample.slot == slot,
+                )
+            ).first()
+            if sample is None:
+                sample = HealthSample(user_id=user.id, day=day, slot=slot, percent=body.percent)
+            else:
+                # Same few minutes: keep the latest reading, not one per request.
+                sample.percent = body.percent
+                sample.recorded_at = now
+            session.add(sample)
+            try:
+                session.commit()
+                break
+            except IntegrityError:
+                session.rollback()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -280,7 +306,11 @@ def story_shared(user: CurrentUser, session: SessionDep) -> RewardsOut:
         ).first()
         if exists is None:
             session.add(StoryShare(user_id=user.id, day=day))
-            session.commit()
+            try:
+                session.commit()
+            except IntegrityError:
+                # Already counted by a racing request; one share per day.
+                session.rollback()
     return rewards_state(session, user)
 
 

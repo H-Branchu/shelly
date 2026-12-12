@@ -1,7 +1,13 @@
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+
+    // The geolocation plugin only supports Android and iOS, so it is compiled
+    // and registered on those targets only.
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_geolocation::init());
+
+    builder
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

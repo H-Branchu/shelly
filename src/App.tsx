@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import reactLogo from "./assets/react.svg";
 import { api, type Greeting } from "./api";
+import { useLiveLocation } from "./useLiveLocation";
 import "./App.css";
 
 function App() {
@@ -8,6 +9,15 @@ function App() {
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [online, setOnline] = useState<boolean | null>(null);
   const [error, setError] = useState("");
+  const {
+    location,
+    status: locationStatus,
+    error: locationError,
+    isWatching,
+    startWatching,
+    stopWatching,
+    refreshOnce,
+  } = useLiveLocation();
 
   const refresh = useCallback(async () => {
     try {
@@ -82,6 +92,45 @@ function App() {
           <li key={g.id}>{g.message}</li>
         ))}
       </ul>
+
+      <section aria-label="Live Location" style={{ marginTop: "2rem" }}>
+        <h2>Live Location</h2>
+        <div className="row" style={{ gap: "0.5rem" }}>
+          <button
+            type="button"
+            onClick={() => void (isWatching ? stopWatching() : startWatching())}
+            disabled={locationStatus === "requesting"}
+          >
+            {isWatching ? "Stop Tracking" : "Start Live Tracking"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void refreshOnce()}
+            disabled={locationStatus === "requesting"}
+          >
+            Get Current Location
+          </button>
+        </div>
+
+        <p>Status: {locationStatus}</p>
+
+        {locationError && <p role="alert">{locationError}</p>}
+
+        {location && (
+          <div>
+            <p>
+              Source: {location.source} | Lat: {location.latitude.toFixed(6)}, Lon:{" "}
+              {location.longitude.toFixed(6)}
+            </p>
+            <p>
+              Accuracy: {Math.round(location.accuracy)} m
+              {location.altitude !== null ? ` | Altitude: ${location.altitude.toFixed(1)} m` : ""}
+              {location.speed !== null ? ` | Speed: ${location.speed.toFixed(1)} m/s` : ""}
+            </p>
+            <p>Updated: {new Date(location.timestamp).toLocaleTimeString()}</p>
+          </div>
+        )}
+      </section>
     </main>
   );
 }

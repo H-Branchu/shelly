@@ -78,3 +78,15 @@
   line-height: 1.1rem;
   text-align: center;
 }
+
+/* Locked tabs: flat, grey, no sticker shadow. */
+.tab:disabled {
+  opacity: 1;
+  color: rgba(43, 29, 46, 0.38);
+  filter: grayscale(1);
+  background: transparent;
+}
+
+.tab:disabled .tab-icon {
+  opacity: 0.45;
+}

@@ -8,6 +8,9 @@ export interface TabItem<T extends string> {
   /** Each tab borrows one of the panel tones when selected. */
   tone: "peach" | "lav" | "mint";
   badge?: number;
+  /** Greyed out and not tappable; `hint` says why. */
+  disabled?: boolean;
+  hint?: string;
 }
 
 interface TabBarProps<T extends string> {
@@ -27,6 +30,8 @@ export function TabBar<T extends string>({ tabs, active, onChange }: TabBarProps
             type="button"
             className={`tab tab-${tab.tone}`}
             aria-current={tab.id === active ? "page" : undefined}
+            disabled={tab.disabled}
+            title={tab.disabled ? tab.hint : undefined}
             onClick={() => onChange(tab.id)}
           >
             <span className="tab-icon">

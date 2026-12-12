@@ -415,6 +415,9 @@ function App() {
     return <ShellyStudio onBack={() => setStudioOpen(false)} />;
   }
 
+  // Leaving or being removed from a crew while on its tab: fall back to Home.
+  const activeTab: Tab = !crew && tab === "crew" ? "home" : tab;
+
   const tabs: TabItem<Tab>[] = [
     { id: "home", label: t("navHome"), icon: <ShellIcon />, tone: "peach" },
     {
@@ -423,15 +426,17 @@ function App() {
       icon: <CrewIcon />,
       tone: "lav",
       badge: crew?.members.length,
+      disabled: !crew,
+      hint: t("crewLocked"),
     },
     { id: "settings", label: t("navSettings"), icon: <SettingsIcon />, tone: "mint" },
   ];
 
-  const tabBar = <TabBar tabs={tabs} active={tab} onChange={setTab} />;
+  const tabBar = <TabBar tabs={tabs} active={activeTab} onChange={setTab} />;
 
-  // Shelly is raised by a crew: until you're in one, Home and My crew both lead to
-  // the create/join screen. Settings stays available.
-  if (!crew && tab !== "settings") {
+  // Shelly is raised by a crew: until you're in one, Home shows the create/join
+  // screen and My crew stays locked. Settings stays available.
+  if (!crew && activeTab !== "settings") {
     return (
       <>
         <CrewSetup />
@@ -440,7 +445,7 @@ function App() {
     );
   }
 
-  if (tab === "home") {
+  if (activeTab === "home") {
     return (
       <>
         <main className="home-full">
@@ -472,7 +477,7 @@ function App() {
     );
   }
 
-  if (tab === "crew") {
+  if (activeTab === "crew") {
     return (
       <>
         <CrewPage />

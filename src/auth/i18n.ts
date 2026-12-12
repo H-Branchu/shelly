@@ -57,6 +57,8 @@ const strings = {
     batteryDelete: "Delete reading for",
     batteryThisDevice: "This device",
     batteryAutoCaptured: "Auto-captured",
+    // studio
+    studioLink: "🐚 Open Shelly Mascot Studio →",
     // crews
     crewSetupTitle: "Find your crew",
     crewSetupText: "Shelly is raised by a whole crew. Start one and invite your friends, or join theirs.",
@@ -159,6 +161,8 @@ const strings = {
     batteryDelete: "Șterge citirea pentru",
     batteryThisDevice: "Acest dispozitiv",
     batteryAutoCaptured: "Capturat automat",
+    // studio
+    studioLink: "🐚 Deschide studioul mascotei Shelly →",
     // crews
     crewSetupTitle: "Găsește-ți gașca",
     crewSetupText: "Pe Shelly o crește toată gașca. Fă o gașcă și invită-ți prietenii, sau intră în a lor.",

@@ -415,7 +415,7 @@ function App() {
             setPage("shelly");
           }}
         >
-          🐚 Open Shelly Mascot Studio →
+          {t("studioLink")}
         </a>
       </div>
 

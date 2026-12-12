@@ -1,6 +1,7 @@
 FROM oven/bun:1 AS web
 WORKDIR /web
 COPY package.json bun.lock* ./
+COPY src-tauri/plugins/steps ./src-tauri/plugins/steps
 RUN bun install --frozen-lockfile
 COPY index.html tsconfig*.json vite.config.ts ./
 COPY public ./public

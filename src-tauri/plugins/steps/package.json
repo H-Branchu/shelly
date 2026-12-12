@@ -1,0 +1,10 @@
+{
+  "name": "tauri-plugin-steps-api",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "guest-js/index.ts",
+  "types": "guest-js/index.ts",
+  "peerDependencies": {
+    "@tauri-apps/api": "^2.0.0"
+  }
+}

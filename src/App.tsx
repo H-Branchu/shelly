@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
+import { isTauri } from "@tauri-apps/api/core";
+import {
+  onStepsError,
+  onStepsUpdated,
+  requestPermission,
+  startTracking,
+  stopTracking,
+  type StepsReading,
+} from "tauri-plugin-steps-api";
 import reactLogo from "./assets/react.svg";
 import { api, type Greeting } from "./api";
 import { useLiveLocation } from "./useLiveLocation";
@@ -19,6 +28,10 @@ function App() {
     refreshOnce,
   } = useLiveLocation();
 
+  const [reading, setReading] = useState<StepsReading | null>(null);
+  const [stepsError, setStepsError] = useState("");
+  const inTauri = isTauri();
+
   const refresh = useCallback(async () => {
     try {
       await api.health();
@@ -34,6 +47,56 @@ function App() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    // The steps plugin only exists inside the Tauri webview; in a plain browser
+    // (e.g. the Docker/FastAPI build) `listen` would reject with no handler.
+    if (!inTauri) return;
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+
+    const track = (pending: Promise<() => void>) => {
+      pending
+        .then((off) => {
+          if (disposed) off();
+          else unlisteners.push(off);
+        })
+        .catch((e) => {
+          if (!disposed) setStepsError(String(e));
+        });
+    };
+
+    track(
+      onStepsUpdated((r) => {
+        setReading(r);
+        setStepsError("");
+      }),
+    );
+    track(onStepsError(setStepsError));
+
+    return () => {
+      disposed = true;
+      unlisteners.forEach((off) => off());
+    };
+  }, [inTauri]);
+
+  async function startSteps() {
+    try {
+      await requestPermission();
+      await startTracking();
+    } catch (e) {
+      setStepsError(String(e));
+    }
+  }
+
+  async function stopSteps() {
+    try {
+      await stopTracking();
+      setStepsError("");
+    } catch (e) {
+      setStepsError(String(e));
+    }
+  }
 
   async function greet() {
     if (!name.trim()) return;
@@ -131,6 +194,20 @@ function App() {
           </div>
         )}
       </section>
+
+      {inTauri && (
+        <>
+          <h2>Steps today</h2>
+          <p>
+            {reading
+              ? `${reading.steps} (updated ${new Date(reading.end).toLocaleTimeString()})`
+              : "—"}
+          </p>
+          <button onClick={startSteps}>Start tracking (every 5 min)</button>
+          <button onClick={stopSteps}>Stop tracking</button>
+          {stepsError && <p>{stepsError}</p>}
+        </>
+      )}
     </main>
   );
 }

@@ -3037,6 +3037,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-geolocation",
  "tauri-plugin-opener",
+ "tauri-plugin-steps",
 ]
 
 [[package]]
@@ -3475,6 +3476,17 @@ dependencies = [
  "url",
  "windows",
  "zbus",
+]
+
+[[package]]
+name = "tauri-plugin-steps"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-plugin",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]

@@ -16,7 +16,8 @@
     "@tauri-apps/plugin-geolocation": "^2.5.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tauri-plugin-steps-api": "file:src-tauri/plugins/steps"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",

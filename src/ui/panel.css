@@ -2,9 +2,9 @@
 .panel {
   --tone: var(--neon);
   background: var(--white);
-  border: var(--stroke) solid var(--hairline);
+  border: var(--stroke) solid var(--ink-faint);
   border-radius: var(--r-card);
-  box-shadow: var(--lift);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -29,29 +29,28 @@
   --tone: var(--neon);
 }
 
-/* The header carries the panel's tone as a solid neon bar with black text,
-   like the green strips in the festival app. */
+/* Header: a quiet tinted strip with the tone only on the title and icon.
+   (It used to be a solid neon bar, which was far too loud stacked six deep on
+   the Settings page.) */
 .panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
-  padding: 0.65rem 1.1rem;
-  background: var(--tone);
-  color: var(--on-tone);
+  padding: 0.7rem 1.1rem;
+  background: color-mix(in srgb, var(--tone) 5%, var(--white));
+  border-bottom: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
 }
 
 .panel-head h2 {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 1.05rem;
-  letter-spacing: 0.06em;
-}
-
-.panel-head button {
-  color: var(--ink);
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  /* Mostly white with a hint of the tone: a full neon title shouted. */
+  color: color-mix(in srgb, var(--tone) 55%, var(--ink));
 }
 
 .panel-icon {
@@ -60,7 +59,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: var(--on-tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
   font-size: 1rem;
   line-height: 1;
 }

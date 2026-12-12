@@ -84,15 +84,18 @@ const RANK: Record<string, number> = {
   road: 7,
 };
 
+// Dark festival palette (matches the app theme): near-black land, muted green
+// parks, a neon outline for the venue itself and quiet grey roads so the
+// coloured pins and the neon venue stay the loudest things on the map.
 const STYLE_CFG: Record<string, [fill: string, stroke: string, width: number]> = {
-  green: ["#dcebd7", "#d0e2cc", 0.8],
-  beach: ["#f4e3bc", "#e2cfa1", 0.9],
-  camping_reference: ["#e1e8ce", "#9bb488", 1.1],
-  candidate_venue: ["#c6e0b8", "#6b9d74", 1.6],
-  building: ["#cfdcd0", "#8da48f", 1.0],
-  coastline: ["none", "#5ba8b8", 2.4],
-  railway: ["none", "#6e8578", 2],
-  road: ["none", "#ffffff", 3],
+  green: ["#0e2418", "#133121", 0.8],
+  beach: ["#2b2717", "#3a3420", 0.8],
+  camping_reference: ["#12241b", "#1c3a2a", 1],
+  candidate_venue: ["#0f3a1d", "#2bd62b", 1.4],
+  building: ["#1d2723", "#2a3832", 0.6],
+  coastline: ["none", "#2a9db5", 2],
+  railway: ["none", "#5a5a6e", 2],
+  road: ["none", "#3d3d52", 3],
 };
 
 const FOOTPATH_HIGHWAYS = new Set(["pedestrian", "footway", "path", "steps"]);

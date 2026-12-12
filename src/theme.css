@@ -39,7 +39,7 @@
   --neon: #00ff00;
   --neon-glow: rgba(0, 255, 0, 0.35);
   --magenta: #e100ff;
-  --hairline: rgba(0, 255, 0, 0.3);
+  --hairline: rgba(0, 255, 0, 0.22);
 
   --peach: #00ff00;
   --peach-soft: rgba(0, 255, 0, 0.14);
@@ -354,7 +354,6 @@ body {
 .badge.medium,
 .badge.low,
 .auth-tabs button.active,
-.auth-lang button.active,
 .auth-badge,
 .crew-secondary,
 .crew-avatar,
@@ -363,5 +362,12 @@ body {
 .fmap-offline-fab,
 .stats-badge {
   color: var(--on-tone);
+  border-color: transparent;
+}
+
+/* Active language chip: a soft neon tint rather than a solid yellow block. */
+.auth-lang button.active {
+  background: var(--peach-soft);
+  color: var(--neon);
   border-color: transparent;
 }

@@ -3,28 +3,43 @@
   position: fixed;
   inset: 0 0 var(--tabbar-h) 0;
   overflow: hidden;
+  /* Column: the scene takes whatever the panel leaves, so Shelly is never
+     covered by it (she used to stand behind the buttons on small phones). */
+  display: flex;
+  flex-direction: column;
 }
 
 /* Bottom stack over Shelly's scene: quick actions dock and the vitals panel. */
 .home-bottom {
-  position: absolute;
+  position: relative;
   z-index: 6;
-  left: 50%;
-  bottom: 1.1rem;
-  transform: translateX(-50%);
-  width: min(94%, 680px);
+  flex: none;
+  align-self: center;
+  width: min(100%, 680px);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 10px 4px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
 
 /* Quick actions in the dock: Wrapped (seasonal), share, studio. */
 .home-dock {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  flex-direction: row;
+  /* "safe" keeps the first pill reachable when the row overflows. */
+  justify-content: safe center;
+  gap: 6px;
+  /* Three pills never fit one row on a narrow phone: scroll sideways instead
+     of wrapping into a tall stack. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.home-dock::-webkit-scrollbar {
+  display: none;
 }
 
 .home-dock .share-box {
@@ -42,6 +57,11 @@
 
 .home-vitals-dock {
   width: 100%;
+  /* Without min-width:0 the nowrap action row below makes the panel as wide as
+     all its buttons and it runs off the right edge of the phone. */
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
   background: rgba(13, 13, 19, 0.92);
   border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
@@ -131,10 +151,23 @@
   background: var(--danger);
 }
 
+/* One swipeable row of quick actions instead of a 3-row wall of buttons. */
 .vitals-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -0.8rem;
+  padding: 0 0.8rem 0.1rem;
+}
+
+.vitals-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.vitals-actions button {
+  flex: none;
 }
 
 .vitals-actions button {

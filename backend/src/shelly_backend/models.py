@@ -25,6 +25,7 @@ class User(SQLModel, table=True):
     username: str = Field(index=True, unique=True)
     display_name: str
     password_hash: str
+    avatar_url: str | None = Field(default=None)
     is_demo: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
@@ -40,6 +41,7 @@ class UserPublic(SQLModel):
     id: int
     username: str
     display_name: str
+    avatar_url: str | None = None
 
 
 class SignupRequest(SQLModel):
@@ -77,6 +79,18 @@ class LoginRequest(SQLModel):
 
 class DeleteAccountRequest(SQLModel):
     password: str = Field(min_length=1, max_length=128)
+
+
+class UpdateAvatarRequest(SQLModel):
+    avatar_url: str = Field(min_length=1, max_length=500)
+
+    @field_validator("avatar_url")
+    @classmethod
+    def valid_avatar_url(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned.startswith("https://api.dicebear.com/"):
+            raise ValueError("Avatar URL must use https://api.dicebear.com/")
+        return cleaned
 
 
 class AuthResponse(SQLModel):

@@ -23,6 +23,7 @@ type AuthState = {
   demoLogin: (username: string) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
+  updateAvatar: (avatarUrl: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -109,9 +110,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [forget],
   );
 
+  const updateAvatar = useCallback(async (avatarUrl: string) => {
+    const updated = await api.updateAvatar(avatarUrl);
+    session.saveUser(updated);
+    setUser(updated);
+  }, []);
+
   return (
     <AuthContext.Provider
-      value={{ user, online, login, signup, demoLogin, logout, deleteAccount }}
+      value={{ user, online, login, signup, demoLogin, logout, deleteAccount, updateAvatar }}
     >
       {children}
     </AuthContext.Provider>

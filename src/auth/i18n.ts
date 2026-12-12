@@ -106,6 +106,13 @@ const strings = {
     pendingInvite: "You opened an invite link, but you're already in",
     pendingInviteAction: "Leave your crew first if you want to switch.",
     dismiss: "OK",
+    // settings & pfp
+    settings: "Settings",
+    profilePicture: "Profile picture",
+    pfpStyle: "Style",
+    randomizePfp: "Randomize",
+    pfpSaved: "Profile picture saved!",
+    close: "Close",
   },
   ro: {
     taglineLogin: "Bine ai revenit. Lui Shelly i-a fost dor de tine (și de sticla ta de apă).",
@@ -210,6 +217,13 @@ const strings = {
     pendingInvite: "Ai deschis o invitație, dar ești deja în",
     pendingInviteAction: "Ieși întâi din gașca ta dacă vrei să schimbi.",
     dismiss: "OK",
+    // settings & pfp
+    settings: "Setări",
+    profilePicture: "Poză de profil",
+    pfpStyle: "Stil",
+    randomizePfp: "Altă poză",
+    pfpSaved: "Poza de profil a fost salvată!",
+    close: "Închide",
   },
 } as const;
 

@@ -1,18 +1,37 @@
-import type { ShellSkinId, ShellyBaseState } from "./types";
+import type {
+  ShellSkinId,
+  ShellyBaseState,
+  WardrobeSelection,
+} from "./types";
 import { ShellBottom, ShellDefs, ShellTop } from "./ShellSkins";
+import {
+  ShellyGlasses,
+  ShellyHat,
+  ShellyPants,
+  ShellyShirt,
+} from "./Wardrobe";
 import "./shelly.css";
 
 interface ShellyRigProps {
   skin: ShellSkinId;
   state?: ShellyBaseState;
+  wardrobe?: WardrobeSelection;
   size?: number;
 }
+
+const DEFAULT_WARDROBE: WardrobeSelection = {
+  hat: "none",
+  glasses: "none",
+  shirt: "none",
+  pants: "none",
+};
 
 const OUTLINE = "#2b1d2e";
 
 export function ShellyRig({
   skin,
   state = "idle",
+  wardrobe = DEFAULT_WARDROBE,
   size = 280,
 }: ShellyRigProps) {
   return (
@@ -129,6 +148,12 @@ export function ShellyRig({
             {/* Bottom shell */}
             <ShellBottom skin={skin} />
 
+            {/* Pants (sit over bottom shell & upper legs) */}
+            <ShellyPants pants={wardrobe.pants} />
+
+            {/* Shirt (draped over lower shell belly) */}
+            <ShellyShirt shirt={wardrobe.shirt} />
+
             {/* Top shell (hinged group for future pearl reveal) */}
             <g className="shelly-shell-top">
               <ShellTop skin={skin} />
@@ -167,6 +192,9 @@ export function ShellyRig({
                   </g>
                 </g>
 
+                {/* Glasses */}
+                <ShellyGlasses glasses={wardrobe.glasses} />
+
                 {/* Cute kawaii smile */}
                 <path
                   d="M 149 152 Q 160 164, 171 152"
@@ -176,6 +204,9 @@ export function ShellyRig({
                   strokeLinecap="round"
                 />
               </g>
+
+              {/* Hat */}
+              <ShellyHat hat={wardrobe.hat} skin={skin} />
             </g>
           </g>
         </g>

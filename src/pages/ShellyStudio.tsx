@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { SHELL_SKINS, type ShellSkinId } from "../shelly/types";
+import {
+  GLASSES_OPTIONS,
+  HAT_OPTIONS,
+  PANTS_OPTIONS,
+  SHELL_SKINS,
+  SHIRT_OPTIONS,
+  type ShellSkinId,
+  type WardrobeSelection,
+} from "../shelly/types";
 import { ShellyRig } from "../shelly/ShellyRig";
 import "./ShellyStudio.css";
 
@@ -7,9 +15,39 @@ interface ShellyStudioProps {
   onBack: () => void;
 }
 
+type PanelTab = "shells" | "hats" | "glasses" | "shirts" | "pants";
+
 export function ShellyStudio({ onBack }: ShellyStudioProps) {
+  const [tab, setTab] = useState<PanelTab>("shells");
   const [skin, setSkin] = useState<ShellSkinId>("scallop");
+  const [wardrobe, setWardrobe] = useState<WardrobeSelection>({
+    hat: "none",
+    glasses: "none",
+    shirt: "none",
+    pants: "none",
+  });
+
   const currentSkin = SHELL_SKINS.find((s) => s.id === skin)!;
+
+  function randomizeOutfit() {
+    const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+    setSkin(pick(SHELL_SKINS).id);
+    setWardrobe({
+      hat: pick(HAT_OPTIONS.slice(1)).id,
+      glasses: pick(GLASSES_OPTIONS.slice(1)).id,
+      shirt: pick(SHIRT_OPTIONS.slice(1)).id,
+      pants: pick(PANTS_OPTIONS.slice(1)).id,
+    });
+  }
+
+  function clearOutfit() {
+    setWardrobe({
+      hat: "none",
+      glasses: "none",
+      shirt: "none",
+      pants: "none",
+    });
+  }
 
   return (
     <div className="studio-page">
@@ -19,51 +57,190 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
         </button>
         <div className="studio-title-group">
           <h1>Shelly Studio</h1>
-          <span className="studio-badge">Step 1 · Base Rig &amp; 6 Shells</span>
+          <span className="studio-badge">Step 2 · 6 Shells &amp; Full Wardrobe</span>
         </div>
       </header>
 
       <div className="studio-layout">
         <section className="studio-stage-card">
           <div className="studio-stage-bg">
-            <ShellyRig skin={skin} state="idle" size={300} />
+            <ShellyRig skin={skin} state="idle" wardrobe={wardrobe} size={310} />
           </div>
           <div className="studio-stage-caption">
-            <strong>{currentSkin.name} Shelly</strong>
-            <span>{currentSkin.tagline}</span>
+            <div>
+              <strong>{currentSkin.name} Shelly</strong>
+              <span className="caption-sub"> · {currentSkin.tagline}</span>
+            </div>
+            <div className="caption-actions">
+              <button
+                type="button"
+                className="mini-btn"
+                onClick={randomizeOutfit}
+              >
+                🎲 Randomize
+              </button>
+              <button type="button" className="mini-btn" onClick={clearOutfit}>
+                Reset
+              </button>
+            </div>
           </div>
         </section>
 
         <aside className="studio-panel">
-          <h2>Shell Skins (6)</h2>
-          <p className="studio-hint">
-            Pick a shell type to preview Shelly&apos;s proportions, eyes, limbs,
-            and idle bounce.
-          </p>
-
-          <div className="skin-grid">
-            {SHELL_SKINS.map((s) => {
-              const active = s.id === skin;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`skin-card ${active ? "is-active" : ""}`}
-                  onClick={() => setSkin(s.id)}
-                >
-                  <span
-                    className="skin-swatch"
-                    style={{
-                      background: s.swatch,
-                      borderColor: s.accent,
-                    }}
-                  />
-                  <span className="skin-name">{s.name}</span>
-                  <span className="skin-tag">{s.tagline}</span>
-                </button>
-              );
-            })}
+          <div className="studio-tabs" role="tablist">
+            {(
+              [
+                ["shells", "🐚 Shells"],
+                ["hats", "🎩 Hats"],
+                ["glasses", "🕶️ Glasses"],
+                ["shirts", "👕 Shirts"],
+                ["pants", "👖 Pants"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                className={`studio-tab ${tab === id ? "is-active" : ""}`}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
+
+          {tab === "shells" && (
+            <>
+              <h2>Shell Skins (6)</h2>
+              <p className="studio-hint">
+                Swap Shelly&apos;s shell body at any time — all clothes stay rigged.
+              </p>
+              <div className="skin-grid">
+                {SHELL_SKINS.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`skin-card ${s.id === skin ? "is-active" : ""}`}
+                    onClick={() => setSkin(s.id)}
+                  >
+                    <span
+                      className="skin-swatch"
+                      style={{ background: s.swatch, borderColor: s.accent }}
+                    />
+                    <span className="skin-name">{s.name}</span>
+                    <span className="skin-tag">{s.tagline}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "hats" && (
+            <>
+              <h2>Hats (6)</h2>
+              <p className="studio-hint">
+                Mounted on Shelly&apos;s top shell with secondary bounce.
+              </p>
+              <div className="wardrobe-grid">
+                {HAT_OPTIONS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`wardrobe-card ${wardrobe.hat === item.id ? "is-active" : ""}`}
+                    onClick={() => setWardrobe((w) => ({ ...w, hat: item.id }))}
+                  >
+                    <span
+                      className="wardrobe-dot"
+                      style={{ background: item.swatch }}
+                    />
+                    <span className="wardrobe-name">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "glasses" && (
+            <>
+              <h2>Glasses (6)</h2>
+              <p className="studio-hint">
+                Fitted to Shelly&apos;s expressive eyes.
+              </p>
+              <div className="wardrobe-grid">
+                {GLASSES_OPTIONS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`wardrobe-card ${wardrobe.glasses === item.id ? "is-active" : ""}`}
+                    onClick={() =>
+                      setWardrobe((w) => ({ ...w, glasses: item.id }))
+                    }
+                  >
+                    <span
+                      className="wardrobe-dot"
+                      style={{ background: item.swatch }}
+                    />
+                    <span className="wardrobe-name">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "shirts" && (
+            <>
+              <h2>Shirts (6)</h2>
+              <p className="studio-hint">
+                Wrapped cleanly around Shelly&apos;s lower shell.
+              </p>
+              <div className="wardrobe-grid">
+                {SHIRT_OPTIONS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`wardrobe-card ${wardrobe.shirt === item.id ? "is-active" : ""}`}
+                    onClick={() =>
+                      setWardrobe((w) => ({ ...w, shirt: item.id }))
+                    }
+                  >
+                    <span
+                      className="wardrobe-dot"
+                      style={{ background: item.swatch }}
+                    />
+                    <span className="wardrobe-name">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "pants" && (
+            <>
+              <h2>Pants (6)</h2>
+              <p className="studio-hint">
+                Anchored to Shelly&apos;s lower shell and legs.
+              </p>
+              <div className="wardrobe-grid">
+                {PANTS_OPTIONS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`wardrobe-card ${wardrobe.pants === item.id ? "is-active" : ""}`}
+                    onClick={() =>
+                      setWardrobe((w) => ({ ...w, pants: item.id }))
+                    }
+                  >
+                    <span
+                      className="wardrobe-dot"
+                      style={{ background: item.swatch }}
+                    />
+                    <span className="wardrobe-name">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </aside>
       </div>
     </div>

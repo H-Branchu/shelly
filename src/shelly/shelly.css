@@ -47,11 +47,23 @@
   transform-origin: 160px 272px;
 }
 
+.shelly-hat {
+  transform-origin: 160px 68px;
+}
+
+.shelly-glasses {
+  transform-origin: 160px 138px;
+}
+
 /* ===========================
    IDLE STATE ANIMATIONS
    =========================== */
 .shelly-state-idle .shelly-body {
   animation: shelly-idle-bob 2.6s ease-in-out infinite;
+}
+
+.shelly-state-idle .shelly-hat {
+  animation: shelly-hat-bob 2.6s ease-in-out infinite;
 }
 
 .shelly-state-idle .shelly-shadow {
@@ -120,5 +132,15 @@
   }
   96% {
     transform: scaleY(0.08);
+  }
+}
+
+@keyframes shelly-hat-bob {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(-1.5deg);
   }
 }

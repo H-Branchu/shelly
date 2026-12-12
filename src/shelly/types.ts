@@ -59,6 +59,95 @@ export const SHELL_SKINS: ShellSkinMeta[] = [
   },
 ];
 
+export type HatId =
+  | "none"
+  | "bucket"
+  | "crown"
+  | "beanie"
+  | "cap"
+  | "sailor"
+  | "wizard";
+
+export type GlassesId =
+  | "none"
+  | "shades"
+  | "round"
+  | "heart"
+  | "star"
+  | "pixel"
+  | "monocle";
+
+export type ShirtId =
+  | "none"
+  | "hawaiian"
+  | "hoodie"
+  | "striped"
+  | "tuxedo"
+  | "bib"
+  | "sweater";
+
+export type PantsId =
+  | "none"
+  | "shorts"
+  | "jeans"
+  | "skirt"
+  | "joggers"
+  | "tutu"
+  | "cargo";
+
+export interface WardrobeSelection {
+  hat: HatId;
+  glasses: GlassesId;
+  shirt: ShirtId;
+  pants: PantsId;
+}
+
+export interface WardrobeOption<T extends string> {
+  id: T;
+  name: string;
+  swatch: string;
+}
+
+export const HAT_OPTIONS: WardrobeOption<HatId>[] = [
+  { id: "none", name: "None", swatch: "#f0f0f0" },
+  { id: "bucket", name: "Bucket Hat", swatch: "#ffe066" },
+  { id: "crown", name: "Royal Crown", swatch: "#ffca3a" },
+  { id: "beanie", name: "Cozy Beanie", swatch: "#ff6b6b" },
+  { id: "cap", name: "Cool Cap", swatch: "#4dabf7" },
+  { id: "sailor", name: "Sailor Hat", swatch: "#edf2ff" },
+  { id: "wizard", name: "Wizard Hat", swatch: "#5f3dc4" },
+];
+
+export const GLASSES_OPTIONS: WardrobeOption<GlassesId>[] = [
+  { id: "none", name: "None", swatch: "#f0f0f0" },
+  { id: "shades", name: "Beach Shades", swatch: "#2b2d42" },
+  { id: "round", name: "Round Specs", swatch: "#e9c46a" },
+  { id: "heart", name: "Heart Frames", swatch: "#ff5d8f" },
+  { id: "star", name: "Star Shades", swatch: "#ffd43b" },
+  { id: "pixel", name: "Pixel Shades", swatch: "#1a1a1a" },
+  { id: "monocle", name: "Monocle", swatch: "#f4a261" },
+];
+
+export const SHIRT_OPTIONS: WardrobeOption<ShirtId>[] = [
+  { id: "none", name: "None", swatch: "#f0f0f0" },
+  { id: "hawaiian", name: "Hawaiian", swatch: "#2ec4b6" },
+  { id: "hoodie", name: "Hoodie", swatch: "#b197fc" },
+  { id: "striped", name: "Sailor Tee", swatch: "#364fc7" },
+  { id: "tuxedo", name: "Tuxedo", swatch: "#212529" },
+  { id: "bib", name: "Denim Bib", swatch: "#4c6ef5" },
+  { id: "sweater", name: "Knit Sweater", swatch: "#f08c00" },
+];
+
+export const PANTS_OPTIONS: WardrobeOption<PantsId>[] = [
+  { id: "none", name: "None", swatch: "#f0f0f0" },
+  { id: "shorts", name: "Board Shorts", swatch: "#ff758f" },
+  { id: "jeans", name: "Denim Jeans", swatch: "#3b5bdb" },
+  { id: "skirt", name: "Pleated Skirt", swatch: "#faa2c1" },
+  { id: "joggers", name: "Joggers", swatch: "#adb5bd" },
+  { id: "tutu", name: "Ballet Tutu", swatch: "#d0bfff" },
+  { id: "cargo", name: "Cargo Shorts", swatch: "#748ffc" },
+];
+
 export type ShellyBaseState =
   | "idle"
   | "sunburnt"
@@ -66,14 +155,16 @@ export type ShellyBaseState =
   | "sad"
   | "dry"
   | "fat"
-  | "low_health";
+  | "low_health"
+  | "drunk";
 
 export type ShellyActionAnimation =
   | "get_burnt"
   | "become_sleepy"
   | "drink_water"
   | "eat_food"
-  | "get_dizzy";
+  | "get_dizzy"
+  | "drink_potion";
 
 export type ShellyDeathAnimation =
   | "ufo"

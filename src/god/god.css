@@ -43,7 +43,6 @@
 }
 
 .god-buy {
-  white-space: nowrap;
 }
 
 .god-buy button {
@@ -78,4 +77,199 @@
   height: auto;
   max-height: 70vh;
   touch-action: none;
+}
+
+/* --- clock ---------------------------------------------------------------- */
+
+.god-clock {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.7rem;
+}
+
+.god-clock-tag {
+  padding: 0.1rem 0.6rem;
+  border: 2px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.god-clock-fake {
+  background: var(--sun-soft);
+}
+
+.god-row-label {
+  align-self: center;
+  font-weight: 700;
+}
+
+.god-more {
+  margin-top: 0.8rem;
+}
+
+.god-more summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.god-more[open] summary {
+  margin-bottom: 0.6rem;
+}
+
+/* --- who is selected: stays on screen while you scroll -------------------- */
+
+.god-selbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--paper);
+  border: 2px solid var(--hairline);
+  border-radius: var(--r-inner);
+}
+
+.god-selcount {
+  font-size: 1.05rem;
+}
+
+.god-selbar-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.god-toast {
+  margin-left: auto;
+  padding: 0.2rem 0.7rem;
+  background: var(--mint);
+  border-radius: 999px;
+  color: var(--on-tone);
+  font-weight: 700;
+}
+
+/* --- user cards ----------------------------------------------------------- */
+
+.god-users {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.6rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.god-user {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  background: var(--white);
+  border: 2px solid var(--ink-faint);
+  border-radius: var(--r-inner);
+}
+
+.god-user-on {
+  background: var(--mint-soft);
+  border-color: var(--hairline);
+}
+
+.god-user-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.god-user-head input[type="checkbox"] {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+}
+
+.god-user-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.god-user-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.god-pinbadge {
+  flex: none;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+.god-user-nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.god-numfield {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.god-numfield .god-num {
+  width: 100%;
+  min-width: 0;
+}
+
+.god-buy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+/* --- actions -------------------------------------------------------------- */
+
+.god-h {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.god-h:first-of-type {
+  margin-top: 0;
+}
+
+.god-needpick {
+  margin: 0 0 0.8rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--sun-soft);
+  border: 2px dashed var(--hairline);
+  border-radius: var(--r-inner);
+  font-weight: 600;
+}
+
+.god-scenarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.5rem;
+}
+
+.god-scenarios button {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.7rem;
+  text-align: left;
+}
+
+.god-scenarios small {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.god-danger {
+  background: var(--pink-soft);
 }

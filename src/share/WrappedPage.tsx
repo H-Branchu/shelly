@@ -204,8 +204,8 @@ function Meteor() {
     <svg className="wr-rock" viewBox="-70 -70 140 140" aria-hidden>
       <defs>
         <linearGradient id="wr-rock-tail" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" style={{ stopColor: "var(--accent)" }} stopOpacity="0.9" />
-          <stop offset="0.5" style={{ stopColor: "var(--accent)" }} stopOpacity="0.35" />
+          <stop offset="0" style={{ stopColor: "var(--accent)" }} stopOpacity="0.7" />
+          <stop offset="0.5" style={{ stopColor: "var(--accent)" }} stopOpacity="0.25" />
           <stop offset="1" style={{ stopColor: "var(--accent)" }} stopOpacity="0" />
         </linearGradient>
         <radialGradient id="wr-rock-fill" cx="0.35" cy="0.3" r="0.9">
@@ -341,7 +341,7 @@ export function WrappedPage({
         <span className="wrapped-brand">Shelly × Beach, Please!</span>
         <RisingTitle text={card.title} />
         {/* The same astronaut and mood the story card draws, so what you see is what you share. */}
-        {/* Three arrivals take turns: dropped off by rocket, sailing in on his own, riding a meteor. */}
+        {/* Three arrivals take turns: dropped off by rocket, sailing in on his own, riding a meteor right across the screen. */}
         <div className={`wrapped-shelly ${["wr-entry-ship", "wr-entry-fly", "wr-entry-rock"][index % 3]}`} aria-hidden>
           <span className="wr-spot" />
           {index % 3 === 0 && (
@@ -349,17 +349,14 @@ export function WrappedPage({
               <Spaceship />
             </div>
           )}
-          {index % 3 === 2 && (
-            <div className="wr-rock-x">
-              <Meteor />
-            </div>
-          )}
           {/* One wrapper per direction of travel, so each can ease on its own and the path comes out as a curve. */}
           <div className="wr-astro">
             <div className="wr-astro-y">
+              {/* The meteor sits inside his own wrapper, so the two can never drift apart. */}
+              {index % 3 === 2 && <Meteor />}
               <div className="wr-drift-x">
                 <div className="wr-drift-y">
-                  <AstroRig state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} />
+                  <AstroRig state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} seated={index % 3 === 2} />
                 </div>
               </div>
             </div>

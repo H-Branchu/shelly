@@ -69,12 +69,17 @@ function Ring({ from, to, at, width, metal = false }: { from: Pt; to: Pt; at: nu
   );
 }
 
-/** Left and right legs are the same drawing, mirrored by `out`. */
-function Leg({ x, out }: { x: number; out: number }) {
+/**
+ * Left and right legs are the same drawing, mirrored by `out`.
+ * Seated, seen from the front: the thighs point at the viewer, so they look
+ * short and splay outwards, and the shins hang down from the knees.
+ */
+function Leg({ x, out, seated = false }: { x: number; out: number; seated?: boolean }) {
   const hip: Pt = [x, 236];
-  const knee: Pt = [x + out * 3, 264];
-  const ankle: Pt = [x + out * 5, 292];
-  const boot = x + out * 6;
+  const knee: Pt = seated ? [x + out * 15, 250] : [x + out * 3, 264];
+  const ankle: Pt = seated ? [x + out * 17, 276] : [x + out * 5, 292];
+  const boot = x + out * (seated ? 18 : 6);
+  const lift = seated ? -16 : 0;
   return (
     <>
       <Segment from={hip} to={knee} width={31} />
@@ -84,11 +89,13 @@ function Leg({ x, out }: { x: number; out: number }) {
       <rect x={knee[0] - 8} y={knee[1] - 2} width="16" height="3.5" rx="1.75" fill={GLOW} />
       <Ring from={knee} to={ankle} at={0.85} width={29} metal />
       {/* boot */}
+      <g transform={`translate(0 ${lift})`}>
       <path d={`M${boot - 19} 312v-9q0-13 19-13t19 13v9z`} fill="url(#ar-shell)" stroke={LINE} strokeWidth="2" />
       <path d={`M${boot - 9} 296h18M${boot - 10} 301h20M${boot - 11} 306h22`} stroke="#22272d" strokeWidth="2.4" strokeLinecap="round" />
       <path d={`M${boot - 22} 310h44v5q0 6-7 6h-30q-7 0-7-6z`} fill="#111418" stroke={LINE} strokeWidth="2" />
       <rect x={boot - 22} y="309.5" width="44" height="3" rx="1.5" fill={GLOW} />
       <path d={`M${boot - 15} 317h6M${boot - 3} 317h6M${boot + 9} 317h6`} stroke="#3a424a" strokeWidth="2" />
+      </g>
     </>
   );
 }
@@ -332,10 +339,12 @@ type Props = {
   /** "astro" stands him on a stage; "astro-still" is a plain picture that sizes like any image. */
   className?: string;
   style?: CSSProperties;
+  /** Draws him sitting, knees apart and shins hanging, for when he rides something. */
+  seated?: boolean;
 };
 
 /** A detailed 2D astronaut built as a jointed puppet, so every part can move. */
-export function AstroRig({ state, action, wardrobe, className = "astro", style }: Props) {
+export function AstroRig({ state, action, wardrobe, className = "astro", style, seated = false }: Props) {
   const { bone, prop, torso, belly, foreL } = useAstroMotion(state, action);
   const jets = state === "hyper" || action === "energy_boost";
   const broken = state === "low_health";
@@ -391,10 +400,10 @@ export function AstroRig({ state, action, wardrobe, className = "astro", style }
 
       <g ref={bone("root")}>
         <g ref={bone("legL")}>
-          <Leg x={141} out={-1} />
+          <Leg x={141} out={-1} seated={seated} />
         </g>
         <g ref={bone("legR")}>
-          <Leg x={179} out={1} />
+          <Leg x={179} out={1} seated={seated} />
         </g>
 
         <g ref={bone("body")}>

@@ -418,7 +418,6 @@
 
 .wr-entry-ship { --land: 2.7s; }
 .wr-entry-fly { --land: 2.4s; }
-.wr-entry-rock { --land: 2.6s; }
 
 /* Arrival one: a rocket glides in and hovers, he floats out from behind it,
    and the rocket pulls away the way it is pointing. */
@@ -537,25 +536,61 @@
   100% { rotate: 0deg; scale: 1; opacity: 1; }
 }
 
-/* Arrival three: he rides a meteor in on a straight line. Rider and rock share
-   the first stretch exactly; then he slows and floats free at the same speed
-   he was carried at, while the rock keeps going out from under him. */
-.wr-rock-x {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 9rem;
-  margin: -2.1rem 0 0 -4.5rem;
-  z-index: 1;
-  animation: wr-rock-go 2.6s both;
+/* Arrival three: he sits on a meteor for the whole trip. It carries him in
+   fast, crosses the middle in slow motion while the slide is read, and carries
+   him out the other side. One straight line, never stopping. */
+.wr-entry-rock .wr-astro {
+  animation: wr-ride 6.9s both;
 }
 
+@keyframes wr-ride {
+  0% { translate: 360px -480px; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 0.986); }
+  22% { translate: 33px -44px; animation-timing-function: linear; }
+  80% { translate: 9px -12px; animation-timing-function: cubic-bezier(0.5, 0.01, 0.8, 0.3); }
+  100% { translate: -390px 520px; }
+}
+
+/* The rock hangs below his feet, so leave room for it above the number. */
+.wr-entry-rock {
+  margin-bottom: 2.4rem;
+}
+
+/* Rider and rock rock gently together, pivoting around the seat. */
+.wr-entry-rock .wr-astro-y {
+  position: relative;
+  transform-origin: 50% 85%;
+  animation: wr-ride-sway 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes wr-ride-sway {
+  from { rotate: -4deg; }
+  to { rotate: 5deg; }
+}
+
+/* Seen from the front: he sits on top and his legs hang down over the rock face. */
 .wr-rock {
-  display: block;
-  width: 100%;
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  width: 9.5rem;
+  margin-left: -4.75rem;
   overflow: visible;
   filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 50%, transparent));
-  animation: wr-rock-spin 2.6s linear both;
+}
+
+.wr-drift-x {
+  position: relative;
+}
+
+.wr-entry-rock .wr-drift-x,
+.wr-entry-rock .wr-drift-y {
+  animation: none;
+}
+
+/* No floor under him out here, so no floor shadow or spotlight. */
+.wr-entry-rock .astro-still > g:first-of-type,
+.wr-entry-rock .wr-spot {
+  display: none;
 }
 
 .wr-rock-tail {
@@ -566,40 +601,6 @@
 @keyframes wr-rock-tail {
   from { transform: scale(0.92, 0.9); }
   to { transform: scale(1.06, 1.08); }
-}
-
-@keyframes wr-rock-go {
-  0% { translate: 342px -456px; opacity: 0; animation-timing-function: cubic-bezier(0.25, 0.6, 0.6, 0.85); }
-  6% { opacity: 1; }
-  45% { translate: 30px -40px; animation-timing-function: cubic-bezier(0.5, 0.17, 0.9, 0.6); }
-  100% { translate: -390px 520px; opacity: 1; }
-}
-
-@keyframes wr-rock-spin {
-  from { rotate: 6deg; }
-  to { rotate: -8deg; }
-}
-
-.wr-entry-rock .wr-astro {
-  animation: wr-ride 2.6s both;
-}
-
-.wr-entry-rock .wr-astro-y {
-  transform-origin: 50% 90%;
-  animation: wr-ride-lean 2.6s cubic-bezier(0.4, 0, 0.3, 1) both;
-}
-
-@keyframes wr-ride {
-  0% { translate: 342px -456px; opacity: 0; animation-timing-function: cubic-bezier(0.25, 0.6, 0.6, 0.85); }
-  6% { opacity: 1; }
-  45% { translate: 30px -40px; animation-timing-function: cubic-bezier(0.15, 0.72, 0.3, 1); }
-  100% { translate: 0 0; opacity: 1; }
-}
-
-/* He leans back against the speed, then straightens as he floats off. */
-@keyframes wr-ride-lean {
-  0%, 35% { rotate: 14deg; }
-  100% { rotate: 0deg; }
 }
 
 /* Weightless: a slow sway each way at different speeds, starting exactly where he landed. */
@@ -847,7 +848,6 @@
   .wr-wipe,
   .wr-spark,
   .wr-ship-x,
-  .wr-rock-x,
   .wb-comet {
     display: none;
   }

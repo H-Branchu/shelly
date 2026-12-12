@@ -1,16 +1,20 @@
-/* The map borrows the app's design tokens (theme.css) so it reads as part of
-   Shelly, not as an embedded third-party map. It is rendered inside `.home`,
-   which already supplies page padding and tab-bar clearance. */
 .fmap-root {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 2.5rem;
+  font-family: inherit;
   color: var(--ink);
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
 }
 
-.fmap-header h2 {
-  font-family: inherit;
-  font-size: 1.5rem;
+.fmap-root.fmap-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  max-width: none;
+  margin: 0;
+  padding: 0.85rem 1rem 1.25rem;
+  background: var(--waves) var(--sea);
+  overflow-y: auto;
 }
 
 .fmap-header {
@@ -18,31 +22,37 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   margin-bottom: 0.65rem;
 }
 
 .fmap-header h2 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.55rem;
+}
+
+.fmap-header-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
 }
 
 .fmap-hint {
   margin: 0.15rem 0 0;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   color: var(--ink-soft);
 }
 
-/* Provisional-data warning: loud on purpose. The pins are a hint, not a route. */
 .fmap-warning {
-  margin: 0;
-  padding: 0.55rem 0.75rem;
   font-size: 0.82rem;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--ink);
   background: var(--sun-soft);
   border: var(--stroke-ctl) solid var(--ink);
   border-radius: var(--r-inner);
+  padding: 0.55rem 0.8rem;
+  margin: 0 0 0.65rem;
+  box-shadow: var(--lift-sm);
 }
 
 .fmap-actions {
@@ -54,42 +64,48 @@
 
 .fmap-action {
   border: var(--stroke-ctl) solid var(--ink);
-  background: var(--paper);
+  background: var(--white);
   color: var(--ink);
   border-radius: var(--r-ctl);
-  padding: 0.42rem 0.75rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  box-shadow: var(--lift-sm);
+  padding: 0.42rem 0.8rem;
+  font-size: 0.84rem;
+  font-weight: 650;
   cursor: pointer;
+  box-shadow: var(--lift-sm);
 }
 
 .fmap-action:active {
   transform: translateY(2px);
-  box-shadow: none;
-}
-
-.fmap-action:disabled {
-  opacity: 0.55;
-  box-shadow: none;
+  box-shadow: 0 1px 0 var(--ink);
 }
 
 .fmap-action.water {
-  background: var(--sky-soft);
+  background: var(--sky);
 }
 
 .fmap-action.medical {
-  background: var(--pink-soft);
+  background: var(--danger);
+  color: var(--white);
 }
 
 .fmap-action.gps-on {
-  background: var(--mint-soft);
+  background: var(--mint);
+}
+
+.fmap-action.meetup {
+  background: var(--sun);
+}
+
+.fmap-action.meetup-dropping,
+.fmap-action.active-ink {
+  background: var(--ink);
+  color: var(--white);
 }
 
 .fmap-controls-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.55rem;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 0.65rem;
@@ -106,10 +122,11 @@
   background: var(--white);
   color: var(--ink);
   border-radius: 999px;
-  padding: 0.3rem 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 600;
+  padding: 0.3rem 0.72rem;
+  font-size: 0.79rem;
+  font-weight: 650;
   cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .fmap-pill.active {
@@ -117,15 +134,40 @@
   color: var(--white);
 }
 
+.fmap-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  max-width: 290px;
+}
+
 .fmap-search {
-  min-width: 190px;
-  flex: 0 1 240px;
-  padding: 0.42rem 0.75rem;
+  width: 100%;
+  padding: 0.44rem 2rem 0.44rem 0.78rem;
   border-radius: var(--r-ctl);
   border: var(--stroke-ctl) solid var(--ink);
   background: var(--white);
   color: var(--ink);
   font-size: 0.85rem;
+  box-shadow: var(--lift-sm);
+}
+
+.fmap-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fmap-search-clear {
+  position: absolute;
+  right: 0.35rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.4rem;
+  cursor: pointer;
 }
 
 .fmap-banner {
@@ -133,23 +175,33 @@
   color: var(--ink);
   border: var(--stroke-ctl) solid var(--ink);
   border-radius: var(--r-inner);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.85rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.84rem;
+  margin-bottom: 0.65rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  box-shadow: var(--lift-sm);
+}
+
+.fmap-banner-pin {
+  background: var(--peach-soft);
 }
 
 .fmap-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) 285px;
+  gap: 0.85rem;
   align-items: stretch;
 }
 
-@media (max-width: 780px) {
+.fmap-layout.no-directory {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 820px) {
   .fmap-layout {
     grid-template-columns: 1fr;
   }
@@ -160,26 +212,28 @@
   border-radius: var(--r-card);
   overflow: hidden;
   border: var(--stroke) solid var(--ink);
-  background: var(--sea);
-  /* none while dragging the map; the SVG itself re-enables vertical panning on
-     the page edges via the `.fmap-svg` rule below. */
+  background: #e8f0e4;
   touch-action: none;
   user-select: none;
-  min-height: 360px;
-  box-shadow: var(--lift-sm);
+  min-height: 400px;
+  box-shadow: var(--lift);
+}
+
+.fmap-canvas-wrap.dropping-pin .fmap-svg {
+  cursor: crosshair;
 }
 
 .fmap-svg {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 360px;
-  max-height: 540px;
+  min-height: 400px;
+  max-height: 580px;
   cursor: grab;
-  /* One finger pans the map, two fingers pinch-zoom (handled in JS). Vertical
-     scrolling stays available on the rest of the page. */
-  touch-action: pan-y;
-  overscroll-behavior: contain;
+}
+
+.fmap-fullscreen .fmap-svg {
+  max-height: 74vh;
 }
 
 .fmap-svg:active {
@@ -190,18 +244,19 @@
   position: absolute;
   left: 0.75rem;
   top: 0.75rem;
-  width: 2.1rem;
-  height: 2.5rem;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid #d5e2d3;
-  border-radius: 0.5rem;
+  width: 2.2rem;
+  height: 2.6rem;
+  background: var(--white);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 0.65rem;
   display: grid;
   place-content: center;
   text-align: center;
   font-weight: 900;
-  color: #395d4b;
+  color: var(--ink);
   font-size: 0.85rem;
   pointer-events: none;
+  box-shadow: var(--lift-sm);
 }
 
 .fmap-north span {
@@ -214,35 +269,45 @@
   top: 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
 }
 
 .fmap-zoom-controls button {
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: 0.5rem;
-  border: 1px solid #d2dfd2;
-  background: rgba(255, 255, 255, 0.95);
-  color: #244a3d;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.65rem;
+  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(21, 47, 45, 0.12);
+  box-shadow: var(--lift-sm);
+}
+
+.fmap-bottom-hud {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.5rem;
+  pointer-events: none;
 }
 
 .fmap-key {
-  position: absolute;
-  left: 0.75rem;
-  bottom: 0.75rem;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.65rem;
-  background: rgba(255, 255, 255, 0.93);
-  border: 1px solid #dce8d8;
-  border-radius: 0.55rem;
-  padding: 0.35rem 0.6rem;
+  background: rgba(255, 250, 245, 0.94);
+  border: 2px solid var(--ink);
+  border-radius: 0.65rem;
+  padding: 0.32rem 0.6rem;
   font-size: 0.72rem;
-  color: #466353;
-  pointer-events: none;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .fmap-key span {
@@ -259,37 +324,230 @@
 
 .key-venue {
   background: #bddba9;
-  border: 1px dashed #6a9c72;
+  border: 1px dashed #4f7e58;
 }
 .key-road {
   height: 3px !important;
   background: #fff;
-  border: 1px solid #c6d3c3;
+  border: 1px solid #8a9b8e;
 }
 .key-rail {
   height: 2px !important;
-  border-top: 2px dashed #6d8176;
+  border-top: 2px dashed #5d7066;
 }
 
+.fmap-scale-bar {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  background: rgba(255, 250, 245, 0.94);
+  border: 2px solid var(--ink);
+  border-radius: 0.55rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.fmap-scale-line {
+  height: 5px;
+  border-bottom: 2.5px solid var(--ink);
+  border-left: 2.5px solid var(--ink);
+  border-right: 2.5px solid var(--ink);
+}
+
+/* Floating detail card inside map canvas */
+.fmap-card {
+  padding: 0.85rem 1rem;
+  border-radius: var(--r-inner);
+  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--paper);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  box-shadow: var(--lift);
+}
+
+.fmap-card-floating {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 4;
+}
+
+.fmap-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.fmap-card-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  margin-bottom: 0.3rem;
+}
+
+.fmap-card-badge.water {
+  background: var(--sky);
+}
+.fmap-card-badge.medical {
+  background: var(--danger);
+  color: var(--white);
+}
+.fmap-card-badge.stage {
+  background: var(--pink-soft);
+}
+.fmap-card-badge.restaurant {
+  background: var(--mint-soft);
+}
+.fmap-card-badge.experience {
+  background: var(--lav-soft);
+}
+.fmap-card-badge.fun {
+  background: var(--sun-soft);
+}
+.fmap-card-badge.friend {
+  background: var(--mint);
+}
+.fmap-card-badge.meetup {
+  background: var(--sun);
+}
+
+.fmap-card h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+}
+
+.fmap-card p {
+  margin: 0.15rem 0;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.fmap-card-note {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.fmap-card-meta {
+  font-size: 0.8rem;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.fmap-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.fmap-mini-btn {
+  border: 2px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  border-radius: 0.55rem;
+  padding: 0.26rem 0.6rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fmap-mini-btn.saved,
+.fmap-mini-btn.meetup {
+  background: var(--sun-soft);
+}
+
+.fmap-mini-btn.danger {
+  background: var(--pink-soft);
+}
+
+.fmap-meetup-note-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+
+.fmap-meetup-note-form input {
+  flex: 1 1 180px;
+  padding: 0.28rem 0.55rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.55rem;
+  background: var(--white);
+  font-size: 0.8rem;
+}
+
+.fmap-card-close {
+  border: 2px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  border-radius: 0.55rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Directory panel */
 .fmap-directory {
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 1rem;
-  padding: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  padding: 0.8rem;
   display: flex;
   flex-direction: column;
-  max-height: 540px;
+  max-height: 580px;
+  box-shadow: var(--lift);
 }
 
 .fmap-directory-head {
   display: flex;
   justify-content: space-between;
-  font-size: 0.72rem;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
-  color: #a4ce9b;
+  letter-spacing: 0.08em;
+  color: var(--ink);
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid #36534a;
+  border-bottom: 2px solid var(--ink-faint);
+}
+
+.fmap-sort-pills {
+  display: inline-flex;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fmap-sort-pills button {
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  padding: 0.16rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fmap-sort-pills button.active {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.fmap-sort-pills button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .fmap-directory-list {
@@ -297,6 +555,7 @@
   margin-top: 0.35rem;
   display: flex;
   flex-direction: column;
+  gap: 0.25rem;
 }
 
 .fmap-dir-row {
@@ -304,26 +563,29 @@
   align-items: center;
   gap: 0.55rem;
   width: 100%;
-  border: 0;
-  border-bottom: 1px solid #2b4740;
-  background: transparent;
-  color: #f3f7e8;
-  padding: 0.5rem 0.25rem;
+  border: 2px solid transparent;
+  border-radius: 0.7rem;
+  background: var(--white);
+  color: var(--ink);
+  padding: 0.45rem 0.5rem;
   text-align: left;
   cursor: pointer;
 }
 
-.fmap-dir-row:hover strong {
-  color: #d8fb74;
+.fmap-dir-row:hover,
+.fmap-dir-row.selected {
+  border-color: var(--ink);
+  background: var(--sun-soft);
 }
 
 .fmap-dir-badge {
-  width: 1.65rem;
-  height: 1.65rem;
-  border-radius: 0.45rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--ink);
   display: grid;
   place-items: center;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 900;
   flex-shrink: 0;
 }
@@ -335,209 +597,69 @@
 }
 
 .fmap-dir-text strong {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .fmap-dir-text small {
-  font-size: 0.7rem;
-  color: #a6bdb0;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
 }
 
 .fmap-empty {
-  font-size: 0.82rem;
-  color: #a6bdb0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
   margin: 0.75rem 0;
 }
 
-.fmap-card {
-  margin-top: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-radius: 0.85rem;
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.75rem;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-}
-
-.fmap-card-badge {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  margin-bottom: 0.35rem;
-}
-
-.fmap-card-badge.water {
-  background: #e0f2fe;
-  color: #0369a1;
-}
-.fmap-card-badge.medical {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-.fmap-card-badge.stage {
-  background: #fce7f3;
-  color: #9d174d;
-}
-.fmap-card-badge.restaurant {
-  background: #ccfbf1;
-  color: #0f766e;
-}
-.fmap-card-badge.experience {
-  background: #f3e8ff;
-  color: #6b21a8;
-}
-.fmap-card-badge.fun {
-  background: #fef3c7;
-  color: #b45309;
-}
-.fmap-card-badge.friend {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.fmap-card h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1.05rem;
-}
-
-.fmap-card p {
-  margin: 0.2rem 0;
-  font-size: 0.9rem;
-  color: #334155;
-}
-
-.fmap-card-meta {
-  font-size: 0.82rem;
-  color: #475569;
-  font-weight: 600;
-}
-
-.fmap-card-close {
-  border: none;
-  background: #f1f5f9;
-  color: #334155;
-  border-radius: 0.45rem;
-  padding: 0.35rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .fmap-friends-strip {
-  margin-top: 0.75rem;
+  margin-top: 0.85rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
   align-items: center;
 }
 
+.fmap-spread-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+}
+
+.fmap-spread-pill.near {
+  background: var(--mint-soft);
+}
+
+.fmap-spread-pill.far {
+  background: var(--peach-soft);
+}
+
+.fmap-fit-btn {
+  padding: 0.24rem 0.6rem;
+  font-size: 0.76rem;
+}
+
 .fmap-friend-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border: 1px solid #cbd5e1;
-  background: #fff;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
   border-radius: 999px;
-  padding: 0.28rem 0.65rem 0.28rem 0.35rem;
+  padding: 0.25rem 0.65rem 0.25rem 0.3rem;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
+  box-shadow: var(--lift-sm);
 }
 
-.fmap-friend-dot {
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 999px;
-  color: #fff;
-  font-size: 0.7rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.fmap-attribution {
-  margin-top: 0.75rem;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-/* Offline floating button & modal (outside AuthGate) */
-.fmap-offline-fab {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 40;
-  border: 1px solid #0284c7;
-  background: #0ea5e9;
-  color: #fff;
-  border-radius: 999px;
-  padding: 0.6rem 1rem;
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
-}
-
-.fmap-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(15, 23, 42, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem;
-}
-
-.fmap-modal-sheet {
-  width: 100%;
-  max-width: 1100px;
-  max-height: 92vh;
-  overflow-y: auto;
-  background: #f5f8f2;
-  border-radius: 1rem;
-  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
-}
-
-.fmap-modal-topbar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0.65rem 1rem 0;
-}
-
-.fmap-modal-close {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #0f172a;
-  border-radius: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* --- app integration ------------------------------------------------------ */
-
-/* Rendered inside `.home` (page padding + tab-bar clearance already applied). */
-.map-page .fmap-root {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-}
-
-.fmap-card-note {
-  font-size: 0.78rem;
-  color: var(--ink-soft);
+.fmap-friend-chip.meetup {
+  background: var(--sun-soft);
 }
 
 .fmap-friend-chip.stale {
@@ -550,30 +672,84 @@
   color: var(--ink-soft);
 }
 
-/* Logged-out entry point. There is no tab bar at that point, so the button can
-   sit above the safe area without covering anything. */
+.fmap-friend-dot {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fmap-attribution {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+/* Logged-out entry point & modal (outside AuthGate) */
 .fmap-offline-fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
   border: var(--stroke-ctl) solid var(--ink);
   background: var(--sky);
   color: var(--ink);
+  border-radius: 999px;
+  padding: 0.6rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
   box-shadow: var(--lift-sm);
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   font-family: inherit;
 }
 
+.fmap-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(43, 29, 46, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.fmap-modal-sheet {
+  width: 100%;
+  max-width: 1120px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--waves) var(--sea);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--lift);
+}
+
 .fmap-modal-topbar {
+  display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.5rem;
+  padding: 0.65rem 1rem 0;
 }
 
 .fmap-modal-close {
   border: var(--stroke-ctl) solid var(--ink);
   background: var(--white);
   color: var(--ink);
+  border-radius: var(--r-ctl);
+  padding: 0.35rem 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
   box-shadow: var(--lift-sm);
 }
 
-/* The dialog's accessible name is not visual: the map draws its own heading. */
 .fmap-modal-title {
   position: absolute;
   width: 1px;
@@ -583,4 +759,11 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Rendered inside `.home` (page padding + tab-bar clearance already applied). */
+.map-page .fmap-root {
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }

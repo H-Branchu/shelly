@@ -354,3 +354,42 @@ class AlertOut(SQLModel):
     sent_to: int
     pressed_at: datetime
     sent_at: datetime
+
+
+# --- crew meetup ----------------------------------------------------------------
+
+
+class CrewMeetup(SQLModel, table=True):
+    """One shared meetup pin per crew so everyone can find the same spot."""
+
+    crew_id: int = Field(foreign_key="crew.id", primary_key=True)
+    set_by_id: int
+    set_by_name: str
+    label: str
+    note: str = ""
+    lat: float
+    lon: float
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CrewMeetupUpdate(SQLModel):
+    label: str = Field(min_length=1, max_length=80)
+    note: str = Field(default="", max_length=160)
+    lat: float = Field(ge=-90.0, le=90.0)
+    lon: float = Field(ge=-180.0, le=180.0)
+
+    @field_validator("label", "note", mode="before")
+    @classmethod
+    def clean_text(cls, v: object) -> object:
+        if not isinstance(v, str):
+            return v
+        return " ".join("".join(ch for ch in v if ch.isprintable()).split())
+
+
+class CrewMeetupOut(SQLModel):
+    label: str
+    note: str
+    lat: float
+    lon: float
+    set_by_name: str
+    updated_at: datetime

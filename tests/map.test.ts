@@ -1,16 +1,29 @@
 import { describe, expect, test } from "bun:test";
 import {
+  compassBearing,
   distanceMeters,
   EDITION_PLACES,
   FESTIVAL_BOUNDS,
   findNearestPoi,
+  fitPointsViewBox,
   gpsToMapPoint,
   MAIN_STAGE_PREVIEW,
   MAP_SIZE,
+  matchesPlaceQuery,
+  maxCrewSpreadMeters,
+  normalizeSearch,
   SERVICE_POIS,
   walkingMinutes,
 } from "../src/map/festivalData";
-import { OSM_AREA_LABELS, OSM_BASE_PATHS } from "../src/map/venueBase";
+import {
+  computeScaleBar,
+  OSM_AREA_LABELS,
+  OSM_BASE_PATHS,
+  OSM_STREET_LABELS,
+  projectCoords,
+  SEA_POLYGON_PATH,
+  unprojectCoords,
+} from "../src/map/venueBase";
 
 describe("venue geography and edition separation", () => {
   test("OSM base geography loads separately from edition places", () => {
@@ -18,6 +31,9 @@ describe("venue geography and edition separation", () => {
     expect(OSM_AREA_LABELS.length).toBe(2);
     expect(OSM_BASE_PATHS.some((p) => p.category === "road")).toBe(true);
     expect(OSM_BASE_PATHS.some((p) => p.category === "candidate_venue")).toBe(true);
+    expect(SEA_POLYGON_PATH.startsWith("M")).toBe(true);
+    expect(SEA_POLYGON_PATH.endsWith("Z")).toBe(true);
+    expect(OSM_STREET_LABELS.length).toBeGreaterThanOrEqual(3);
   });
 
   test("edition-features.geojson loads all 72 festival places", () => {
@@ -39,7 +55,14 @@ describe("venue geography and edition separation", () => {
   });
 });
 
-describe("festival map projection and distance helpers", () => {
+describe("festival map projection, search, and crew helpers", () => {
+  test("projectCoords and unprojectCoords round-trip accurately", () => {
+    const [x, y] = projectCoords([MAIN_STAGE_PREVIEW.lon, MAIN_STAGE_PREVIEW.lat]);
+    const back = unprojectCoords([x, y]);
+    expect(back.lon).toBeCloseTo(MAIN_STAGE_PREVIEW.lon, 6);
+    expect(back.lat).toBeCloseTo(MAIN_STAGE_PREVIEW.lat, 6);
+  });
+
   test("gpsToMapPoint maps inside-bounds and flags outside-bounds coordinates", () => {
     const inside = gpsToMapPoint(MAIN_STAGE_PREVIEW.lat, MAIN_STAGE_PREVIEW.lon);
     expect(inside.insideBounds).toBe(true);
@@ -71,6 +94,55 @@ describe("festival map projection and distance helpers", () => {
     const medical = findNearestPoi(43.9636, 28.6467, "medical");
     expect(medical).not.toBeNull();
     expect(medical?.poi.id).toBe("medical-beach");
+  });
+
+  test("compassBearing returns cardinal directions and arrows", () => {
+    const north = compassBearing(43.96, 28.64, 43.97, 28.64);
+    expect(north.cardinal).toBe("N");
+    expect(north.arrow).toBe("↑");
+
+    const east = compassBearing(43.96, 28.64, 43.96, 28.65);
+    expect(east.cardinal).toBe("E");
+    expect(east.arrow).toBe("→");
+  });
+
+  test("matchesPlaceQuery handles diacritics and #legend numbers", () => {
+    expect(normalizeSearch("Jägermeister")).toBe("jagermeister");
+    expect(matchesPlaceQuery("jager", ["Jägermeister Music Spot"], 6)).toBe(true);
+    expect(matchesPlaceQuery("#6", ["Jägermeister Music Spot"], 6)).toBe(true);
+    expect(matchesPlaceQuery("6", ["Jägermeister Music Spot"], 6)).toBe(true);
+    expect(matchesPlaceQuery("#7", ["Jägermeister Music Spot"], 6)).toBe(false);
+  });
+
+  test("computeScaleBar returns clean metric increments across zoom levels", () => {
+    const full = computeScaleBar(1000);
+    expect([25, 50, 100, 200, 500]).toContain(full.meters);
+    expect(full.widthPct).toBeGreaterThan(5);
+    const zoomed = computeScaleBar(250);
+    expect(zoomed.meters).toBeLessThan(full.meters);
+  });
+
+  test("maxCrewSpreadMeters and fitPointsViewBox handle crew framing", () => {
+    expect(maxCrewSpreadMeters([{ lat: 43.9637, lon: 28.6412 }])).toBeNull();
+    const spread = maxCrewSpreadMeters([
+      { lat: 43.9637, lon: 28.6412 },
+      { lat: 43.9646, lon: 28.6462 },
+    ]);
+    expect(spread).not.toBeNull();
+    expect(spread!).toBeGreaterThan(300);
+
+    const vb = fitPointsViewBox([
+      { lat: 43.9637, lon: 28.6412 },
+      { lat: 43.9646, lon: 28.6462 },
+    ]);
+    expect(vb.w).toBeGreaterThanOrEqual(260);
+    expect(vb.w).toBeLessThanOrEqual(MAP_SIZE);
+    expect(vb.w).toBe(vb.h);
+
+    // Focusing near Main Stage (west side) keeps x on the west side, not clamped right.
+    const westBox = fitPointsViewBox([MAIN_STAGE_PREVIEW]);
+    expect(westBox.x).toBeLessThan(260);
+    expect(westBox.y).toBeGreaterThan(350);
   });
 
   test("distanceMeters and walkingMinutes return sensible values", () => {

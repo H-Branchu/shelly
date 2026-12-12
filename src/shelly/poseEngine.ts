@@ -232,6 +232,8 @@ export function evaluateStatePose(state: ShellyBaseState, t: number): RigPose {
       pose.hat.rot = -11;
       pose.glasses.y = 2;
       pose.glasses.rot = 9;
+      pose.shadow.x = sway * 10;
+      pose.shadow.sx = 1.05;
       break;
     }
   }
@@ -315,6 +317,7 @@ export function evaluateActionPose(
       pose.root.x = sway * 10;
       pose.armL.rot = (35 + sway * 18) * env;
       pose.armR.rot = (-35 + sway * 18) * env;
+      pose.shadow.x = sway * 11;
       break;
     }
 
@@ -329,6 +332,8 @@ export function evaluateActionPose(
       pose.armR.sx = 1 + 0.26 * hold;
       pose.armR.sy = 1 + 0.26 * hold;
       pose.forearmR.rot = 28 * hold;
+      pose.shadow.sx = 1 - 0.24 * floatUp;
+      pose.shadow.sy = 1 - 0.18 * floatUp;
       break;
     }
   }

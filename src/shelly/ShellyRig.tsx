@@ -3,6 +3,7 @@ import type {
   ShellyActionAnimation,
   ShellyBaseState,
   ShellyDeathAnimation,
+  TimeOfDay,
   WardrobeSelection,
 } from "./types";
 import { ShellBottom, ShellDefs, ShellTop } from "./ShellSkins";
@@ -21,6 +22,7 @@ interface ShellyRigProps {
   action?: ShellyActionAnimation | null;
   death?: ShellyDeathAnimation | null;
   pearlOpening?: boolean;
+  timeOfDay?: TimeOfDay;
   wardrobe?: WardrobeSelection;
   size?: number;
 }
@@ -1085,16 +1087,28 @@ function ShellyDeathOverlay({ death }: { death: ShellyDeathAnimation | null }) {
   );
 }
 
+const SHADOW_BY_TOD: Record<
+  TimeOfDay,
+  { dx: number; sx: number; sy: number; coreOpacity: number }
+> = {
+  morning: { dx: 18, sx: 1.18, sy: 0.95, coreOpacity: 0.45 },
+  day: { dx: 0, sx: 1.0, sy: 1.0, coreOpacity: 0.55 },
+  sunset: { dx: -22, sx: 1.28, sy: 0.92, coreOpacity: 0.55 },
+  night: { dx: -8, sx: 1.08, sy: 0.96, coreOpacity: 0.4 },
+};
+
 export function ShellyRig({
   skin,
   state = "idle",
   action = null,
   death = null,
   pearlOpening = false,
+  timeOfDay = "day",
   wardrobe = DEFAULT_WARDROBE,
   size = 280,
 }: ShellyRigProps) {
   const { bindBone } = useShellyRigMotion(state, action, death !== null);
+  const todShadow = SHADOW_BY_TOD[timeOfDay];
 
   const stageClass = [
     "shelly-stage",
@@ -1117,17 +1131,21 @@ export function ShellyRig({
         aria-label={`Shelly mascot (${skin} shell, ${state} state)`}
       >
         <ShellDefs />
-
-        {/* Ground shadow */}
-        <g ref={bindBone("shadow")} className="shelly-shadow">
-          <ellipse
-            cx="160"
-            cy="272"
-            rx="68"
-            ry="13"
-            fill="#2b1d2e"
-            opacity="0.14"
-          />
+        {/* Ground shadow — pure black, reacts to Time of Day (outer) AND state/fat/position/animation (inner bone) */}
+        <g
+          className="shelly-shadow-tod"
+          transform={`translate(${160 + todShadow.dx} 272) scale(${todShadow.sx} ${todShadow.sy}) translate(-160 -272)`}
+        >
+          <g ref={bindBone("shadow")} className="shelly-shadow">
+            <ellipse
+              cx="160"
+              cy="272"
+              rx="74"
+              ry="14"
+              fill="#000000"
+              opacity={todShadow.coreOpacity}
+            />
+          </g>
         </g>
 
         {/* Root rig */}

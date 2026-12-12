@@ -77,13 +77,53 @@
   overflow: hidden;
 }
 
-.studio-stage-bg {
-  min-height: 360px;
+.studio-tod-bar {
   display: flex;
-  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-bottom: 3px solid #2b1d2e;
+  background: #ffffff;
+}
+
+.tod-pill {
+  background: #f5f5f7;
+  color: #2b1d2e;
+  border: 2px solid #2b1d2e;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.tod-pill.is-active {
+  background: #ffe066;
+  transform: translateY(1px);
+}
+
+.tod-divider {
+  width: 2px;
+  height: 22px;
+  background: #d8d4de;
+  align-self: center;
+  margin: 0 2px;
+}
+
+.studio-stage-bg {
+  position: relative;
+  min-height: 370px;
+  display: flex;
+  align-items: flex-end;
   justify-content: center;
-  background: linear-gradient(180deg, #dff5ff 0%, #fff8eb 72%, #fde8c8 100%);
-  padding: 20px;
+  padding: 20px 20px 10px;
+  overflow: hidden;
+}
+
+.studio-rig-layer {
+  position: relative;
+  z-index: 2;
 }
 
 .studio-stage-caption {

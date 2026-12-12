@@ -1,3 +1,24 @@
+export type TimeOfDay = "morning" | "day" | "sunset" | "night";
+
+export interface TimeOfDayMeta {
+  id: TimeOfDay;
+  name: string;
+  emoji: string;
+}
+
+export const TIME_OF_DAY_OPTIONS: TimeOfDayMeta[] = [
+  { id: "morning", name: "Morning", emoji: "🌅" },
+  { id: "day", name: "Midday", emoji: "☀️" },
+  { id: "sunset", name: "Sunset", emoji: "🌇" },
+  { id: "night", name: "Night", emoji: "🌙" },
+];
+
+export interface BackgroundDecorations {
+  ship: boolean;
+  festivalGate: boolean;
+  townSign: boolean;
+}
+
 export type ShellSkinId =
   | "scallop"
   | "clam"

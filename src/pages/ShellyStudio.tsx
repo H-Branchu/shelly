@@ -8,10 +8,17 @@ import {
   SHELLY_DEATHS,
   SHELLY_STATES,
   SHIRT_OPTIONS,
+  TIME_OF_DAY_OPTIONS,
+  type BackgroundDecorations,
   type ShellSkinId,
+  type TimeOfDay,
   type WardrobeSelection,
 } from "../shelly/types";
 import { ShellyRig } from "../shelly/ShellyRig";
+import {
+  CostinestiBackground,
+  CostinestiNightLightsOverlay,
+} from "../shelly/CostinestiBackground";
 import { PearlRevealOverlay } from "../shelly/PearlRevealOverlay";
 import { useShellyStateMachine } from "../shelly/useShellyStateMachine";
 import "./ShellyStudio.css";
@@ -33,6 +40,12 @@ type PanelTab =
 export function ShellyStudio({ onBack }: ShellyStudioProps) {
   const [tab, setTab] = useState<PanelTab>("specials");
   const [skin, setSkin] = useState<ShellSkinId>("scallop");
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>("day");
+  const [decorations, setDecorations] = useState<BackgroundDecorations>({
+    ship: true,
+    festivalGate: true,
+    townSign: false,
+  });
   const [pearlOpening, setPearlOpening] = useState(false);
   const pearlTimerRef = useRef<number | null>(null);
   const [wardrobe, setWardrobe] = useState<WardrobeSelection>({
@@ -99,21 +112,82 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
         </button>
         <div className="studio-title-group">
           <h1>Shelly Studio</h1>
-          <span className="studio-badge">Step 5 · Pearl Reveal &amp; 4 Deaths</span>
+          <span className="studio-badge">Step 6 · Costinești Seaside &amp; Time of Day</span>
         </div>
       </header>
 
       <div className="studio-layout">
         <section className="studio-stage-card">
+          <div className="studio-tod-bar" role="group" aria-label="Time of day">
+            {TIME_OF_DAY_OPTIONS.map((tod) => (
+              <button
+                key={tod.id}
+                type="button"
+                className={`tod-pill ${timeOfDay === tod.id ? "is-active" : ""}`}
+                onClick={() => setTimeOfDay(tod.id)}
+              >
+                {tod.emoji} {tod.name}
+              </button>
+            ))}
+
+            <span className="tod-divider" aria-hidden="true" />
+
+            <button
+              type="button"
+              className={`tod-pill ${decorations.ship ? "is-active" : ""}`}
+              onClick={() =>
+                setDecorations((d) => ({ ...d, ship: !d.ship }))
+              }
+            >
+              🚢 Evangelia
+            </button>
+            <button
+              type="button"
+              className={`tod-pill ${decorations.festivalGate ? "is-active" : ""}`}
+              onClick={() =>
+                setDecorations((d) => ({
+                  ...d,
+                  festivalGate: !d.festivalGate,
+                }))
+              }
+            >
+              🎪 Beach, Please!
+            </button>
+            <button
+              type="button"
+              className={`tod-pill ${decorations.townSign ? "is-active" : ""}`}
+              onClick={() =>
+                setDecorations((d) => ({ ...d, townSign: !d.townSign }))
+              }
+            >
+              🛣️ Costinești
+            </button>
+          </div>
+
           <div className="studio-stage-bg">
-            <ShellyRig
-              skin={skin}
-              state={machine.state.baseState}
-              action={machine.state.activeAction}
-              death={machine.state.activeDeath}
-              pearlOpening={pearlOpening}
-              wardrobe={wardrobe}
-              size={310}
+            <CostinestiBackground
+              timeOfDay={timeOfDay}
+              decorations={decorations}
+            />
+            <div className="studio-rig-layer">
+              <ShellyRig
+                skin={skin}
+                state={machine.state.baseState}
+                action={machine.state.activeAction}
+                death={machine.state.activeDeath}
+                pearlOpening={pearlOpening}
+                timeOfDay={timeOfDay}
+                wardrobe={wardrobe}
+                size={310}
+              />
+            </div>
+            <div
+              className={`costinesti-tint-overlay costinesti-tint-${timeOfDay}`}
+              aria-hidden="true"
+            />
+            <CostinestiNightLightsOverlay
+              timeOfDay={timeOfDay}
+              decorations={decorations}
             />
           </div>
           <div className="studio-stage-caption">

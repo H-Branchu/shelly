@@ -28,7 +28,15 @@ import { ShellyStudio } from "./pages/ShellyStudio";
 import { ShellyStage } from "./shelly/ShellyStage";
 import { useAvatarVitals } from "./shelly/useAvatarVitals";
 import { Panel } from "./ui/Panel";
-import { CrewIcon, MapIcon, SettingsIcon, ShellIcon, TabBar, type TabItem } from "./ui/TabBar";
+import {
+  CrewIcon,
+  MapIcon,
+  SettingsIcon,
+  ShellIcon,
+  TabBar,
+  TicketIcon,
+  type TabItem,
+} from "./ui/TabBar";
 import {
   checkPhoneActivityAccess,
   openPhoneActivityAccessSettings,
@@ -38,6 +46,7 @@ import {
 } from "./phoneActivity";
 import { useLiveLocation } from "./useLiveLocation";
 import { FestivalMap } from "./map/FestivalMap";
+import { WristbandPage } from "./wristband/WristbandPage";
 import "./App.css";
 
 function formatDuration(ms: number): string {
@@ -98,7 +107,7 @@ function describeActivity(result: ActivityResult, t: Translate): string {
   }
 }
 
-type Tab = "home" | "map" | "crew" | "settings";
+type Tab = "home" | "map" | "crew" | "wristband" | "settings";
 
 function App() {
   const { user } = useAuth();
@@ -461,7 +470,8 @@ function App() {
   }
 
   // Leaving or being removed from a crew while on its tab: fall back to Home.
-  const activeTab: Tab = !crew && tab === "crew" ? "home" : tab;
+  const activeTab: Tab =
+    !crew && (tab === "crew" || tab === "wristband") ? "home" : tab;
 
   const tabs: TabItem<Tab>[] = [
     { id: "home", label: t("navHome"), icon: <ShellIcon />, tone: "peach" },
@@ -474,6 +484,16 @@ function App() {
       icon: <CrewIcon />,
       tone: "lav",
       badge: crew?.members.length,
+      disabled: !crew,
+      hint: t("crewLocked"),
+    },
+    // The wristband feeds Shelly's water/food numbers; the crew is what makes
+    // those numbers meaningful, so it unlocks with the crew like My crew does.
+    {
+      id: "wristband",
+      label: t("navWristband"),
+      icon: <TicketIcon />,
+      tone: "sun",
       disabled: !crew,
       hint: t("crewLocked"),
     },
@@ -624,6 +644,15 @@ function App() {
           <AlertBar />
         </div>
         <CrewPage />
+        {tabBar}
+      </>
+    );
+  }
+
+  if (activeTab === "wristband") {
+    return (
+      <>
+        <WristbandPage />
         {tabBar}
       </>
     );

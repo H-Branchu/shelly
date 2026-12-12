@@ -344,3 +344,119 @@ export const alertsApi = {
   send: (alert: AlertRequest) =>
     request<AlertResult>("/alerts", { method: "POST", body: JSON.stringify(alert) }),
 };
+
+// --- Beach Please wristband (SIMULATED until Beach Please gives us an API) --------
+
+/** Money is in bani (100 bani = 1 leu). */
+export type Product = {
+  id: string;
+  name_en: string;
+  name_ro: string;
+  emoji: string;
+  price: number;
+  /** water, soft_drink, energy_drink, alcohol, food, merch, other */
+  category: string;
+  volume_ml: number;
+  alcohol_units: number;
+};
+
+export type TxItem = {
+  product_id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit_price: number;
+  volume_ml: number;
+};
+
+export type WristbandTx = {
+  id: string;
+  timestamp: string;
+  type: "purchase" | "refund" | "top-up";
+  vendor: string;
+  zone: string;
+  items: TxItem[];
+  total: number;
+  currency: string;
+  refund_of: string | null;
+  refunded: boolean;
+};
+
+export type Wristband = {
+  code: string;
+  linked_at: string;
+  /** SIMULATED DATA: comes from the fake Beach Please API. */
+  simulated: boolean;
+  /** Beach Please couldn't be reached; this is the last known state. */
+  stale: boolean;
+  last_synced_at: string | null;
+  recent: WristbandTx[];
+};
+
+/** What was bought this festival day (08:00 to 08:00), refunds taken out. Plain wristband data. */
+export type ConsumptionTotals = {
+  scope: "me" | "crew";
+  people: number;
+  day_started_at: string;
+  as_of: string;
+  /** SIMULATED DATA: comes from the fake Beach Please API. */
+  simulated: boolean;
+  /** Beach Please couldn't be reached; this is the last known state. */
+  stale: boolean;
+  last_synced_at: string | null;
+  water_ml: number;
+  soft_drinks_ml: number;
+  /** Energy drinks and coffee. */
+  energy_drinks: number;
+  alcoholic_drinks: number;
+  alcohol_units: number;
+  food_items: number;
+  merch_items: number;
+  purchases: number;
+  refunds: number;
+  last_water_at: string | null;
+  last_food_at: string | null;
+  last_alcohol_at: string | null;
+  last_energy_drink_at: string | null;
+};
+
+export const wristbandApi = {
+  catalog: () => request<Product[]>("/wristband/catalog"),
+  get: () => request<Wristband | null>("/wristband"),
+  link: (code: string) =>
+    request<Wristband>("/wristband/link", { method: "POST", body: JSON.stringify({ code }) }),
+  unlink: () => request<void>("/wristband", { method: "DELETE" }),
+  /** Your own totals for today. Only you see these. */
+  me: () => request<ConsumptionTotals>("/wristband/me"),
+  /** Today's totals for your whole crew added up (no purchase lists, no per-person numbers). */
+  crewTotals: () => request<ConsumptionTotals>("/wristband/crew-totals"),
+};
+
+export type SimStatus = {
+  enabled: boolean;
+  provider_mode: "up" | "down" | "slow";
+  messy: boolean;
+  festival_now: string;
+  festival_day_started_at: string;
+  time_scale: number;
+};
+
+export type Scenario = "hot_afternoon" | "crew_dinner" | "night_out" | "water_round";
+
+const post = <T>(path: string, body: unknown = {}) =>
+  request<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+/** Dev & demo controls. The server answers 404 to all of these unless SHELLY_SIM/SHELLY_DEMO is on. */
+export const simApi = {
+  status: () => request<SimStatus>("/sim/status"),
+  newWristband: () => post<Wristband>("/sim/new-wristband"),
+  purchase: (productId: string, quantity = 1) =>
+    post<Wristband>("/sim/purchase", { product_id: productId, quantity }),
+  refund: (transactionId: string) => post<Wristband>("/sim/refund", { transaction_id: transactionId }),
+  scenario: (name: Scenario) => post<SimStatus>("/sim/scenario", { name }),
+  reset: (scope: "me" | "crew") => post<SimStatus>("/sim/reset", { scope }),
+  clock: (body: { scale?: number; skip_hours?: number; reset?: boolean }) =>
+    post<SimStatus>("/sim/clock", body),
+  provider: (mode: SimStatus["provider_mode"], messy?: boolean) =>
+    post<SimStatus>("/sim/provider", { mode, messy }),
+};

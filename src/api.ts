@@ -133,8 +133,13 @@ async function errorMessage(res: Response): Promise<string> {
   return `Request failed: ${res.status} ${res.statusText}`;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = session.token();
+/** `anonymous`: send no bearer token and never trigger the logout handler (god panel calls). */
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  opts: { anonymous?: boolean } = {},
+): Promise<T> {
+  const token = opts.anonymous ? null : session.token();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
@@ -210,6 +215,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ password }),
     }),
+  godSync: () => request<GodSync>("/god/sync"),
+  godAck: (ids: number[]) =>
+    request<void>("/god/sync/ack", { method: "POST", body: JSON.stringify({ ids }) }),
   demoAccounts: () => request<User[]>("/auth/demo"),
   demoLogin: (username: string) =>
     request<AuthResponse>(`/auth/demo/${encodeURIComponent(username)}`, { method: "POST" }),
@@ -503,3 +511,105 @@ export const rewardsApi = {
   setDemoDay: (day: number) =>
     request<RewardsState>("/rewards/demo/day", { method: "POST", body: JSON.stringify({ day }) }),
 };
+
+// --- god mode (demo / judging control panel) ---------------------------------
+
+export type GodPins = Partial<{
+  uv_index: number;
+  uv_exposure_minutes: number;
+  in_shade: boolean;
+  water_purchases: number;
+  minutes_since_last_water: number;
+  food_recent: number;
+  crew_split_minutes: number;
+  steps: number;
+  sleep_hours: number;
+  water_ml: number;
+  lat: number;
+  lon: number;
+}>;
+
+export type GodPurchaseKind = "water" | "food" | "energy" | "alcohol";
+
+/** What a phone pulls: the festival clock, its pinned values and unplayed purchases. */
+export type GodSync = {
+  clock_offset_ms: number;
+  pins: GodPins;
+  purchases: { id: number; kind: GodPurchaseKind }[];
+};
+
+export type GodUser = {
+  user_id: number;
+  username: string;
+  display_name: string;
+  is_demo: boolean;
+  shared: boolean;
+  steps: number;
+  sleep_hours: number;
+  water_ml: number;
+  pins: GodPins;
+  lat: number | null;
+  lon: number | null;
+  location_at: string | null;
+};
+
+export type GodPurchase = {
+  id: number;
+  user_id: number;
+  username: string;
+  kind: GodPurchaseKind;
+  amount_ml: number | null;
+  source: string;
+  delivered: boolean;
+  created_at: string;
+};
+
+/** A pin update: a number/bool pins the field, `null` un-pins it. */
+export type GodOverride = { [K in keyof GodPins]?: GodPins[K] | null };
+
+export type GodBulk = {
+  user_ids: number[];
+  override?: GodOverride;
+  clear_override?: boolean;
+  purchase?: { kind: GodPurchaseKind; amount_ml?: number };
+  move?: { lat: number; lon: number };
+  delete_purchases?: boolean;
+};
+
+/** The god panel talks to the server with the secret key only, never a user session. */
+export const godApi = {
+  users: (key: string) => godRequest<GodUser[]>(key, "/users"),
+  setOverride: (key: string, userId: number, body: GodOverride) =>
+    godRequest<GodPins>(key, `/users/${userId}/override`, { method: "PUT", body: JSON.stringify(body) }),
+  clearOverride: (key: string, userId: number) =>
+    godRequest<GodPins>(key, `/users/${userId}/override`, { method: "DELETE" }),
+  move: (key: string, userId: number, lat: number, lon: number) =>
+    godRequest<{ lat: number; lon: number }>(key, `/users/${userId}/location`, {
+      method: "PUT",
+      body: JSON.stringify({ lat, lon }),
+    }),
+  purchases: (key: string) => godRequest<GodPurchase[]>(key, "/purchases?limit=60"),
+  buy: (key: string, userId: number, kind: GodPurchaseKind) =>
+    godRequest<GodPurchase>(key, `/users/${userId}/purchases`, {
+      method: "POST",
+      body: JSON.stringify({ kind }),
+    }),
+  deletePurchase: (key: string, id: number) =>
+    godRequest<void>(key, `/purchases/${id}`, { method: "DELETE" }),
+  bulk: (key: string, body: GodBulk) =>
+    godRequest<{ users: number }>(key, "/bulk", { method: "POST", body: JSON.stringify(body) }),
+  clock: (key: string) => godRequest<{ offset_ms: number; version: number }>(key, "/clock"),
+  setClock: (key: string, body: { offset_ms: number } | { set_to: string }) =>
+    godRequest<{ offset_ms: number; version: number }>(key, "/clock", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+};
+
+function godRequest<T>(key: string, path: string, init?: RequestInit): Promise<T> {
+  return request<T>(
+    `/god/panel${path}`,
+    { ...init, headers: { "X-God-Key": key, ...init?.headers } },
+    { anonymous: true },
+  );
+}

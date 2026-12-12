@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type StatsRow } from "../api";
 import { useAuth } from "../auth/AuthContext";
+import { shiftToFestival } from "../clock";
 import { authErrorKey, useLang, type StringKey } from "../auth/i18n";
 import { Panel } from "../ui/Panel";
 import { StatsConsent } from "./StatsConsent";
@@ -77,7 +78,7 @@ export function StatsPanel() {
                     <td>{row.steps.toLocaleString()}</td>
                     <td>{row.sleep_hours}</td>
                     <td>{row.water_ml.toLocaleString()}</td>
-                    <td>{new Date(row.updated_at).toLocaleTimeString()}</td>
+                    <td>{shiftToFestival(row.updated_at).toLocaleTimeString()}</td>
                   </tr>
                 );
               })}

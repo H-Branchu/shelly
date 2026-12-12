@@ -9,6 +9,7 @@ import {
 } from "react";
 import { STORAGE_PREFIX, type CrewMeetupPin, type CrewMemberLocation } from "../api";
 import { useLang } from "../auth/i18n";
+import { shiftToFestival } from "../clock";
 import { isStale, useCrewLocations } from "../crew/CrewLocationContext";
 import { useLiveLocation } from "../useLiveLocation";
 import {

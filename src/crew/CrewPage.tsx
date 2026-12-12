@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { crewErrorKey, useLang, type StringKey } from "../auth/i18n";
+import { shiftToFestival } from "../clock";
 import { useCrew } from "./CrewContext";
 import { ShellyStage } from "../shelly/ShellyStage";
 import { CrewQr } from "./CrewQr";
@@ -46,7 +47,7 @@ export function CrewPage({ children }: { children?: ReactNode }) {
     minute: "2-digit",
   });
   const updated = updatedAt
-    ? new Date(updatedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
+    ? shiftToFestival(updatedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
     : null;
 
   async function run(action: () => Promise<void>) {

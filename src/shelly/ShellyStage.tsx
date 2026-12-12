@@ -4,6 +4,8 @@ import {
   CostinestiNightLightsOverlay,
 } from "./CostinestiBackground";
 import { ShellyRig } from "./ShellyRig";
+import { festivalDate } from "../clock";
+import { useClockOffset } from "../god/useClock";
 import { timeOfDayNow } from "./timeOfDay";
 import type {
   BackgroundDecorations,
@@ -42,7 +44,8 @@ export function ShellyStage({
   children,
   className = "",
 }: ShellyStageProps) {
-  const timeOfDay = timeOfDayNow();
+  useClockOffset(); // repaint when the festival clock moves
+  const timeOfDay = timeOfDayNow(festivalDate());
   const sceneRef = useRef<HTMLDivElement>(null);
   const [fitted, setFitted] = useState(size);
 

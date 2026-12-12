@@ -14,7 +14,7 @@ const DEFAULT_DECORATIONS: BackgroundDecorations = {
   townSign: false,
 };
 
-const OUTLINE = "#2b1d2e";
+const OUTLINE = "#14111c";
 
 export function CostinestiBackground({
   timeOfDay,
@@ -38,48 +38,48 @@ export function CostinestiBackground({
         className="costinesti-svg"
       >
         <defs>
-          {/* Sky gradients per time of day */}
+          {/* Sky gradients per time of day — rich, moody festival atmosphere */}
           <linearGradient id="sky-morning" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#8ecae6" />
-            <stop offset="55%" stopColor="#ffd6a5" />
-            <stop offset="100%" stopColor="#ffcad4" />
+            <stop offset="0%" stopColor="#1b2a4a" />
+            <stop offset="52%" stopColor="#6c4f70" />
+            <stop offset="100%" stopColor="#d98a6c" />
           </linearGradient>
           <linearGradient id="sky-day" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#4cc9f0" />
-            <stop offset="60%" stopColor="#a8e6ff" />
-            <stop offset="100%" stopColor="#e0f7ff" />
+            <stop offset="0%" stopColor="#0f2942" />
+            <stop offset="55%" stopColor="#1e567a" />
+            <stop offset="100%" stopColor="#5fa8c4" />
           </linearGradient>
           <linearGradient id="sky-sunset" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#3c1f6e" />
-            <stop offset="42%" stopColor="#d6456b" />
-            <stop offset="78%" stopColor="#ff8c42" />
-            <stop offset="100%" stopColor="#ffd166" />
+            <stop offset="0%" stopColor="#12091f" />
+            <stop offset="40%" stopColor="#6b1d4f" />
+            <stop offset="76%" stopColor="#c94a38" />
+            <stop offset="100%" stopColor="#e8984c" />
           </linearGradient>
           <linearGradient id="sky-night" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0b1026" />
-            <stop offset="58%" stopColor="#1b2654" />
-            <stop offset="100%" stopColor="#2e3b70" />
+            <stop offset="0%" stopColor="#05070e" />
+            <stop offset="58%" stopColor="#0c1326" />
+            <stop offset="100%" stopColor="#16223d" />
           </linearGradient>
 
-          {/* Sea gradients */}
+          {/* Sea gradients — deep Black Sea tones */}
           <linearGradient id="sea-day" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0096c7" />
-            <stop offset="100%" stopColor="#48cae4" />
+            <stop offset="0%" stopColor="#0b2d48" />
+            <stop offset="100%" stopColor="#175873" />
           </linearGradient>
           <linearGradient id="sea-sunset" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#5e2d6e" />
-            <stop offset="50%" stopColor="#b5486b" />
-            <stop offset="100%" stopColor="#e07a5f" />
+            <stop offset="0%" stopColor="#261133" />
+            <stop offset="50%" stopColor="#6b2342" />
+            <stop offset="100%" stopColor="#a64b3a" />
           </linearGradient>
           <linearGradient id="sea-night" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#0f1c3f" />
-            <stop offset="100%" stopColor="#1d3557" />
+            <stop offset="0%" stopColor="#060c1a" />
+            <stop offset="100%" stopColor="#0f1d36" />
           </linearGradient>
 
-          {/* Sand gradient */}
+          {/* Sand gradient — grounded warm dusk/beach sand */}
           <linearGradient id="sand-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ffe5b4" />
-            <stop offset="100%" stopColor="#f4c784" />
+            <stop offset="0%" stopColor="#c7a27c" />
+            <stop offset="100%" stopColor="#8f6c4a" />
           </linearGradient>
 
           {/* Beach Please official neon green & dark navy gradient */}
@@ -501,7 +501,7 @@ export function CostinestiBackground({
               </>
             )}
 
-            {/* Left tall navy & neon-green festival truss pillar */}
+            {/* Left tall navy & neon-green festival truss pillar — horizontal stripes */}
             <rect
               x="14"
               y="84"
@@ -513,13 +513,13 @@ export function CostinestiBackground({
               strokeWidth="3.5"
             />
             <path
-              d="M 16 96 L 38 118 M 38 96 L 16 118 M 16 132 L 38 154 M 38 132 L 16 154 M 16 168 L 38 190 M 38 168 L 16 190 M 16 204 L 38 226 M 38 204 L 16 226 M 16 240 L 38 260 M 38 240 L 16 260"
+              d="M 16 102 L 38 102 M 16 120 L 38 120 M 16 138 L 38 138 M 16 156 L 38 156 M 16 174 L 38 174 M 16 192 L 38 192 M 16 210 L 38 210 M 16 228 L 38 228 M 16 246 L 38 246"
               stroke="#39ff14"
-              strokeWidth="2.4"
+              strokeWidth="3"
               opacity={isNeonOn ? 0.9 : 0.72}
             />
 
-            {/* Right tall navy & neon-green festival truss pillar */}
+            {/* Right tall navy & neon-green festival truss pillar — horizontal stripes */}
             <rect
               x="212"
               y="84"
@@ -531,9 +531,9 @@ export function CostinestiBackground({
               strokeWidth="3.5"
             />
             <path
-              d="M 214 96 L 236 118 M 236 96 L 214 118 M 214 132 L 236 154 M 236 132 L 214 154 M 214 168 L 236 190 M 236 168 L 214 190 M 214 204 L 236 226 M 236 204 L 214 226 M 214 240 L 236 260 M 236 240 L 214 260"
+              d="M 214 102 L 236 102 M 214 120 L 236 120 M 214 138 L 236 138 M 214 156 L 236 156 M 214 174 L 236 174 M 214 192 L 236 192 M 214 210 L 236 210 M 214 228 L 236 228 M 214 246 L 236 246"
               stroke="#39ff14"
-              strokeWidth="2.4"
+              strokeWidth="3"
               opacity={isNeonOn ? 0.9 : 0.72}
             />
 
@@ -587,37 +587,21 @@ export function CostinestiBackground({
               />
             )}
 
-            {/* Offline official Beach, Please! SVG logo */}
+            {/* Official Beach, Please! logo lettering (triangle stripped) centered in the sign */}
             <image
-              href="/bplogo.svg"
-              x="26"
-              y="-48"
-              width="200"
-              height="200"
+              href="/bplogo-text.svg"
+              x="28"
+              y="14"
+              width="196"
+              height="68"
               preserveAspectRatio="xMidYMid meet"
               className={`costinesti-bp-logo ${isNeonOn ? "is-neon" : ""}`}
             />
 
-            {/* Top stage floodlight fixtures + realistic downward light cones & bright lamp sources */}
+            {/* 2 clean, evenly spaced stage floodlight fixtures on the top beam */}
             <g>
-              <rect x="44" y="-4" width="16" height="9" rx="2" fill="#1e2436" stroke={OUTLINE} strokeWidth="2" />
-              <rect x="118" y="-4" width="16" height="9" rx="2" fill="#1e2436" stroke={OUTLINE} strokeWidth="2" />
-              <rect x="192" y="-4" width="16" height="9" rx="2" fill="#1e2436" stroke={OUTLINE} strokeWidth="2" />
-              {isNeonOn && (
-                <g opacity={isNight ? 1 : 0.48}>
-                  {/* Volumetric spotlight beams illuminating the sign & below */}
-                  <polygon points="46,5 58,5 96,112 8,112" fill="url(#bp-spot-cone)" />
-                  <polygon points="120,5 132,5 170,112 82,112" fill="url(#bp-spot-cone)" />
-                  <polygon points="194,5 206,5 244,112 156,112" fill="url(#bp-spot-cone)" />
-                  {/* Bright lamp bulb cores + lens glow */}
-                  <circle cx="52" cy="5" r="10" fill="#73f84c" opacity="0.35" />
-                  <circle cx="126" cy="5" r="10" fill="#73f84c" opacity="0.35" />
-                  <circle cx="200" cy="5" r="10" fill="#73f84c" opacity="0.35" />
-                  <ellipse cx="52" cy="5" rx="6" ry="2.6" fill="#ffffff" />
-                  <ellipse cx="126" cy="5" rx="6" ry="2.6" fill="#ffffff" />
-                  <ellipse cx="200" cy="5" rx="6" ry="2.6" fill="#ffffff" />
-                </g>
-              )}
+              <rect x="56" y="-3" width="16" height="8" rx="2" fill="#1e2436" stroke={OUTLINE} strokeWidth="2" />
+              <rect x="180" y="-3" width="16" height="8" rx="2" fill="#1e2436" stroke={OUTLINE} strokeWidth="2" />
             </g>
           </g>
         )}
@@ -637,8 +621,8 @@ export function CostinestiBackground({
               y="112"
               width="7"
               height="136"
-              fill="#b8c0c8"
-              stroke="#495057"
+              fill="#7c858f"
+              stroke="#2b3036"
               strokeWidth="1.8"
             />
             <rect
@@ -646,19 +630,19 @@ export function CostinestiBackground({
               y="112"
               width="7"
               height="136"
-              fill="#b8c0c8"
-              stroke="#495057"
+              fill="#7c858f"
+              stroke="#2b3036"
               strokeWidth="1.8"
             />
 
-            {/* TOP YELLOW PANEL: Speed limit 50 + built-up skyline */}
+            {/* TOP YELLOW PANEL: Speed limit 50 + built-up skyline (weathered darker amber-yellow) */}
             <rect
               x="0"
               y="0"
               width="174"
               height="62"
               rx="6"
-              fill="#ffd400"
+              fill="#c9a21a"
               stroke="#111111"
               strokeWidth="3"
             />
@@ -677,8 +661,8 @@ export function CostinestiBackground({
               cx="34"
               cy="31"
               r="18"
-              fill="#ffffff"
-              stroke="#d90429"
+              fill="#d8dce0"
+              stroke="#a80722"
               strokeWidth="5"
             />
             <text
@@ -702,7 +686,7 @@ export function CostinestiBackground({
               <rect x="60" y="47" width="104" height="2.5" />
             </g>
             {/* Tiny yellow window cutouts */}
-            <g fill="#ffd400">
+            <g fill="#c9a21a">
               <rect x="90" y="23" width="3.5" height="4" />
               <rect x="98" y="23" width="3.5" height="4" />
               <rect x="90" y="31" width="3.5" height="4" />
@@ -711,14 +695,14 @@ export function CostinestiBackground({
               <rect x="155.5" y="30" width="3" height="3.5" />
             </g>
 
-            {/* BOTTOM WHITE PANEL: "BEACH, PLEASE!" */}
+            {/* BOTTOM PANEL: "BEACH, PLEASE!" (weathered off-white) */}
             <rect
               x="0"
               y="66"
               width="174"
               height="48"
               rx="6"
-              fill="#ffffff"
+              fill="#cfd4da"
               stroke="#111111"
               strokeWidth="3"
             />
@@ -913,18 +897,15 @@ export function CostinestiNightLightsOverlay({
             opacity={isNight ? 0.98 : 0.55}
           />
 
-          {/* Volumetric stage floodlight cones */}
-          <polygon points="46,5 58,5 100,124 4,124" fill="url(#bp-top-beam)" />
-          <polygon points="120,5 132,5 174,124 78,124" fill="url(#bp-top-beam)" />
-          <polygon points="194,5 206,5 248,124 152,124" fill="url(#bp-top-beam)" />
+          {/* 2 matching volumetric stage floodlight cones aligned to the fixtures */}
+          <polygon points="58,5 70,5 112,120 16,120" fill="url(#bp-top-beam)" />
+          <polygon points="182,5 194,5 236,120 140,120" fill="url(#bp-top-beam)" />
 
           {/* White-hot spotlight bulbs */}
-          <circle cx="52" cy="5" r="14" fill="url(#bp-top-spill)" />
-          <circle cx="126" cy="5" r="14" fill="url(#bp-top-spill)" />
-          <circle cx="200" cy="5" r="14" fill="url(#bp-top-spill)" />
-          <ellipse cx="52" cy="5" rx="6.5" ry="3" fill="#ffffff" />
-          <ellipse cx="126" cy="5" rx="6.5" ry="3" fill="#ffffff" />
-          <ellipse cx="200" cy="5" rx="6.5" ry="3" fill="#ffffff" />
+          <circle cx="64" cy="5" r="12" fill="url(#bp-top-spill)" />
+          <circle cx="188" cy="5" r="12" fill="url(#bp-top-spill)" />
+          <ellipse cx="64" cy="5" rx="6" ry="2.6" fill="#ffffff" />
+          <ellipse cx="188" cy="5" rx="6" ry="2.6" fill="#ffffff" />
 
           {/* Illuminated neon pool on the sand */}
           <ellipse cx="126" cy="264" rx="142" ry="24" fill="url(#bp-top-ground)" />

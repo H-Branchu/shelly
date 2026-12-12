@@ -354,8 +354,9 @@
 /* ============================================================================
    PEARL OPENING ANIMATION
    The hinge sits at the back of the shell (160, 166). As the lid opens:
-   - Top shell pivots back around that hinge (no vertical lift) and foreshortens
-   - Inner nacre cavity & glowing pearl are revealed
+   - Top shell hinges open upward/back using SVG-safe 2D scaleY + translateY
+     (avoids WebKit/Blink SVG 3D perspective flattening bugs that caused wrong layers)
+   - Inner nacre cavity & glowing pearl are revealed cleanly in front
    - Pearl gleams, then leaps out toward the viewer to trigger the full-screen takeover
    ============================================================================ */
 .shelly-pearl-opening .shelly-shell-top {
@@ -376,20 +377,20 @@
 }
 
 .shelly-inner-pearl {
-  transform-origin: 160px 164px;
+  transform-origin: 160px 160px;
   animation: inner-pearl-jump 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes shell-hinge-open {
   0% {
-    transform: perspective(620px) rotateX(0deg);
+    transform: translateY(0px) scaleY(1);
   }
   18% {
-    transform: perspective(620px) rotateX(-4deg);
+    transform: translateY(2px) scaleY(0.96);
   }
   65%,
   100% {
-    transform: perspective(620px) rotateX(46deg);
+    transform: translateY(-4px) scaleY(0.68);
   }
 }
 

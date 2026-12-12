@@ -305,16 +305,25 @@ export function WrappedPage({
         {/* Even slides: a rocket flies in and drops him off. Odd slides: he tumbles in on his own. */}
         <div className={`wrapped-shelly ${index % 2 ? "wr-entry-fly" : "wr-entry-ship"}`} aria-hidden>
           <span className="wr-spot" />
-          {index % 2 === 0 && <Spaceship />}
+          {index % 2 === 0 && (
+            <div className="wr-ship-x">
+              <Spaceship />
+            </div>
+          )}
+          {/* One wrapper per direction of travel, so each can ease on its own and the path comes out as a curve. */}
           <div className="wr-astro">
-            <div className="wr-drift">
-              <AstroRig state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} />
+            <div className="wr-astro-y">
+              <div className="wr-drift-x">
+                <div className="wr-drift-y">
+                  <AstroRig state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} />
+                </div>
+              </div>
             </div>
           </div>
         </div>
         {card.big && (
           <div className="wr-big-wrap">
-            <BigValue text={card.big} delayMs={1650} />
+            <BigValue text={card.big} delayMs={2400} />
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <span key={i} className="wr-spark" style={{ "--i": i } as CSSProperties} aria-hidden>
                 ✦

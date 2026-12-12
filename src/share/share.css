@@ -406,7 +406,9 @@
   from { transform: translateY(110%) rotate(6deg); }
 }
 
-/* The astronaut arrives, then floats weightless. */
+/* The astronaut arrives, then floats weightless.
+   Sideways and up-down travel sit on separate wrappers with their own easing,
+   so he moves along one continuous curve and never stops at a waypoint. */
 .wrapped-shelly {
   position: relative;
   display: flex;
@@ -414,25 +416,48 @@
   pointer-events: none;
 }
 
-/* Arrival one: a rocket swoops in, he hops out, the rocket flies off. */
-.wr-ship {
+.wr-entry-ship { --land: 2.7s; }
+.wr-entry-fly { --land: 2.4s; }
+
+/* Arrival one: a rocket glides in and hovers, he floats out from behind it,
+   and the rocket pulls away the way it is pointing. */
+.wr-ship-x {
   position: absolute;
   left: 50%;
   top: 50%;
   width: 6.5rem;
   margin: -4.6rem 0 0 -3.25rem;
-  overflow: visible;
-  z-index: 1;
-  animation: wr-ship 2.5s both;
+  z-index: 3;
+  animation: wr-ship-x 4.2s both;
 }
 
-@keyframes wr-ship {
-  0% { transform: translate(-75vw, 34vh) rotate(62deg) scale(0.7); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
-  36% { transform: translate(0, 0) rotate(0deg) scale(1); }
-  42% { transform: translate(0, 5px) rotate(-4deg) scale(1.06, 0.94); }
-  48% { transform: translate(0, -3px) rotate(3deg) scale(0.97, 1.04); }
-  58% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
-  100% { transform: translate(70vw, -75vh) rotate(42deg) scale(0.5); opacity: 0; }
+.wr-ship {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  animation:
+    wr-ship-y 4.2s both,
+    wr-ship-turn 4.2s both;
+}
+
+@keyframes wr-ship-x {
+  0% { translate: -80vw 0; animation-timing-function: cubic-bezier(0.15, 0.7, 0.25, 1); }
+  30%, 60% { translate: -74px 0; animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5); }
+  100% { translate: -42vw 0; }
+}
+
+@keyframes wr-ship-y {
+  0% { translate: 0 24vh; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  30% { translate: 0 0; animation-timing-function: ease-in-out; }
+  45% { translate: 0 -7px; animation-timing-function: ease-in-out; }
+  60% { translate: 0 0; opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  100% { translate: 0 -85vh; opacity: 0; }
+}
+
+@keyframes wr-ship-turn {
+  0% { rotate: 72deg; scale: 0.7; animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  30%, 58% { rotate: 0deg; scale: 1; animation-timing-function: ease-in-out; }
+  100% { rotate: -16deg; scale: 0.6; }
 }
 
 .wr-flame {
@@ -450,43 +475,84 @@
   to { transform: scaleY(1.2); }
 }
 
-.wr-entry-ship .wr-astro {
+/* He starts small, hidden behind the hovering rocket, and floats out to the middle in one arc. */
+.wr-astro {
   position: relative;
   z-index: 2;
-  animation: wr-hop-out 0.75s cubic-bezier(0.3, 1.3, 0.5, 1) 1.05s both;
 }
 
-@keyframes wr-hop-out {
-  0% { opacity: 0; transform: translateY(6px) scale(0.12); }
-  20% { opacity: 1; }
-  55% { transform: translate(34px, -46px) scale(1.05) rotate(14deg); }
-  100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+.wr-entry-ship .wr-astro {
+  animation: wr-out-x 1.5s cubic-bezier(0.45, 0, 0.2, 1) 1.2s both;
 }
 
-/* Arrival two: he tumbles in from the side on his own, doing a full spin. */
-.wr-entry-fly .wr-astro {
-  animation: wr-fly-in 1.7s cubic-bezier(0.3, 0.6, 0.3, 1) 0.15s both;
+.wr-entry-ship .wr-astro-y {
+  animation:
+    wr-out-y 1.5s 1.2s both,
+    wr-out-grow 1.5s cubic-bezier(0.3, 0, 0.2, 1) 1.2s both;
 }
 
-@keyframes wr-fly-in {
-  0% { opacity: 0; transform: translate(70vw, -16vh) rotate(-50deg) scale(0.5); }
+@keyframes wr-out-x {
+  from { translate: -74px 0; }
+  to { translate: 0 0; }
+}
+
+@keyframes wr-out-y {
+  0% { translate: 0 6px; animation-timing-function: ease-in-out; }
+  55% { translate: 0 -30px; animation-timing-function: ease-in-out; }
+  100% { translate: 0 0; }
+}
+
+@keyframes wr-out-grow {
+  0% { scale: 0.3; rotate: -24deg; opacity: 0; }
   12% { opacity: 1; }
-  45% { transform: translate(-24vw, -5vh) rotate(-160deg) scale(0.85); }
-  75% { transform: translate(9vw, 3vh) rotate(-320deg) scale(1.05); }
-  100% { transform: translate(0, 0) rotate(-360deg) scale(1); }
+  100% { scale: 1; rotate: 0deg; opacity: 1; }
 }
 
-/* Weightless: a slow wander with a little roll, never still. */
-.wr-drift {
-  animation: wr-drift 9s ease-in-out 2s infinite;
+/* Arrival two: he sails in from the top right on his own, slowly turning, and eases to a stop. */
+.wr-entry-fly .wr-astro {
+  animation: wr-fly-x 2.4s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
-@keyframes wr-drift {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  20% { transform: translate(12px, -12px) rotate(5deg); }
-  45% { transform: translate(-6px, -18px) rotate(-3deg); }
-  70% { transform: translate(-14px, -4px) rotate(-7deg); }
-  85% { transform: translate(4px, 4px) rotate(2deg); }
+.wr-entry-fly .wr-astro-y {
+  animation:
+    wr-fly-y 2.4s both,
+    wr-fly-turn 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+@keyframes wr-fly-x {
+  from { translate: 78vw 0; }
+  to { translate: 0 0; }
+}
+
+@keyframes wr-fly-y {
+  0% { translate: 0 -26vh; animation-timing-function: ease-in-out; }
+  62% { translate: 0 14px; animation-timing-function: ease-in-out; }
+  100% { translate: 0 0; }
+}
+
+@keyframes wr-fly-turn {
+  0% { rotate: -200deg; scale: 0.55; opacity: 0; }
+  10% { opacity: 1; }
+  100% { rotate: 0deg; scale: 1; opacity: 1; }
+}
+
+/* Weightless: a slow sway each way at different speeds, starting exactly where he landed. */
+.wr-drift-x {
+  animation: wr-drift-x 6.5s ease-in-out var(--land, 2.5s) infinite alternate both;
+}
+
+.wr-drift-y {
+  animation: wr-drift-y 4.8s ease-in-out var(--land, 2.5s) infinite alternate both;
+}
+
+@keyframes wr-drift-x {
+  from { translate: -9px 0; rotate: -4deg; }
+  to { translate: 9px 0; rotate: 4deg; }
+}
+
+@keyframes wr-drift-y {
+  from { translate: 0 6px; }
+  to { translate: 0 -10px; }
 }
 
 .wr-spot {
@@ -525,8 +591,8 @@
 /* The count slams in, then lands with a punch when it reaches the real number. */
 .wr-count {
   animation:
-    wr-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 1.55s both,
-    wr-punch 0.45s ease-out 2.9s both;
+    wr-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 2.3s both,
+    wr-punch 0.45s ease-out 3.65s both;
 }
 
 @keyframes wr-slam {
@@ -551,7 +617,7 @@
 
 .wr-letter {
   display: inline-block;
-  animation: wr-letter 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(1.5s + var(--i) * 0.05s) both;
+  animation: wr-letter 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(2.3s + var(--i) * 0.05s) both;
 }
 
 @keyframes wr-letter {
@@ -568,7 +634,7 @@
   opacity: 0;
   pointer-events: none;
   rotate: calc(var(--i) * 60deg + 15deg);
-  animation: wr-spark 0.9s ease-out 2.95s both;
+  animation: wr-spark 0.9s ease-out 3.7s both;
 }
 
 @keyframes wr-spark {
@@ -585,7 +651,7 @@
 }
 
 .wr-body {
-  animation: wr-fade-up 0.6s ease-out 2s both;
+  animation: wr-fade-up 0.6s ease-out 2.8s both;
 }
 
 @keyframes wr-fade-up {
@@ -598,7 +664,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink);
-  animation-delay: 2.15s;
+  animation-delay: 2.95s;
 }
 
 /* Going back slides the new content in from the other side. */
@@ -714,7 +780,7 @@
   }
   .wr-wipe,
   .wr-spark,
-  .wr-ship,
+  .wr-ship-x,
   .wb-comet {
     display: none;
   }

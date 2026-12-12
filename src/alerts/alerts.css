@@ -104,7 +104,7 @@
 .alerts-status {
   margin: 0;
   padding: 0.35em 0.9em;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 18px;
   background: var(--paper);
   box-shadow: var(--lift-sm);

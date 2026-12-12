@@ -505,7 +505,7 @@
 
 .devtools {
   padding: 0.7rem 1rem;
-  border: var(--stroke-ctl) dashed var(--ink);
+  border: var(--stroke-ctl) dashed var(--ink-faint);
   border-radius: var(--r-inner);
   background: rgba(255, 255, 255, 0.06);
 }

@@ -291,7 +291,7 @@
 .crew-code {
   margin-top: 0.4rem;
   padding: 0.7rem;
-  border: var(--stroke) dashed var(--ink);
+  border: var(--stroke) dashed var(--ink-faint);
   border-radius: var(--r-inner);
   background: var(--white);
   text-align: center;

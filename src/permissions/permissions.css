@@ -11,7 +11,7 @@
   width: 100%;
   max-width: var(--page-w);
   background: var(--paper);
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--hairline);
   border-radius: var(--r-card);
   box-shadow: var(--lift);
   padding: 1.5rem;
@@ -44,7 +44,7 @@
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
   background: var(--sky-soft);
-  border: 2px solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   font-size: 0.85rem;
 }
 
@@ -63,7 +63,7 @@
   gap: 0.75rem;
   padding: 0.75rem 0.85rem;
   border-radius: var(--r-inner);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   background: var(--white);
 }
 
@@ -100,7 +100,7 @@
 
 .perm-btn-done {
   background: var(--mint);
-  color: var(--ink);
+  color: var(--on-tone);
 }
 
 .perm-footer {
@@ -210,7 +210,7 @@
 .perm-pill {
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  border: 2px solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   font-size: 0.8rem;
   font-weight: 700;
 }

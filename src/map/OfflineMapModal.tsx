@@ -1,9 +1,76 @@
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useAuth } from "../auth/AuthContext";
 import { useLang } from "../auth/i18n";
 import { FestivalMap } from "./FestivalMap";
 import { CloseIcon } from "./MapBuildings";
 import "./map.css";
+
+type OfflineMapState = {
+  open: boolean;
+  openMap: () => void;
+  closeMap: () => void;
+};
+
+const OfflineMapContext = createContext<OfflineMapState | null>(null);
+
+/**
+ * Owns the open state so the trigger (inside <AuthGate>, on the login page)
+ * and the dialog (outside <AuthGate>, in main.tsx) can live apart. The dialog
+ * has to stay outside <AuthGate>: water and medical must open with no account.
+ */
+export function OfflineMapProvider({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const openMap = useCallback(() => setOpen(true), []);
+  const closeMap = useCallback(() => setOpen(false), []);
+  const value = useMemo(
+    () => ({ open, openMap, closeMap }),
+    [open, openMap, closeMap],
+  );
+  return (
+    <OfflineMapContext.Provider value={value}>
+      {children}
+    </OfflineMapContext.Provider>
+  );
+}
+
+function useOfflineMap(): OfflineMapState {
+  const ctx = useContext(OfflineMapContext);
+  if (!ctx) throw new Error("Offline map must be used inside <OfflineMapProvider>");
+  return ctx;
+}
+
+/**
+ * In-flow link on the login card, above the login/signup tabs. Deliberately
+ * not a floating action button: on a 360x800 phone a fixed pill covered the
+ * demo-login row, which is why the entry point disappeared in the first place.
+ */
+export function OfflineMapTrigger() {
+  const { openMap } = useOfflineMap();
+  const { t } = useLang();
+  return (
+    <p className="auth-offline-map">
+      <button
+        type="button"
+        className="auth-link"
+        onClick={openMap}
+        aria-haspopup="dialog"
+      >
+        <span className="fmap-ico" aria-hidden="true">🗺️</span>
+        <span>{t("mapOpenOffline")}</span>
+      </button>
+    </p>
+  );
+}
 
 /**
  * Rendered outside <AuthGate> so festival-goers with no account or no signal
@@ -15,10 +82,15 @@ import "./map.css";
 export function OfflineMapModal() {
   const { t } = useLang();
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
+  const { open, closeMap } = useOfflineMap();
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastFocusRef = useRef<HTMLElement | null>(null);
+
+  // Logging in swaps the login page for the app; never leave the dialog on top.
+  useEffect(() => {
+    if (user && open) closeMap();
+  }, [user, open, closeMap]);
 
   // A dialog has to be escapable, keep focus on itself, and not let the page
   // scroll behind it.
@@ -29,7 +101,7 @@ export function OfflineMapModal() {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") closeMap();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -37,55 +109,39 @@ export function OfflineMapModal() {
       document.body.style.overflow = previousOverflow;
       lastFocusRef.current?.focus();
     };
-  }, [open]);
+  }, [open, closeMap]);
 
-  if (user) return null;
+  if (user || !open) return null;
 
   return (
-    <>
-      {!open && (
-        <button
-          type="button"
-          className="fmap-offline-fab"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-        >
-          <span className="fmap-ico" aria-hidden="true">🗺️</span>
-          <span>{t("mapOpenOffline")}</span>
-        </button>
-      )}
-
-      {open && (
-        <div
-          className="fmap-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
-        >
-          <div className="fmap-modal-sheet">
-            <div className="fmap-modal-topbar">
-              <span id={titleId} className="fmap-modal-title">
-                {t("mapTitle")}
-              </span>
-              <button
-                ref={closeRef}
-                type="button"
-                className="fmap-modal-close"
-                onClick={() => setOpen(false)}
-              >
-                <span className="fmap-ico" aria-hidden="true">
-                  <CloseIcon size={15} />
-                </span>
-                <span>{t("mapClose")}</span>
-              </button>
-            </div>
-            <FestivalMap showFriends={false} />
-          </div>
+    <div
+      className="fmap-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeMap();
+      }}
+    >
+      <div className="fmap-modal-sheet">
+        <div className="fmap-modal-topbar">
+          <span id={titleId} className="fmap-modal-title">
+            {t("mapTitle")}
+          </span>
+          <button
+            ref={closeRef}
+            type="button"
+            className="fmap-modal-close"
+            onClick={closeMap}
+          >
+            <span className="fmap-ico" aria-hidden="true">
+              <CloseIcon size={15} />
+            </span>
+            <span>{t("mapClose")}</span>
+          </button>
         </div>
-      )}
-    </>
+        <FestivalMap showFriends={false} />
+      </div>
+    </div>
   );
 }

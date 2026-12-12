@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type User } from "../api";
 import { ShellyStage } from "../shelly/ShellyStage";
+import { OfflineMapTrigger } from "../map/OfflineMapModal";
 import { useAuth } from "./AuthContext";
 import { authErrorKey, useLang, type StringKey } from "./i18n";
 import "./auth.css";
@@ -86,6 +87,8 @@ export function LoginPage() {
         <div className="auth-body">
         <h1 className="auth-title wordmark">Shelly</h1>
         <p className="auth-tagline">{mode === "login" ? t("taglineLogin") : t("taglineSignup")}</p>
+
+        <OfflineMapTrigger />
 
         <div className="auth-tabs" role="tablist">
           <button

@@ -717,6 +717,12 @@ function App() {
       <details className="devtools">
         <summary>{t("devTools")}</summary>
 
+        <Panel tone="sky" icon="🐚" title={t("openStudio")}>
+          <button type="button" className="auth-submit" onClick={() => setStudioOpen(true)}>
+            🐚 {t("openStudio")}
+          </button>
+        </Panel>
+
         <Panel
           tone="mint"
           icon="🔋"

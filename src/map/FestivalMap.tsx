@@ -1,13 +1,7 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-  type WheelEvent,
-} from "react";
-import { locationApi, STORAGE_PREFIX, type CrewMemberLocation } from "../api";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import type { CrewMemberLocation } from "../api";
 import { useLang } from "../auth/i18n";
+import { isStale, useCrewLocations } from "../crew/CrewLocationContext";
 import { useLiveLocation } from "../useLiveLocation";
 import {
   distanceMeters,
@@ -41,14 +35,16 @@ type SelectedTarget =
 type ViewBox = { x: number; y: number; w: number; h: number };
 
 type FestivalMapProps = {
-  /** True when inside <AuthGate> + <CrewGate> so crew friends are shown and synced. */
+  /**
+   * True inside the app: draws crew friends, uses the shared location context,
+   * and offers the "share my location" switch. False in the logged-out offline
+   * modal, which still gets local GPS for "where am I".
+   */
   showFriends?: boolean;
+  /** Used to leave my own dot out of the friends layer. */
   currentUsername?: string;
-  online?: boolean;
 };
 
-const CREW_LOCATIONS_KEY = `${STORAGE_PREFIX}crewLocations`;
-const FRIEND_POLL_MS = 15_000;
 const DEFAULT_VIEW: ViewBox = { x: 0, y: 0, w: MAP_SIZE, h: MAP_SIZE };
 
 const EDITION_COLORS: Record<EditionCategory, string> = {
@@ -69,15 +65,6 @@ const FRIEND_COLORS = [
   "#4f46e5",
 ];
 
-function readCachedFriends(): CrewMemberLocation[] {
-  try {
-    const raw = localStorage.getItem(CREW_LOCATIONS_KEY);
-    return raw ? (JSON.parse(raw) as CrewMemberLocation[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -92,21 +79,52 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
-export function FestivalMap({
-  showFriends = false,
-  currentUsername,
-  online = false,
-}: FestivalMapProps) {
+/** Keep the viewBox on the map: never let a drag or zoom lose the venue. */
+function clampView(v: ViewBox): ViewBox {
+  const w = clamp(v.w, 160, 1600);
+  const margin = w * 0.08;
+  return {
+    x: clamp(v.x, MAP_SIZE - w - margin, margin),
+    y: clamp(v.y, MAP_SIZE - w - margin, margin),
+    w,
+    h: w,
+  };
+}
+
+function zoomView(v: ViewBox, factor: number): ViewBox {
+  const nextW = clamp(v.w * factor, 160, 1600);
+  return clampView({
+    x: v.x + (v.w - nextW) / 2,
+    y: v.y + (v.h - nextW) / 2,
+    w: nextW,
+    h: nextW,
+  });
+}
+
+export function FestivalMap({ showFriends = false, currentUsername }: FestivalMapProps) {
   const { lang, t } = useLang();
-  const { location: gpsLocation, isWatching, startWatching, stopWatching } = useLiveLocation();
+  const crewLocations = useCrewLocations();
+  const local = useLiveLocation();
+
+  // Inside the app the provider owns the GPS watcher, so sharing keeps working
+  // while the user is on another tab. The logged-out offline modal keeps a
+  // local, non-uploading watcher.
+  const gpsLocation = showFriends ? crewLocations.location : local.location;
+  const sharing = showFriends ? crewLocations.sharing : local.isWatching;
+  const locationError = showFriends ? crewLocations.error : local.error;
+  const toggleSharing = () => {
+    if (showFriends) {
+      void (crewLocations.sharing ? crewLocations.stop() : crewLocations.start());
+    } else {
+      void (local.isWatching ? local.stopWatching() : local.startWatching());
+    }
+  };
+  const friends = showFriends ? crewLocations.friends : [];
 
   const [filter, setFilter] = useState<FilterMode>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<SelectedTarget | null>(null);
   const [previewInFestival, setPreviewInFestival] = useState(false);
-  const [friends, setFriends] = useState<CrewMemberLocation[]>(() =>
-    showFriends ? readCachedFriends() : [],
-  );
 
   const [view, setView] = useState<ViewBox>(DEFAULT_VIEW);
   const dragRef = useRef<{
@@ -117,42 +135,8 @@ export function FestivalMap({
     sx: number;
     sy: number;
   } | null>(null);
-  const lastUploadedRef = useRef<number>(0);
-
-  // Sync live GPS to backend when logged in & online (throttled to every 10s).
-  useEffect(() => {
-    if (!showFriends || !online || !gpsLocation) return;
-    const now = Date.now();
-    if (now - lastUploadedRef.current < 10_000) return;
-    lastUploadedRef.current = now;
-    void locationApi
-      .update(gpsLocation.latitude, gpsLocation.longitude, gpsLocation.accuracy)
-      .catch(() => {
-        // Offline-first: ignore transient upload failures.
-      });
-  }, [showFriends, online, gpsLocation]);
-
-  // Poll crew friends' locations when logged in & online; cache for offline viewing.
-  useEffect(() => {
-    if (!showFriends || !online) return;
-    let cancelled = false;
-    const fetchFriends = async () => {
-      try {
-        const list = await locationApi.crewLocations();
-        if (cancelled) return;
-        setFriends(list);
-        localStorage.setItem(CREW_LOCATIONS_KEY, JSON.stringify(list));
-      } catch {
-        // Keep showing cached crew locations on network failure.
-      }
-    };
-    void fetchFriends();
-    const timer = window.setInterval(() => void fetchFriends(), FRIEND_POLL_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [showFriends, online]);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{ distance: number; w: number } | null>(null);
 
   const myCoords = useMemo(() => {
     if (previewInFestival) {
@@ -172,9 +156,8 @@ export function FestivalMap({
   const outsideFestival = myCoords !== null && myPoint !== null && !myPoint.insideBounds;
 
   const visibleFriends = useMemo(
-    () =>
-      friends.filter((f) => !(myCoords && currentUsername && f.username === currentUsername)),
-    [friends, myCoords, currentUsername],
+    () => (currentUsername ? friends.filter((f) => f.username !== currentUsername) : friends),
+    [friends, currentUsername],
   );
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -215,32 +198,24 @@ export function FestivalMap({
 
   function focusOnCoords(lon: number, lat: number, size = 320) {
     const [x, y] = projectCoords([lon, lat]);
-    setView({
-      x: x - size / 2,
-      y: y - size / 2,
-      w: size,
-      h: size,
-    });
+    setView(clampView({ x: x - size / 2, y: y - size / 2, w: size, h: size }));
   }
 
   function zoomBy(factor: number) {
-    setView((prev) => {
-      const nextW = clamp(prev.w * factor, 160, 1600);
-      return {
-        x: prev.x + (prev.w - nextW) / 2,
-        y: prev.y + (prev.h - nextW) / 2,
-        w: nextW,
-        h: nextW,
-      };
-    });
+    setView((prev) => zoomView(prev, factor));
   }
 
   function handleNearest(category: ServiceCategory) {
-    const origin = myCoords ?? MAIN_STAGE_PREVIEW;
-    const nearest = findNearestPoi(origin.lat, origin.lon, category);
+    setQuery("");
+    // With no fix there is no "nearest": show the category instead of inventing
+    // a ranking from a position the user is not at.
+    if (!myCoords) {
+      setFilter(category);
+      return;
+    }
+    const nearest = findNearestPoi(myCoords.lat, myCoords.lon, category);
     if (!nearest) return;
     setFilter("all");
-    setQuery("");
     setSelected({ kind: "service", poi: nearest.poi });
     focusOnCoords(nearest.poi.lon, nearest.poi.lat, 320);
   }
@@ -250,6 +225,15 @@ export function FestivalMap({
     if ((e.target as HTMLElement).closest("[data-marker]")) return;
     const rect = e.currentTarget.getBoundingClientRect();
     e.currentTarget.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      // Second finger: stop panning, start pinching (the expected gesture on a
+      // phone in a crowd; the +/− buttons stay for one-handed use).
+      dragRef.current = null;
+      const pts = [...pointersRef.current.values()];
+      pinchRef.current = { distance: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), w: view.w };
+      return;
+    }
     dragRef.current = {
       startX: e.clientX,
       startY: e.clientY,
@@ -261,25 +245,45 @@ export function FestivalMap({
   }
 
   function onPointerMove(e: PointerEvent<SVGSVGElement>) {
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    const pinch = pinchRef.current;
+    if (pinch && pointersRef.current.size >= 2) {
+      const pts = [...pointersRef.current.values()];
+      const distance = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      const nextW = clamp((pinch.w * pinch.distance) / distance, 160, 1600);
+      setView((prev) => clampView({ x: prev.x + (prev.w - nextW) / 2, y: prev.y + (prev.h - nextW) / 2, w: nextW, h: nextW }));
+      return;
+    }
     const d = dragRef.current;
     if (!d) return;
-    setView((prev) => ({
-      ...prev,
-      x: d.vx - (e.clientX - d.startX) * d.sx,
-      y: d.vy - (e.clientY - d.startY) * d.sy,
-    }));
+    setView((prev) => clampView({ ...prev, x: d.vx - (e.clientX - d.startX) * d.sx, y: d.vy - (e.clientY - d.startY) * d.sy }));
   }
 
-  function onPointerUp() {
+  function onPointerUp(e: PointerEvent<SVGSVGElement>) {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
     dragRef.current = null;
   }
 
-  function onWheel(e: WheelEvent<SVGSVGElement>) {
-    e.preventDefault();
-    zoomBy(e.deltaY < 0 ? 0.84 : 1.19);
-  }
+  // React registers wheel handlers passively, so preventDefault there is a
+  // no-op and the page scrolls while the map zooms. Native listener instead.
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const onWheel = (e: globalThis.WheelEvent) => {
+      e.preventDefault();
+      setView((prev) => zoomView(prev, e.deltaY < 0 ? 0.84 : 1.19));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
-  const originForDistance = myCoords ?? MAIN_STAGE_PREVIEW;
+  /** Real fix: show distances. Preview: say they are from the Main Stage. */
+  const distanceOrigin = myCoords && !myCoords.isPreview ? myCoords : null;
+  const previewOrigin = myCoords?.isPreview ? MAIN_STAGE_PREVIEW : null;
   const markerScale = view.w / MAP_SIZE;
 
   function editionCategoryLabel(cat: EditionCategory): string {
@@ -297,6 +301,23 @@ export function FestivalMap({
 
   const listCount = visibleServices.length + visibleEditionPlaces.length;
 
+  /**
+   * Distances are only shown from a position the user actually has. With no
+   * fix we say so instead of silently measuring from the Main Stage preview.
+   * `~` because both the GPS and the illustrated pins are approximate.
+   */
+  function distanceNote(lat: number, lon: number): string {
+    if (distanceOrigin) {
+      const m = distanceMeters(distanceOrigin.lat, distanceOrigin.lon, lat, lon);
+      return `${t("mapDistance")}: ~${m} m (~${walkingMinutes(m)} ${t("mapWalkMin")})`;
+    }
+    if (previewOrigin) {
+      const m = distanceMeters(previewOrigin.lat, previewOrigin.lon, lat, lon);
+      return `${t("mapDistanceFromPreview")}: ~${m} m (~${walkingMinutes(m)} ${t("mapWalkMin")})`;
+    }
+    return t("mapNeedLocation");
+  }
+
   return (
     <section className="fmap-root" aria-label={t("mapTitle")}>
       <div className="fmap-header">
@@ -304,8 +325,13 @@ export function FestivalMap({
           <h2>{t("mapTitle")}</h2>
           <p className="fmap-hint">{t("mapOfflineHint")}</p>
         </div>
-        <span className="fmap-approx-pill">{t("mapApproxNotice")}</span>
       </div>
+
+      {/* Water and medical pins come from an illustrated plan, not the
+          organizer's coordinates. That has to be visible, not a footnote. */}
+      <p className="fmap-warning" role="note">
+        ⚠️ {t("mapProvisional")}
+      </p>
 
       {/* Quick safety & GPS actions */}
       <div className="fmap-actions">
@@ -325,16 +351,17 @@ export function FestivalMap({
         </button>
         <button
           type="button"
-          className={`fmap-action ${isWatching ? "gps-on" : ""}`}
-          onClick={() => void (isWatching ? stopWatching() : startWatching())}
+          className={`fmap-action ${sharing ? "gps-on" : ""}`}
+          aria-pressed={sharing}
+          onClick={toggleSharing}
         >
-          📍 {isWatching ? t("mapStopGps") : t("mapStartGps")}
+          📍 {sharing ? t("mapStopGps") : t("mapStartGps")}
         </button>
-        {myPoint && myPoint.insideBounds && (
+        {myPoint && myPoint.insideBounds && myCoords && (
           <button
             type="button"
             className="fmap-action"
-            onClick={() => focusOnCoords(myCoords!.lon, myCoords!.lat, 320)}
+            onClick={() => focusOnCoords(myCoords.lon, myCoords.lat, 320)}
           >
             🎯 {t("mapCenterMe")}
           </button>
@@ -352,6 +379,12 @@ export function FestivalMap({
           </button>
         )}
       </div>
+
+      {locationError && (
+        <p className="auth-error" role="alert">
+          {locationError}
+        </p>
+      )}
 
       {outsideFestival && !previewInFestival && (
         <div className="fmap-banner" role="status">
@@ -371,7 +404,7 @@ export function FestivalMap({
 
       {/* Filter pills + search */}
       <div className="fmap-controls-bar">
-        <div className="fmap-toolbar" role="tablist">
+        <div className="fmap-toolbar">
           {(
             [
               ["all", t("mapFilterAll")],
@@ -388,6 +421,7 @@ export function FestivalMap({
               key={key}
               type="button"
               className={`fmap-pill ${filter === key ? "active" : ""}`}
+              aria-pressed={filter === key}
               onClick={() => setFilter(key)}
             >
               {label}
@@ -399,8 +433,11 @@ export function FestivalMap({
           type="search"
           className="fmap-search"
           value={query}
-          placeholder={t("mapSearchPlaceholder")}
-          aria-label={t("mapSearchPlaceholder")}
+          placeholder={t("mapSearchPlaceholder").replace(
+            "{n}",
+            String(EDITION_PLACES.length + SERVICE_POIS.length),
+          )}
+          aria-label={t("mapSearchLabel")}
           onChange={(e) => {
             const next = e.currentTarget.value;
             setQuery(next);
@@ -416,6 +453,7 @@ export function FestivalMap({
         <div className="fmap-canvas-wrap">
           <svg
             className="fmap-svg"
+            ref={svgRef}
             viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
             role="img"
             aria-label={t("mapTitle")}
@@ -423,7 +461,6 @@ export function FestivalMap({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            onWheel={onWheel}
           >
             {/* Permanent OSM venue geography layer */}
             <g id="osm-base">
@@ -540,6 +577,7 @@ export function FestivalMap({
                 {visibleFriends.map((friend) => {
                   const [x, y] = projectCoords([friend.lon, friend.lat]);
                   const color = friendColor(friend.user_id);
+                  const stale = isStale(friend.updated_at);
                   const isSelected =
                     selected?.kind === "friend" && selected.friend.user_id === friend.user_id;
                   return (
@@ -547,13 +585,19 @@ export function FestivalMap({
                       key={friend.user_id}
                       data-marker="friend"
                       transform={`translate(${x} ${y}) scale(${markerScale})`}
-                      style={{ cursor: "pointer" }}
+                      style={{ cursor: "pointer", opacity: stale ? 0.6 : 1 }}
                       onClick={() => setSelected({ kind: "friend", friend })}
                     >
                       {isSelected && (
                         <circle r="20" fill="none" stroke="#0f172a" strokeWidth="2.5" />
                       )}
-                      <circle r="13" fill={color} stroke="#ffffff" strokeWidth="2.5" />
+                      <circle
+                        r="13"
+                        fill={color}
+                        stroke="#ffffff"
+                        strokeWidth="2.5"
+                        strokeDasharray={stale ? "4 3" : undefined}
+                      />
                       <text
                         y="4"
                         textAnchor="middle"
@@ -714,19 +758,8 @@ export function FestivalMap({
                 </span>
                 <h3>{selected.poi.name[lang]}</h3>
                 <p>{selected.poi.description[lang]}</p>
-                {(() => {
-                  const m = distanceMeters(
-                    originForDistance.lat,
-                    originForDistance.lon,
-                    selected.poi.lat,
-                    selected.poi.lon,
-                  );
-                  return (
-                    <p className="fmap-card-meta">
-                      {t("mapDistance")}: {m} m (~{walkingMinutes(m)} {t("mapWalkMin")})
-                    </p>
-                  );
-                })()}
+                <p className="fmap-card-meta">{distanceNote(selected.poi.lat, selected.poi.lon)}</p>
+                <p className="fmap-card-note">{t("mapProvisionalShort")}</p>
               </>
             ) : selected.kind === "edition" ? (
               <>
@@ -735,40 +768,24 @@ export function FestivalMap({
                 </span>
                 <h3>{selected.place.name}</h3>
                 <p>{selected.place.notes || t("mapApproxNotice")}</p>
-                {(() => {
-                  const m = distanceMeters(
-                    originForDistance.lat,
-                    originForDistance.lon,
-                    selected.place.lat,
-                    selected.place.lon,
-                  );
-                  return (
-                    <p className="fmap-card-meta">
-                      {t("mapDistance")}: {m} m (~{walkingMinutes(m)} {t("mapWalkMin")})
-                    </p>
-                  );
-                })()}
+                <p className="fmap-card-meta">
+                  {distanceNote(selected.place.lat, selected.place.lon)}
+                </p>
               </>
             ) : (
               <>
                 <span className="fmap-card-badge friend">{t("mapCategoryFriend")}</span>
                 <h3>{selected.friend.display_name}</h3>
                 <p>@{selected.friend.username}</p>
-                {(() => {
-                  const m = distanceMeters(
-                    originForDistance.lat,
-                    originForDistance.lon,
-                    selected.friend.lat,
-                    selected.friend.lon,
-                  );
-                  return (
-                    <p className="fmap-card-meta">
-                      {t("mapDistance")}: {m} m (~{walkingMinutes(m)} {t("mapWalkMin")}) ·{" "}
-                      {t("mapUpdated")}:{" "}
-                      {new Date(selected.friend.updated_at).toLocaleTimeString()}
-                    </p>
-                  );
-                })()}
+                <p className="fmap-card-meta">
+                  {isStale(selected.friend.updated_at)
+                    ? `${t("mapLastSeen")} ${new Date(selected.friend.updated_at).toLocaleTimeString()}`
+                    : distanceNote(selected.friend.lat, selected.friend.lon)}
+                </p>
+                <p className="fmap-card-note">
+                  {t("mapUpdated")}: {new Date(selected.friend.updated_at).toLocaleTimeString()}
+                  {isStale(selected.friend.updated_at) ? ` · ${t("mapStaleHint")}` : ""}
+                </p>
               </>
             )}
           </div>
@@ -795,7 +812,7 @@ export function FestivalMap({
               <button
                 key={friend.user_id}
                 type="button"
-                className="fmap-friend-chip"
+                className={`fmap-friend-chip ${isStale(friend.updated_at) ? "stale" : ""}`}
                 onClick={() => {
                   setSelected({ kind: "friend", friend });
                   focusOnCoords(friend.lon, friend.lat, 320);
@@ -808,6 +825,9 @@ export function FestivalMap({
                   {initials(friend.display_name || friend.username)}
                 </span>
                 {friend.display_name}
+                {isStale(friend.updated_at) && (
+                  <small className="fmap-friend-stale">{t("mapLastSeenShort")}</small>
+                )}
               </button>
             ))
           )}

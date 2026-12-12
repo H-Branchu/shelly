@@ -40,6 +40,12 @@
 .tab-mint {
   --tone: var(--mint);
 }
+.tab-sky {
+  --tone: var(--sky);
+}
+.tab-sun {
+  --tone: var(--sun);
+}
 
 .tab:hover:not(:disabled):not([aria-current="page"]) {
   background: var(--paper);

@@ -256,5 +256,7 @@ export const locationApi = {
       method: "PUT",
       body: JSON.stringify({ lat, lon, accuracy: accuracy ?? null }),
     }),
+  /** Forget my position now ("Stop sharing"). Idempotent server-side. */
+  clear: () => request<void>("/location", { method: "DELETE" }),
   crewLocations: () => request<CrewMemberLocation[]>("/crew/locations"),
 };

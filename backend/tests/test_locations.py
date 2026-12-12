@@ -1,5 +1,11 @@
+from datetime import UTC, datetime, timedelta
+
+from sqlmodel import select
+
 from shelly_backend.app import app
+from shelly_backend.crews import DEMO_CREW
 from shelly_backend.db import get_session
+from shelly_backend.locations import LOCATION_TTL, _DEMO_POSITIONS
 from shelly_backend.models import UserLocation
 
 
@@ -88,3 +94,57 @@ def test_location_validation_and_gdpr_delete(client):
         assert session.get(UserLocation, user_id) is None
     finally:
         session_gen.close()
+
+
+def _session():
+    gen = app.dependency_overrides[get_session]()
+    return gen, next(gen)
+
+
+def test_stop_sharing_deletes_location_and_is_idempotent(client):
+    alice = _signup(client, "stopper_map", "Stopper")
+    res = client.put("/api/location", json={"lat": 43.954, "lon": 28.635}, headers=alice)
+    assert res.status_code == 200
+    user_id = res.json()["user_id"]
+
+    assert client.delete("/api/location", headers=alice).status_code == 204
+
+    gen, session = _session()
+    try:
+        assert session.get(UserLocation, user_id) is None
+    finally:
+        gen.close()
+
+    # Stopping twice is not an error.
+    assert client.delete("/api/location", headers=alice).status_code == 204
+
+
+def test_stale_locations_are_not_served(client):
+    alice = _signup(client, "stale_alice", "Alice")
+    bob = _signup(client, "stale_bob", "Bob")
+    crew = client.post("/api/crew", json={"name": "Stale Squad"}, headers=alice)
+    code = crew.json()["invite_code"]
+    assert client.post("/api/crew/join", json={"code": code}, headers=bob).status_code == 200
+
+    assert (
+        client.put("/api/location", json={"lat": 43.964, "lon": 28.635}, headers=bob).status_code
+        == 200
+    )
+
+    # Age Bob's row past the TTL: the crew must stop seeing a ghost dot.
+    gen, session = _session()
+    try:
+        row = session.exec(select(UserLocation)).first()
+        assert row is not None
+        row.updated_at = datetime.now(UTC) - LOCATION_TTL - timedelta(minutes=1)
+        session.add(row)
+        session.commit()
+    finally:
+        gen.close()
+
+    assert client.get("/api/crew/locations", headers=alice).json() == []
+
+
+def test_demo_seed_uses_real_demo_usernames():
+    """The seed positions must target accounts that crews.py actually creates."""
+    assert set(_DEMO_POSITIONS) <= set(DEMO_CREW)

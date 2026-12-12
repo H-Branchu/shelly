@@ -11,6 +11,8 @@ function geojsonPlugin(): Plugin {
     load(id) {
       if (id.endsWith(".geojson")) {
         const raw = readFileSync(id, "utf-8");
+        // Watch the data file so editing an edition reloads the map in dev.
+        this.addWatchFile(id);
         return `export default ${raw};`;
       }
       return null;

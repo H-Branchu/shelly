@@ -1,9 +1,16 @@
+/* The map borrows the app's design tokens (theme.css) so it reads as part of
+   Shelly, not as an embedded third-party map. It is rendered inside `.home`,
+   which already supplies page padding and tab-bar clearance. */
 .fmap-root {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 0.75rem 1rem 2.5rem;
-  font-family: system-ui, -apple-system, sans-serif;
-  color: #152f2d;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.fmap-header h2 {
+  font-family: inherit;
+  font-size: 1.5rem;
 }
 
 .fmap-header {
@@ -23,17 +30,19 @@
 .fmap-hint {
   margin: 0.15rem 0 0;
   font-size: 0.85rem;
-  color: #4b6557;
+  color: var(--ink-soft);
 }
 
-.fmap-approx-pill {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #755f38;
-  background: #fff3d6;
-  border: 1px solid #f5d897;
-  padding: 0.32rem 0.65rem;
-  border-radius: 999px;
+/* Provisional-data warning: loud on purpose. The pins are a hint, not a route. */
+.fmap-warning {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--sun-soft);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
 }
 
 .fmap-actions {
@@ -44,32 +53,37 @@
 }
 
 .fmap-action {
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  border-radius: 0.6rem;
+  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--r-ctl);
   padding: 0.42rem 0.75rem;
   font-size: 0.85rem;
   font-weight: 600;
+  box-shadow: var(--lift-sm);
   cursor: pointer;
 }
 
+.fmap-action:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.fmap-action:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
 .fmap-action.water {
-  border-color: #38bdf8;
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--sky-soft);
 }
 
 .fmap-action.medical {
-  border-color: #fca5a5;
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--pink-soft);
 }
 
 .fmap-action.gps-on {
-  border-color: #4ade80;
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--mint-soft);
 }
 
 .fmap-controls-bar {
@@ -88,41 +102,39 @@
 }
 
 .fmap-pill {
-  border: 1px solid #d4e2d3;
-  background: #fff;
-  color: #2f4d41;
+  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
   border-radius: 999px;
-  padding: 0.32rem 0.7rem;
+  padding: 0.3rem 0.7rem;
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .fmap-pill.active {
-  background: #152f2d;
-  color: #fff;
-  border-color: #152f2d;
+  background: var(--ink);
+  color: var(--white);
 }
 
 .fmap-search {
   min-width: 190px;
   flex: 0 1 240px;
   padding: 0.42rem 0.75rem;
-  border-radius: 0.6rem;
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #0f172a;
+  border-radius: var(--r-ctl);
+  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
   font-size: 0.85rem;
 }
 
 .fmap-banner {
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fcd34d;
-  border-radius: 0.6rem;
+  background: var(--sun-soft);
+  color: var(--ink);
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
   padding: 0.5rem 0.75rem;
   font-size: 0.85rem;
-  margin-bottom: 0.65rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -145,14 +157,16 @@
 
 .fmap-canvas-wrap {
   position: relative;
-  border-radius: 1rem;
+  border-radius: var(--r-card);
   overflow: hidden;
-  border: 1px solid #d5e2d3;
-  background: #e8f0e4;
+  border: var(--stroke) solid var(--ink);
+  background: var(--sea);
+  /* none while dragging the map; the SVG itself re-enables vertical panning on
+     the page edges via the `.fmap-svg` rule below. */
   touch-action: none;
   user-select: none;
   min-height: 360px;
-  box-shadow: 0 6px 20px rgba(21, 47, 45, 0.08);
+  box-shadow: var(--lift-sm);
 }
 
 .fmap-svg {
@@ -162,6 +176,10 @@
   min-height: 360px;
   max-height: 540px;
   cursor: grab;
+  /* One finger pans the map, two fingers pinch-zoom (handled in JS). Vertical
+     scrolling stays available on the rest of the page. */
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 .fmap-svg:active {
@@ -254,8 +272,8 @@
 }
 
 .fmap-directory {
-  background: #152f2d;
-  color: #f3f7e8;
+  background: var(--ink);
+  color: var(--paper);
   border-radius: 1rem;
   padding: 0.75rem;
   display: flex;
@@ -506,4 +524,63 @@
   padding: 0.35rem 0.75rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* --- app integration ------------------------------------------------------ */
+
+/* Rendered inside `.home` (page padding + tab-bar clearance already applied). */
+.map-page .fmap-root {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fmap-card-note {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.fmap-friend-chip.stale {
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+
+.fmap-friend-stale {
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+}
+
+/* Logged-out entry point. There is no tab bar at that point, so the button can
+   sit above the safe area without covering anything. */
+.fmap-offline-fab {
+  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--sky);
+  color: var(--ink);
+  box-shadow: var(--lift-sm);
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  font-family: inherit;
+}
+
+.fmap-modal-topbar {
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fmap-modal-close {
+  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: var(--lift-sm);
+}
+
+/* The dialog's accessible name is not visual: the map draws its own heading. */
+.fmap-modal-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

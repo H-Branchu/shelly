@@ -52,7 +52,13 @@
 
 .home-chips {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
+  /* The status row keeps growing (health, daily goal, battery), and the scene
+     clips: let it wrap under itself instead of running off the right edge. */
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
 .home-vitals-dock {

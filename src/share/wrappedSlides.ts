@@ -16,6 +16,10 @@ export type Slide = {
   bodyKey: StringKey;
   emptyKey: StringKey;
   big: string | null;
+  /** Overrides the translated title for data we cannot key (e.g. crew name). */
+  titleText?: string;
+  /** Small line under the body: "Plaja Squad · 4" on the status card. */
+  crewLine?: string | null;
 };
 
 const fmt = (n: number | null, suffix = ""): string | null =>
@@ -45,9 +49,21 @@ const MOOD_KEY = {
   lonely: "moodLonely",
 } as const satisfies Record<string, StringKey>;
 
-/** The "group mascot status" story card. */
+/**
+ * The "group mascot status" story card.
+ *
+ * Health and mood are still null in the app (the crew health engine has not
+ * landed), so the card uses the data we do have: the crew's name and size.
+ * It never invents a health number.
+ */
 export function buildStatusSlide(status: MascotStatus): Slide {
   const mood = status.mood;
+  const crewLine =
+    status.crewName === null
+      ? null
+      : status.members === null
+        ? status.crewName
+        : `${status.crewName} · ${status.members}`;
   return {
     id: "status",
     accent: mood === "sunburnt" ? "#ef476f" : mood === "thirsty" ? "#3a86ff" : mood === "tired" ? "#8338ec" : "#2ec4b6",
@@ -56,5 +72,6 @@ export function buildStatusSlide(status: MascotStatus): Slide {
     bodyKey: "statusBody",
     emptyKey: "statusEmpty",
     big: status.health === null ? null : `${Math.round(status.health)}%`,
+    crewLine,
   };
 }

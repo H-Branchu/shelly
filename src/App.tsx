@@ -17,6 +17,11 @@ import { CrewPage } from "./crew/CrewPage";
 import { CrewSetup } from "./crew/CrewSetup";
 import { useCrew } from "./crew/CrewContext";
 import { AccountPanel } from "./auth/AccountPanel";
+import { ShareStoryButton } from "./share/ShareStoryButton";
+import { WrappedPage } from "./share/WrappedPage";
+import { buildStatusSlide } from "./share/wrappedSlides";
+import { isWrappedUnlocked, WRAPPED_PREVIEW } from "./share/wrappedGate";
+import type { MascotStatus, WrappedStats } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
 import { ShellyStage } from "./shelly/ShellyStage";
 import { Panel } from "./ui/Panel";
@@ -99,6 +104,7 @@ function App() {
   const { crew } = useCrew();
   const [tab, setTab] = useState<Tab>("home");
   const [studioOpen, setStudioOpen] = useState(false);
+  const [wrappedOpen, setWrappedOpen] = useState(false);
   const [name, setName] = useState("");
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [readings, setReadings] = useState<BatteryReading[]>([]);
@@ -415,6 +421,25 @@ function App() {
     return <ShellyStudio onBack={() => setStudioOpen(false)} />;
   }
 
+  // Wrapped is a seasonal recap, not a permanent tab: it opens over Home.
+  // Wired to what actually exists today (crew size, steps); the rest stays null
+  // so the slides say "no data yet" instead of showing made-up numbers.
+  const wrappedStats: WrappedStats = {
+    displayName: user?.display_name ?? null,
+    personal: { steps: reading?.steps ?? null, waterBought: null, hoursAwake: null },
+    mascot: { lowestHealth: null, sunburns: null, daysAlive: null },
+  };
+  const mascotStatus: MascotStatus = {
+    crewName: crew?.name ?? null,
+    mood: null,
+    health: null,
+    members: crew?.members.length ?? null,
+  };
+
+  if (wrappedOpen) {
+    return <WrappedPage stats={wrappedStats} onClose={() => setWrappedOpen(false)} />;
+  }
+
   // Leaving or being removed from a crew while on its tab: fall back to Home.
   const activeTab: Tab = !crew && tab === "crew" ? "home" : tab;
 
@@ -468,9 +493,21 @@ function App() {
               {reading && <span className="chip">👟 {reading.steps.toLocaleString()}</span>}
             </span>
           </ShellyStage>
-          <button type="button" className="auth-submit home-studio" onClick={() => setStudioOpen(true)}>
-            🐚 {t("openStudio")}
-          </button>
+          <div className="home-dock">
+            {isWrappedUnlocked(new Date(), undefined, WRAPPED_PREVIEW) && (
+              <button
+                type="button"
+                className="home-pill"
+                onClick={() => setWrappedOpen(true)}
+              >
+                🎁 {t("navWrapped")}
+              </button>
+            )}
+            <ShareStoryButton slide={buildStatusSlide(mascotStatus)} label="shareStatus" compact />
+            <button type="button" className="home-pill" onClick={() => setStudioOpen(true)}>
+              🐚 {t("openStudio")}
+            </button>
+          </div>
         </main>
         {tabBar}
       </>

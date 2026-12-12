@@ -55,6 +55,11 @@ describe("shareStory", () => {
     expect(shared).toBeTruthy();
   });
 
+  test("desktop builds report unsupported instead of faking a download", async () => {
+    invokeResult = { status: "unsupported" };
+    expect(await shareStory(png)).toBe("unsupported");
+  });
+
   test("falls back when the plugin throws", async () => {
     invokeError = new Error("boom");
     setup({ canShare: () => true, share: async () => {} });

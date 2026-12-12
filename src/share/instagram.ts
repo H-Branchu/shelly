@@ -1,7 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { STORY_CAPTION } from "./storyCard";
 
-export type ShareResult = "instagram" | "shared" | "downloaded" | "cancelled";
+export type ShareResult = "instagram" | "shared" | "downloaded" | "cancelled" | "unsupported";
 
 /** Blob -> raw base64 (no data: prefix), for the native plugin. */
 export async function blobToBase64(blob: Blob): Promise<string> {
@@ -24,8 +24,11 @@ async function copyCaption(): Promise<void> {
 /**
  * Share a story image. Order of preference:
  * 1. Android app: native plugin opens Instagram's "add to story" screen.
- * 2. Anywhere: the system share sheet (works with Instagram and any other app).
- * 3. Last resort: download the PNG.
+ * 2. Browser: the system share sheet (works with Instagram and any other app).
+ * 3. Browser: download the PNG.
+ *
+ * The desktop Tauri shell has no share sheet and no download handler, so it
+ * reports "unsupported" instead of claiming a file was saved.
  * Instagram can't take a caption, so we copy it to the clipboard first.
  */
 export async function shareStory(png: Blob): Promise<ShareResult> {
@@ -35,10 +38,11 @@ export async function shareStory(png: Blob): Promise<ShareResult> {
     try {
       const res = await invoke<{ status: string }>("plugin:instagram-share|share_story", {
         imageBase64: await blobToBase64(png),
-        caption: STORY_CAPTION,
       });
       if (res.status === "opened") return "instagram";
-      // "unsupported" (desktop) or "no_instagram": fall through to the share sheet.
+      // status "unsupported" means a desktop build: no share sheet, no download.
+      if (res.status === "unsupported") return "unsupported";
+      // "no_instagram": fall through to the share sheet if this device has one.
     } catch {
       // plugin missing/failed: fall through
     }
@@ -54,11 +58,16 @@ export async function shareStory(png: Blob): Promise<ShareResult> {
     }
   }
 
+  // Some engines (Firefox, WebKit) ignore clicks on anchors that are not in the
+  // document, so attach it before clicking.
   const url = URL.createObjectURL(png);
   const a = document.createElement("a");
   a.href = url;
   a.download = file.name;
+  a.style.display = "none";
+  document.body.append(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
   return "downloaded";
 }

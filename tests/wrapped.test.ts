@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { EMPTY_MASCOT_STATUS, EMPTY_WRAPPED_STATS } from "../src/share/types";
 import { bigFontSize, BEACH_PLEASE_HANDLE, STORY_CAPTION } from "../src/share/storyCard";
-import { isWrappedUnlocked } from "../src/share/wrappedGate";
+import { FESTIVAL_END, isWrappedUnlocked } from "../src/share/wrappedGate";
 import { buildSlides, buildStatusSlide } from "../src/share/wrappedSlides";
 
 describe("wrapped gate", () => {
@@ -13,6 +13,14 @@ describe("wrapped gate", () => {
   });
   test("preview switch unlocks early", () => {
     expect(isWrappedUnlocked(new Date("2027-01-01"), end, true)).toBe(true);
+  });
+});
+
+describe("wrapped gate (shipping dates)", () => {
+  test("uses the 2026 edition end, so Wrapped is open today", () => {
+    expect(FESTIVAL_END.toISOString()).toBe("2026-07-12T20:59:59.000Z");
+    expect(isWrappedUnlocked(new Date("2026-12-12T12:00:00Z"), FESTIVAL_END, false)).toBe(true);
+    expect(isWrappedUnlocked(new Date("2026-07-11T12:00:00Z"), FESTIVAL_END, false)).toBe(false);
   });
 });
 
@@ -41,6 +49,11 @@ describe("wrapped slides", () => {
 describe("status slide", () => {
   test("empty status has no health number", () => {
     expect(buildStatusSlide(EMPTY_MASCOT_STATUS).big).toBeNull();
+  });
+
+  test("uses the crew name and size we actually have", () => {
+    const s = buildStatusSlide({ ...EMPTY_MASCOT_STATUS, crewName: "Plaja Squad", members: 4 });
+    expect(s.crewLine).toBe("Plaja Squad · 4");
   });
   test("mood picks title and health is shown", () => {
     const s = buildStatusSlide({ crewName: "X", mood: "thirsty", health: 41.7, members: 3 });

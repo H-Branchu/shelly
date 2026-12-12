@@ -6,7 +6,7 @@
     <application>
         <!-- Instagram can only read our image through a content:// URI. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name="com.shelly.instagramshare.StoryFileProvider"
             android:authorities="${applicationId}.shelly.storyshare"
             android:exported="false"
             android:grantUriPermissions="true">

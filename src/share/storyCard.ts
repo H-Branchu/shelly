@@ -5,9 +5,11 @@ export const STORY_HEIGHT = 1920;
 /**
  * Instagram's Stories API cannot add a real @mention sticker from code, so the
  * handle is baked into the image and also put in the caption.
- * TODO(product): confirm the exact Beach Please handle.
+ *
+ * Confirmed: @beachplease is the festival's verified Instagram account. Keep it
+ * overridable so a future rebrand does not require a code change.
  */
-export const BEACH_PLEASE_HANDLE = "@beachplease";
+export const BEACH_PLEASE_HANDLE = import.meta.env.VITE_BEACH_PLEASE_HANDLE || "@beachplease";
 export const BEACH_PLEASE_HASHTAG = "#BeachPlease";
 export const STORY_CAPTION = `${BEACH_PLEASE_HANDLE} ${BEACH_PLEASE_HASHTAG}`;
 
@@ -18,6 +20,8 @@ export type StoryCard = {
   title: string;
   big: string | null;
   body: string;
+  /** Optional line under the body: the crew name and size on status cards. */
+  crewLine: string | null;
 };
 
 /** Shrink long names so the headline never overflows the card. */
@@ -64,12 +68,24 @@ export function drawStoryCard(canvas: HTMLCanvasElement, card: StoryCard): void 
     ctx.font = `bold ${bigFontSize(card.big)}px sans-serif`;
     ctx.fillText(card.big, STORY_WIDTH / 2, 1100);
   }
+  // Without a big number the card would have a hole in the middle; pull the
+  // body up so it stays balanced.
+  const bodyTop = card.big ? 1260 : 1060;
   ctx.font = "52px sans-serif";
-  wrap(ctx, card.body, 860).forEach((l, i) => ctx.fillText(l, STORY_WIDTH / 2, 1260 + i * 68));
+  wrap(ctx, card.body, 860).forEach((l, i) => ctx.fillText(l, STORY_WIDTH / 2, bodyTop + i * 68));
 
-  // Footer: the tag that makes this a Beach Please story.
+  if (card.crewLine) {
+    ctx.font = "600 46px sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.fillText(card.crewLine, STORY_WIDTH / 2, bodyTop + 150);
+  }
+
+  // Footer: the tag that makes this a Beach Please story. Kept above y=1700:
+  // Instagram's viewer puts the reply bar over the last ~10% of the image, and
+  // the pre-post composer covers even more.
+  ctx.fillStyle = "#fff";
   ctx.font = "bold 64px sans-serif";
-  ctx.fillText(BEACH_PLEASE_HANDLE, STORY_WIDTH / 2, 1780);
+  ctx.fillText(BEACH_PLEASE_HANDLE, STORY_WIDTH / 2, 1620);
 }
 
 export function cardToPngBlob(card: StoryCard): Promise<Blob> {

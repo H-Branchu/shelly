@@ -11,36 +11,71 @@ export function slideToCard(slide: Slide, t: (k: StringKey) => string): StoryCar
   return {
     accent: slide.accent,
     emoji: slide.emoji,
-    title: t(slide.titleKey),
+    title: slide.titleText ?? t(slide.titleKey),
     big: slide.big,
     body: t(empty ? slide.emptyKey : slide.bodyKey),
+    crewLine: slide.crewLine ?? null,
   };
 }
 
+type Props = {
+  slide: Slide;
+  label?: StringKey;
+  /** Pill styling for the floating Home dock. */
+  compact?: boolean;
+};
+
 /** Renders the slide as a story image and hands it to Instagram (or the share sheet). */
-export function ShareStoryButton({ slide, label }: { slide: Slide; label?: StringKey }) {
+export function ShareStoryButton({ slide, label, compact = false }: Props) {
   const { t } = useLang();
-  const [state, setState] = useState<"idle" | "busy" | "done" | "downloaded" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "busy" | "done" | "downloaded" | "failed" | "unsupported">(
+    "idle",
+  );
 
   async function onClick() {
     setState("busy");
     try {
       const result = await shareStory(await cardToPngBlob(slideToCard(slide, t)));
-      setState(result === "downloaded" ? "downloaded" : result === "cancelled" ? "idle" : "done");
+      setState(
+        result === "downloaded"
+          ? "downloaded"
+          : result === "unsupported"
+            ? "unsupported"
+            : result === "cancelled"
+              ? "idle"
+              : "done",
+      );
     } catch {
       setState("failed");
     }
   }
 
   const message =
-    state === "done" ? t("shareDone") : state === "downloaded" ? t("shareDownloaded") : state === "failed" ? t("shareFailed") : null;
+    state === "done"
+      ? t("shareDone")
+      : state === "downloaded"
+        ? t("shareDownloaded")
+        : state === "unsupported"
+          ? t("shareUnsupported")
+          : state === "failed"
+            ? t("shareFailed")
+            : null;
 
   return (
-    <div className="share-box">
-      <button type="button" className="auth-submit" disabled={state === "busy"} onClick={() => void onClick()}>
-        {state === "busy" ? t("shareBusy") : t(label ?? "shareStory")}
+    <div className={compact ? "share-box share-box-compact" : "share-box"}>
+      <button
+        type="button"
+        className={compact ? "share-pill" : "auth-submit"}
+        disabled={state === "busy"}
+        onClick={() => void onClick()}
+      >
+        {state === "busy" ? t("shareBusy") : `📸 ${t(label ?? "shareStory")}`}
       </button>
-      {message && <p className="crew-small" role="status">{message}</p>}
+      {message && (
+        <p className="share-msg" role="status">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

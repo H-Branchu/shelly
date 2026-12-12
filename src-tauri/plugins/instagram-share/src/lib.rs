@@ -1,3 +1,4 @@
+#[cfg(target_os = "android")]
 use serde::Deserialize;
 use serde_json::Value;
 use tauri::{
@@ -16,11 +17,11 @@ struct AndroidPlugin<R: Runtime>(tauri::plugin::PluginHandle<R>);
 /// A 1080x1920 PNG is well under this once base64-encoded; reject anything silly.
 const MAX_IMAGE_BASE64_LEN: usize = 12 * 1024 * 1024;
 
+#[cfg(target_os = "android")]
 #[derive(Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct StoryRequest {
     image_base64: String,
-    caption: String,
 }
 
 /// Opens Instagram's "add to story" screen with the image as the background.
@@ -29,7 +30,6 @@ struct StoryRequest {
 async fn share_story<R: Runtime>(
     app: tauri::AppHandle<R>,
     image_base64: String,
-    caption: String,
 ) -> Result<Value, String> {
     if image_base64.is_empty() || image_base64.len() > MAX_IMAGE_BASE64_LEN {
         return Err("Image is empty or too large".into());
@@ -38,13 +38,13 @@ async fn share_story<R: Runtime>(
     {
         let handle = app.state::<AndroidPlugin<R>>().0.clone();
         return handle
-            .run_mobile_plugin_async("shareStory", StoryRequest { image_base64, caption })
+            .run_mobile_plugin_async("shareStory", StoryRequest { image_base64 })
             .await
             .map_err(|e| e.to_string());
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (app, caption);
+        let _ = app;
         Ok(json!({ "status": "unsupported" }))
     }
 }

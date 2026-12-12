@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.shelly.steps"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26

@@ -77,31 +77,124 @@ function RisingTitle({ text }: { text: string }) {
   );
 }
 
+/** Small repeatable random numbers, so the sky is the same every time it is drawn. */
+function seeded(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A field of stars as one box-shadow list: cheap to draw, and it can drift as one piece. */
+function starField(seed: number, count: number, size: number, colors: string[]) {
+  const rand = seeded(seed);
+  return Array.from({ length: count }, () => {
+    const x = (rand() * 200).toFixed(1);
+    const y = (rand() * 100).toFixed(1);
+    const color = colors[Math.floor(rand() * colors.length)];
+    return `${x}vw ${y}vh 0 ${(rand() * size).toFixed(1)}px ${color}`;
+  }).join(",");
+}
+
+const STARS_FAR = starField(7, 110, 0.6, ["#ffffff", "#cfe8ff", "#9dffa0"]);
+const STARS_NEAR = starField(23, 34, 1.6, ["#ffffff", "#00ff00", "#eaffea"]);
+
 /**
- * The moving backdrop: drifting colour blobs, a shape layer that changes from
- * slide to slide, and the festival name scrolling past in outline.
+ * The backdrop is outer space: two layers of drifting stars, a ringed planet
+ * and a moon that glide to a new spot on every slide, a comet now and then,
+ * and the festival name passing by in outline. The whole sky slides sideways
+ * a little with each slide, so the deck feels like one trip.
  */
-function WrappedBackdrop({ variant }: { variant: number }) {
+function WrappedBackdrop({ index }: { index: number }) {
   const band = "BEACH, PLEASE! ✦ SHELLY ✦ ".repeat(6);
   return (
-    <div className="wrapped-bg" aria-hidden>
+    <div className={`wrapped-bg wb-v${index % 3}`} style={{ "--shift": index } as CSSProperties} aria-hidden>
       <span className="wb-blob wb-blob-a" />
       <span className="wb-blob wb-blob-b" />
-      <span className="wb-blob wb-blob-c" />
-      <div key={variant} className={`wb-shapes wb-shapes-${variant}`}>
-        {variant === 0 && [0, 1, 2, 3].map((i) => <span key={i} className="wb-ring" style={{ "--i": i } as CSSProperties} />)}
-        {variant === 1 && <span className="wb-stripes" />}
-        {variant === 2 && <span className="wb-grid" />}
+
+      <div className="wb-sky">
+        <div className="wb-stars wb-stars-far">
+          <i style={{ boxShadow: STARS_FAR }} />
+          <i style={{ boxShadow: STARS_FAR }} />
+        </div>
+        <div className="wb-stars wb-stars-near">
+          <i style={{ boxShadow: STARS_NEAR }} />
+          <i style={{ boxShadow: STARS_NEAR }} />
+        </div>
       </div>
+
       <div className="wb-marquee">
-        {[0, 1, 2].map((row) => (
-          <div key={row} className={`wb-row wb-row-${row}`}>
-            <span>{band}</span>
-            <span>{band}</span>
-          </div>
-        ))}
+        <div className="wb-row">
+          <span>{band}</span>
+          <span>{band}</span>
+        </div>
       </div>
+
+      {/* the ringed planet, in the slide's colour */}
+      <svg className="wb-planet" viewBox="0 0 200 200">
+        <defs>
+          <radialGradient id="wb-planet-fill" cx="0.35" cy="0.3" r="0.8">
+            <stop offset="0" style={{ stopColor: "color-mix(in srgb, var(--accent) 70%, #fff)" }} />
+            <stop offset="0.55" style={{ stopColor: "var(--accent)" }} />
+            <stop offset="1" style={{ stopColor: "color-mix(in srgb, var(--accent) 35%, #050509)" }} />
+          </radialGradient>
+          <clipPath id="wb-planet-clip">
+            <circle cx="100" cy="100" r="56" />
+          </clipPath>
+        </defs>
+        <ellipse cx="100" cy="100" rx="96" ry="24" fill="none" stroke="#00ff00" strokeWidth="5" opacity="0.5" transform="rotate(-18 100 100)" />
+        <circle cx="100" cy="100" r="56" fill="url(#wb-planet-fill)" />
+        <g clipPath="url(#wb-planet-clip)" fill="#050509" opacity="0.22">
+          <rect x="30" y="74" width="140" height="9" rx="4.5" />
+          <rect x="30" y="98" width="140" height="14" rx="7" />
+          <rect x="30" y="126" width="140" height="7" rx="3.5" />
+        </g>
+        <path d="M8.7 129.7A96 24 -18 0 0 191.3 70.3" fill="none" stroke="#00ff00" strokeWidth="5" strokeLinecap="round" />
+      </svg>
+
+      {/* a cratered moon */}
+      <svg className="wb-moon" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="#1b2a1f" stroke="#00ff00" strokeWidth="2.5" />
+        <g fill="#0c140e" stroke="#00ff00" strokeWidth="1.5" opacity="0.8">
+          <circle cx="34" cy="38" r="10" />
+          <circle cx="64" cy="58" r="14" />
+          <circle cx="42" cy="72" r="6" />
+          <circle cx="68" cy="28" r="5" />
+        </g>
+      </svg>
+
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={`wb-comet wb-comet-${i}`} />
+      ))}
     </div>
+  );
+}
+
+/** The little rocket that drops him off. Drawn pointing up. */
+function Spaceship() {
+  return (
+    <svg className="wr-ship" viewBox="0 0 120 170" aria-hidden>
+      <defs>
+        <linearGradient id="wr-ship-body" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#aab2bb" />
+          <stop offset="0.4" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#7d868f" />
+        </linearGradient>
+      </defs>
+      <path className="wr-flame" d="M44 126q16 50 16 40q0 10 16-40z" fill="#00ff00" />
+      <path className="wr-flame wr-flame-in" d="M51 126q9 28 9 22q0 6 9-22z" fill="#eaffea" />
+      <path d="M36 92l-22 34 26-8zM84 92l22 34-26-8z" fill="#2a3038" stroke="#07090b" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M60 6C88 32 92 84 82 126H38C28 84 32 32 60 6z" fill="url(#wr-ship-body)" stroke="#07090b" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M41 30q19-10 38 0" fill="none" stroke="#00ff00" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="60" cy="62" r="17" fill="#020604" stroke="#07090b" strokeWidth="7" />
+      <circle cx="60" cy="62" r="17" fill="none" stroke="#c9a24a" strokeWidth="3.5" />
+      <path d="M50 58q3-8 11-9" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+      <rect x="37" y="104" width="46" height="7" fill="#00ff00" />
+      <rect x="44" y="124" width="32" height="8" rx="2" fill="#2a3038" stroke="#07090b" strokeWidth="2" />
+    </svg>
   );
 }
 
@@ -183,7 +276,7 @@ export function WrappedPage({
         setPaused(false);
       }}
     >
-      <WrappedBackdrop variant={index % 3} />
+      <WrappedBackdrop index={index} />
 
       <div className="wrapped-topbar">
         <div className="wrapped-progress" aria-hidden>
@@ -209,13 +302,19 @@ export function WrappedPage({
         <span className="wrapped-brand">Shelly × Beach, Please!</span>
         <RisingTitle text={card.title} />
         {/* The same astronaut and mood the story card draws, so what you see is what you share. */}
-        <div className="wrapped-shelly" aria-hidden>
+        {/* Even slides: a rocket flies in and drops him off. Odd slides: he tumbles in on his own. */}
+        <div className={`wrapped-shelly ${index % 2 ? "wr-entry-fly" : "wr-entry-ship"}`} aria-hidden>
           <span className="wr-spot" />
-          <AstroRig state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} />
+          {index % 2 === 0 && <Spaceship />}
+          <div className="wr-astro">
+            <div className="wr-drift">
+              <AstroRig state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} />
+            </div>
+          </div>
         </div>
         {card.big && (
           <div className="wr-big-wrap">
-            <BigValue text={card.big} delayMs={650} />
+            <BigValue text={card.big} delayMs={1650} />
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <span key={i} className="wr-spark" style={{ "--i": i } as CSSProperties} aria-hidden>
                 ✦

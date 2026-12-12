@@ -102,28 +102,89 @@ function blob(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
 }
 
 /**
- * The Wrapped backdrop frozen into the image: colour blobs, rings round
- * Shelly, diagonal stripes and the festival name in outline.
+ * The Wrapped backdrop frozen into the image: outer space, with stars, a
+ * ringed planet, a moon, a comet and the festival name in outline.
  */
 function drawBackdrop(ctx: CanvasRenderingContext2D, accent: string, shellyY: number) {
   blob(ctx, 120, 260, 900, accent, "55");
   blob(ctx, 1000, 1700, 900, STORY_NEON, "26");
   blob(ctx, 300, 1250, 620, accent, "22");
 
-  // diagonal stripes, faded towards the middle so the text stays clean
-  ctx.save();
-  ctx.translate(STORY_WIDTH / 2, STORY_HEIGHT / 2);
-  ctx.rotate((-24 * Math.PI) / 180);
-  ctx.fillStyle = `${accent}14`;
-  for (let x = -1800; x < 1800; x += 110) ctx.fillRect(x, -1600, 32, 3200);
-  ctx.restore();
-
-  // rings round where Shelly stands
-  ctx.lineWidth = 4;
-  for (let i = 0; i < 4; i++) {
-    ctx.strokeStyle = `${accent}${["66", "4d", "33", "1f"][i]}`;
+  // stars, in the same spots every time
+  let seed = 7;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 150; i++) {
+    const r = 1 + rand() * 3.2;
+    ctx.fillStyle = ["#ffffff", "#cfe8ff", STORY_NEON][Math.floor(rand() * 3)];
+    ctx.globalAlpha = 0.35 + rand() * 0.65;
     ctx.beginPath();
-    ctx.arc(STORY_WIDTH / 2, shellyY, 300 + i * 130, 0, Math.PI * 2);
+    ctx.arc(rand() * STORY_WIDTH, rand() * STORY_HEIGHT, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // the ringed planet, top right, in the slide's colour
+  const px = 900;
+  const py = 400;
+  const pr = 150;
+  const ring = (from: number, to: number) => {
+    ctx.strokeStyle = "rgba(0, 255, 0, 0.6)";
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.ellipse(px, py, pr * 1.75, pr * 0.42, (-18 * Math.PI) / 180, from, to);
+    ctx.stroke();
+  };
+  ring(Math.PI, Math.PI * 2); // the far half, behind the planet
+  const fill = ctx.createRadialGradient(px - 50, py - 60, 10, px, py, pr);
+  fill.addColorStop(0, "#ffffff");
+  fill.addColorStop(0.25, accent);
+  fill.addColorStop(1, "#050509");
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.arc(px, py, pr, 0, Math.PI * 2);
+  ctx.fill();
+  ring(0, Math.PI); // the near half, in front
+
+  // a cratered moon, bottom left
+  ctx.fillStyle = "#1b2a1f";
+  ctx.strokeStyle = "rgba(0, 255, 0, 0.8)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(130, 1330, 96, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#0c140e";
+  ctx.lineWidth = 3;
+  for (const [x, y, r] of [[100, 1300, 22], [160, 1350, 30], [118, 1385, 13]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // a comet
+  const tail = ctx.createLinearGradient(140, 760, 420, 610);
+  tail.addColorStop(0, "#ffffff");
+  tail.addColorStop(0.3, accent);
+  tail.addColorStop(1, `${accent}00`);
+  ctx.strokeStyle = tail;
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(140, 760);
+  ctx.lineTo(420, 610);
+  ctx.stroke();
+  ctx.lineCap = "butt";
+
+  // a soft glow under Shelly
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 2; i++) {
+    ctx.strokeStyle = `${accent}${["40", "22"][i]}`;
+    ctx.beginPath();
+    ctx.arc(STORY_WIDTH / 2, shellyY, 330 + i * 150, 0, Math.PI * 2);
     ctx.stroke();
   }
 

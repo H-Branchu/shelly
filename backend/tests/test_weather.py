@@ -219,7 +219,6 @@ def test_weather_unexpected_payload_returns_502(
         {"lat": "not-a-number", "lon": 0},
         {"lon": 26.1},
         {"lat": 44.43},
-        {},
     ],
     ids=[
         "lat-high",
@@ -231,7 +230,6 @@ def test_weather_unexpected_payload_returns_502(
         "text",
         "missing-lat",
         "missing-lon",
-        "missing-both",
     ],
 )
 def test_weather_rejects_bad_coordinates(
@@ -305,3 +303,31 @@ def test_uv_levels() -> None:
         None, "low", "low", "moderate", "moderate", "high", "high",
         "very high", "very high", "extreme", "extreme",
     ]
+
+
+def test_weather_does_not_treat_zero_coordinates_as_missing(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """(0, 0) is a valid location, not "no GPS fix" — avoid falsy defaults."""
+    calls: list[tuple[str, float]] = []
+    stub_upstream(monkeypatch, payload=FAKE_PAYLOAD, calls=calls)
+
+    assert client.get("/api/weather", params={"lat": 0, "lon": 0}).status_code == 200
+
+    query = parse_qs(urlparse(calls[0][0]).query)
+    assert float(query["latitude"][0]) == 0
+    assert float(query["longitude"][0]) == 0
+
+
+def test_weather_defaults_to_costinesti(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[tuple[float, float]] = []
+
+    def fake(lat: float, lon: float) -> dict[str, Any]:
+        seen.append((lat, lon))
+        return FAKE_PAYLOAD
+
+    monkeypatch.setattr(weather, "fetch_open_meteo", fake)
+    assert client.get("/api/weather").status_code == 200
+    assert seen == [(weather.DEFAULT_LAT, weather.DEFAULT_LON)]

@@ -14,6 +14,10 @@ from pydantic import BaseModel
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 TIMEOUT_SECONDS = 10
 
+# Costinești, Romania (where Beach Please is located)
+DEFAULT_LAT = 43.9531
+DEFAULT_LON = 28.6358
+
 # Open-Meteo needs no API key, refreshes its forecast every ~15 minutes and
 # snaps requests to a 1-11 km grid. Caching for a few minutes per ~110 m cell
 # therefore loses no accuracy, but keeps a single backend (and flaky festival
@@ -110,12 +114,21 @@ def parse_daily(payload: dict[str, Any]) -> DailyWeather:
 
 @router.get("", response_model=DailyWeather)
 def get_weather(
-    lat: Annotated[float, Query(ge=-90, le=90)],
-    lon: Annotated[float, Query(ge=-180, le=180)],
+    lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
+    lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
 ) -> DailyWeather:
     """Today's max UV index and max rain probability (%) for a location.
+
+    Both coordinates are optional and default to Costinești, where Beach Please
+    takes place, so the app can show weather before it has a GPS fix. Passing
+    only one of them is a client bug: silently mixing a real latitude with the
+    festival's longitude would show weather for the wrong place.
 
     `timezone=auto` makes Open-Meteo pick the location's timezone and return
     today's local date, so the answer does not depend on the server's clock.
     """
+    if (lat is None) != (lon is None):
+        raise HTTPException(status_code=422, detail="Pass both lat and lon, or neither")
+    if lat is None or lon is None:
+        lat, lon = DEFAULT_LAT, DEFAULT_LON
     return parse_daily(fetch_open_meteo(lat, lon))

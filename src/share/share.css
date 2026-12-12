@@ -49,8 +49,17 @@
 }
 
 /* --- Wrapped ------------------------------------------------------------ */
+/* A Spotify-style recap: dark stage, neon green plus one accent colour per
+   slide, everything in motion but never flashing. */
+
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #00ff00;
+}
 
 .wrapped {
+  --accent: #00ff00;
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -60,8 +69,180 @@
   padding: calc(0.9rem + env(safe-area-inset-top, 0px)) 1rem
     calc(1rem + env(safe-area-inset-bottom, 0px));
   color: #fff;
-  overflow-y: auto;
+  overflow: hidden auto;
+  background: #050509;
+  transition: --accent 0.6s ease;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
+
+.wrapped > *:not(.wrapped-bg):not(.wr-wipe) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Holding a finger on the slide pauses everything, like stories do. */
+.wrapped.is-paused *,
+.wrapped.is-paused *::before,
+.wrapped.is-paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* --- the moving backdrop --- */
+
+.wrapped-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wb-blob {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.32;
+  mix-blend-mode: screen;
+}
+
+.wb-blob-a {
+  left: -25vmax;
+  top: -20vmax;
+  background: radial-gradient(circle, var(--accent), transparent 65%);
+  animation: wb-drift-a 16s ease-in-out infinite alternate;
+}
+
+.wb-blob-b {
+  right: -30vmax;
+  bottom: -25vmax;
+  background: radial-gradient(circle, var(--neon), transparent 65%);
+  opacity: 0.18;
+  animation: wb-drift-b 19s ease-in-out infinite alternate;
+}
+
+.wb-blob-c {
+  left: 10vmax;
+  top: 30vmax;
+  width: 45vmax;
+  height: 45vmax;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 60%, #fff), transparent 65%);
+  opacity: 0.16;
+  animation: wb-drift-c 13s ease-in-out infinite alternate;
+}
+
+@keyframes wb-drift-a {
+  to { transform: translate(18vmax, 22vmax) scale(1.15); }
+}
+
+@keyframes wb-drift-b {
+  to { transform: translate(-20vmax, -16vmax) scale(0.9); }
+}
+
+@keyframes wb-drift-c {
+  to { transform: translate(-12vmax, -18vmax) scale(1.2); }
+}
+
+/* A different shape layer every slide, so the deck never looks the same twice. */
+.wb-shapes {
+  position: absolute;
+  inset: 0;
+  animation: wb-shapes-in 0.9s ease-out both;
+}
+
+@keyframes wb-shapes-in {
+  from { opacity: 0; transform: scale(1.15); }
+}
+
+.wb-ring {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: calc(14rem + var(--i) * 7rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: calc(0.38 - var(--i) * 0.07);
+  translate: -50% -50%;
+  animation: wb-breathe 4.5s ease-in-out calc(var(--i) * -1.1s) infinite alternate;
+}
+
+@keyframes wb-breathe {
+  from { scale: 0.92; }
+  to { scale: 1.08; }
+}
+
+.wb-stripes {
+  position: absolute;
+  inset: -50%;
+  background: repeating-linear-gradient(
+    -24deg,
+    transparent 0 46px,
+    color-mix(in srgb, var(--accent) 16%, transparent) 46px 60px
+  );
+  animation: wb-slide 9s linear infinite;
+}
+
+@keyframes wb-slide {
+  to { transform: translate(-130px, 58px); }
+}
+
+.wb-grid {
+  position: absolute;
+  inset: -20%;
+  background-image: radial-gradient(color-mix(in srgb, var(--accent) 55%, transparent) 1.6px, transparent 2px);
+  background-size: 26px 26px;
+  transform: perspective(420px) rotateX(38deg);
+  transform-origin: 50% 100%;
+  mask-image: linear-gradient(transparent 20%, #000 75%);
+  animation: wb-grid 3.5s linear infinite;
+}
+
+@keyframes wb-grid {
+  to { background-position: 0 26px; }
+}
+
+/* The festival name scrolling past in outline, behind everything. */
+.wb-marquee {
+  position: absolute;
+  inset: -10% -30%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  rotate: -9deg;
+}
+
+.wb-row {
+  display: flex;
+  width: max-content;
+  font-size: 4.2rem;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
+  opacity: 0.35;
+  animation: wb-marquee 38s linear infinite;
+}
+
+.wb-row-1 {
+  animation-direction: reverse;
+  animation-duration: 46s;
+  -webkit-text-stroke-color: rgba(0, 255, 0, 0.3);
+}
+
+.wb-row-2 {
+  animation-duration: 32s;
+}
+
+@keyframes wb-marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* --- top bar: progress that fills while the slide is up --- */
 
 .wrapped-topbar {
   display: flex;
@@ -76,20 +257,36 @@
 }
 
 .wrapped-progress span {
+  position: relative;
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
 }
 
-.wrapped-progress span.on {
+.wrapped-progress span.done {
   background: var(--neon);
+}
+
+.wr-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon-glow);
+  transform-origin: left;
+  animation: wr-fill linear both;
+}
+
+@keyframes wr-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 .wrapped-close {
   border: 2px solid rgba(255, 255, 255, 0.8);
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(0, 0, 0, 0.25);
   color: #fff;
   min-width: 2.75rem;
   height: 2.75rem;
@@ -98,6 +295,8 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* --- the slide --- */
 
 .wrapped-stage {
   flex: 1;
@@ -109,41 +308,89 @@
   text-align: center;
 }
 
-
-/* Matches the brand line on the story card. */
 .wrapped-brand {
   color: var(--neon);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+  animation: wr-brand 0.7s ease-out both;
+}
+
+@keyframes wr-brand {
+  from { opacity: 0; letter-spacing: 0.6em; }
 }
 
 .wrapped h1 {
-  font-size: 1.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.3em;
+  font-size: 1.7rem;
   font-weight: 900;
-  max-width: 20ch;
+  line-height: 1.12;
+  text-transform: uppercase;
+  max-width: 18ch;
 }
 
-/* Shelly on the neon spotlight puddle, like on the story card. */
+/* Each word rises out of its own slot. */
+.wr-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.wr-word {
+  display: inline-block;
+  animation: wr-rise 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.15) calc(0.12s + var(--i) * 0.07s) both;
+}
+
+@keyframes wr-rise {
+  from { transform: translateY(110%) rotate(6deg); }
+}
+
+/* The astronaut drops onto his spotlight with a little bounce. */
 .wrapped-shelly {
   position: relative;
   display: flex;
   justify-content: center;
   pointer-events: none;
+  animation: wr-drop 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) 0.25s both;
 }
 
-.wrapped-shelly::after {
-  content: "";
+@keyframes wr-drop {
+  from { opacity: 0; transform: translateY(-40px) scale(0.7) rotate(-8deg); }
+}
+
+.wrapped-shelly .astro-still {
+  animation: wr-float 3.2s ease-in-out 1s infinite alternate;
+}
+
+@keyframes wr-float {
+  to { transform: translateY(-8px); }
+}
+
+.wr-spot {
   position: absolute;
   left: 50%;
-  bottom: 6%;
-  width: 72%;
-  height: 14%;
-  transform: translateX(-50%);
+  bottom: 4%;
+  width: 78%;
+  height: 16%;
+  translate: -50% 0;
   border-radius: 50%;
-  background: rgba(0, 255, 0, 0.1);
-  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+  animation: wr-spot 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes wr-spot {
+  from { opacity: 0.55; scale: 0.9 1; }
+  to { opacity: 1; scale: 1.08 1; }
+}
+
+.wr-big-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
 }
 
 .wrapped-big {
@@ -153,6 +400,62 @@
   line-height: 1;
   letter-spacing: -0.02em;
   text-shadow: 0 0 24px var(--neon-glow);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The count slams in, then lands with a punch when it reaches the real number. */
+.wr-count {
+  animation:
+    wr-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.55s both,
+    wr-punch 0.45s ease-out 1.9s both;
+}
+
+@keyframes wr-slam {
+  from { opacity: 0; transform: scale(2.2); filter: blur(6px); }
+}
+
+@keyframes wr-punch {
+  40% { transform: scale(1.14); text-shadow: 0 0 40px var(--neon), 0 0 6px #fff; }
+}
+
+/* A name pops in letter by letter. */
+.wr-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.28em;
+}
+
+.wr-name-word {
+  white-space: nowrap;
+}
+
+.wr-letter {
+  display: inline-block;
+  animation: wr-letter 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.6s + var(--i) * 0.05s) both;
+}
+
+@keyframes wr-letter {
+  from { opacity: 0; transform: translateY(0.5em) scale(0.4) rotate(-12deg); }
+}
+
+/* Little sparks fly off when the number lands. */
+.wr-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: var(--accent);
+  font-size: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  rotate: calc(var(--i) * 60deg + 15deg);
+  animation: wr-spark 0.9s ease-out 1.95s both;
+}
+
+@keyframes wr-spark {
+  0% { opacity: 0; transform: translateY(0) scale(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-5.5rem) scale(1.1); }
 }
 
 .wrapped-stage p {
@@ -162,13 +465,77 @@
   color: var(--ink-soft);
 }
 
+.wr-body {
+  animation: wr-fade-up 0.6s ease-out 1.15s both;
+}
+
+@keyframes wr-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
 .wrapped-stage p.wrapped-crew {
   font-size: 0.85rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink);
+  animation-delay: 1.3s;
 }
+
+/* Going back slides the new content in from the other side. */
+.wrapped-stage.wr-back {
+  animation: wr-from-left 0.45s ease-out both;
+}
+
+.wrapped-stage.wr-next {
+  animation: wr-from-right 0.45s ease-out both;
+}
+
+@keyframes wr-from-right {
+  from { transform: translateX(14%); }
+}
+
+@keyframes wr-from-left {
+  from { transform: translateX(-14%); }
+}
+
+/* --- the swoosh between slides: a band of the new colour sweeping across --- */
+
+.wr-wipe {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 45%;
+  z-index: 3;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 55%, transparent) 35%,
+    color-mix(in srgb, var(--accent) 70%, #fff 10%) 50%,
+    color-mix(in srgb, var(--accent) 55%, transparent) 65%,
+    transparent
+  );
+  filter: blur(6px);
+  pointer-events: none;
+  animation: wr-wipe-next 0.6s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+.wr-wipe-back {
+  animation-name: wr-wipe-back;
+}
+
+@keyframes wr-wipe-next {
+  from { transform: translateX(240%) skewX(-14deg); }
+  to { transform: translateX(-120%) skewX(-14deg); }
+}
+
+@keyframes wr-wipe-back {
+  from { transform: translateX(-120%) skewX(14deg); }
+  to { transform: translateX(240%) skewX(14deg); }
+}
+
+/* --- controls --- */
 
 .wrapped-controls {
   display: flex;
@@ -187,6 +554,12 @@
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform 0.12s ease;
+}
+
+.wrapped-nav:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .wrapped-nav.primary {
@@ -210,4 +583,21 @@
 
 .wrapped-locked p {
   max-width: 30ch;
+}
+
+/* Calm version for people who asked their phone for less motion: no drifting,
+   no wipes, content simply fades in. */
+@media (prefers-reduced-motion: reduce) {
+  .wrapped *,
+  .wrapped *::before,
+  .wrapped *::after {
+    animation: none !important;
+  }
+  .wr-wipe,
+  .wr-spark {
+    display: none;
+  }
+  .wrapped-stage {
+    animation: wr-fade-up 0.3s ease-out both !important;
+  }
 }

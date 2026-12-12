@@ -31,7 +31,6 @@ export type StoryCard = {
 const STORY_BG = "#050509";
 const STORY_NEON = "#00ff00";
 const STORY_INK = "#f5f5f7";
-const STORY_INK_SOFT = "#a3a3ad";
 const STORY_FONT = '"Montserrat Variable", system-ui, sans-serif';
 const font = (weight: number, px: number) => `${weight} ${px}px ${STORY_FONT}`;
 
@@ -82,6 +81,83 @@ function spaced(ctx: CanvasRenderingContext2D, text: string, cx: number, y: numb
   ctx.textAlign = align;
 }
 
+/** Four-pointed sparkle, like the ones that fly off the number in Wrapped. */
+function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.quadraticCurveTo(x, y, x, y + r);
+  ctx.quadraticCurveTo(x, y, x - r, y);
+  ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.fill();
+}
+
+/** A big soft blob of colour, the still version of Wrapped's drifting ones. */
+function blob(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: string) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `${color}${alpha}`);
+  g.addColorStop(1, `${color}00`);
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+/**
+ * The Wrapped backdrop frozen into the image: colour blobs, rings round
+ * Shelly, diagonal stripes and the festival name in outline.
+ */
+function drawBackdrop(ctx: CanvasRenderingContext2D, accent: string, shellyY: number) {
+  blob(ctx, 120, 260, 900, accent, "55");
+  blob(ctx, 1000, 1700, 900, STORY_NEON, "26");
+  blob(ctx, 300, 1250, 620, accent, "22");
+
+  // diagonal stripes, faded towards the middle so the text stays clean
+  ctx.save();
+  ctx.translate(STORY_WIDTH / 2, STORY_HEIGHT / 2);
+  ctx.rotate((-24 * Math.PI) / 180);
+  ctx.fillStyle = `${accent}14`;
+  for (let x = -1800; x < 1800; x += 110) ctx.fillRect(x, -1600, 32, 3200);
+  ctx.restore();
+
+  // rings round where Shelly stands
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 4; i++) {
+    ctx.strokeStyle = `${accent}${["66", "4d", "33", "1f"][i]}`;
+    ctx.beginPath();
+    ctx.arc(STORY_WIDTH / 2, shellyY, 300 + i * 130, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // the festival name in outline, running across at an angle
+  ctx.save();
+  ctx.translate(STORY_WIDTH / 2, STORY_HEIGHT / 2);
+  ctx.rotate((-9 * Math.PI) / 180);
+  ctx.font = font(900, 150);
+  ctx.textAlign = "center";
+  ctx.lineWidth = 3;
+  const band = "BEACH, PLEASE! ✦ SHELLY ✦ BEACH, PLEASE! ✦ SHELLY";
+  [-760, -20, 720].forEach((y, i) => {
+    ctx.strokeStyle = i === 1 ? "rgba(0, 255, 0, 0.16)" : `${accent}30`;
+    ctx.strokeText(band, (i - 1) * 260, y);
+  });
+  ctx.restore();
+
+  // a few sparkles
+  const spots: [number, number, number][] = [
+    [150, 470, 26], [930, 380, 34], [880, 1180, 22], [190, 1080, 30], [990, 840, 18], [110, 1460, 20],
+  ];
+  spots.forEach(([x, y, r], i) => {
+    ctx.fillStyle = i % 2 ? STORY_NEON : accent;
+    sparkle(ctx, x, y, r);
+  });
+
+  // darken the very edges, so the frame and footer read clearly
+  const v = ctx.createRadialGradient(STORY_WIDTH / 2, STORY_HEIGHT / 2, 600, STORY_WIDTH / 2, STORY_HEIGHT / 2, 1250);
+  v.addColorStop(0, "rgba(5, 5, 9, 0)");
+  v.addColorStop(1, "rgba(5, 5, 9, 0.7)");
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+}
+
 /**
  * Draw one card on a canvas (browser only). Everything is local: works offline.
  * `shelly` is the real rig as an image (see shellySnapshot.ts); without it the
@@ -98,16 +174,9 @@ export function drawStoryCard(
   if (!ctx) throw new Error("canvas unsupported");
   const cx = STORY_WIDTH / 2;
 
-  // Canvas + a soft glow of the slide accent behind Shelly (the app's
-  // "concert poster" Wrapped background, flattened into one image).
   ctx.fillStyle = STORY_BG;
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
-  const glow = ctx.createRadialGradient(cx, 720, 40, cx, 720, 820);
-  glow.addColorStop(0, `${card.accent}40`);
-  glow.addColorStop(0.55, `${card.accent}12`);
-  glow.addColorStop(1, `${STORY_BG}00`);
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+  drawBackdrop(ctx, card.accent, 760);
 
   // Hairline neon frame, like the app's cards.
   ctx.strokeStyle = "rgba(0, 255, 0, 0.35)";
@@ -126,8 +195,12 @@ export function drawStoryCard(
   // Title: heavy uppercase, like the app's headings.
   ctx.fillStyle = STORY_INK;
   ctx.font = font(900, 78);
+  ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+  ctx.shadowBlur = 24;
   const titleLines = wrap(ctx, card.title.toUpperCase(), 900).slice(0, 3);
   titleLines.forEach((l, i) => ctx.fillText(l, cx, 290 + i * 88));
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = "transparent";
 
   // Shelly herself, on a neon spotlight puddle.
   // A longer title takes room from Shelly, so everything below stays put.
@@ -143,6 +216,14 @@ export function drawStoryCard(
   if (card.big) {
     const size = bigFontSize(card.big);
     ctx.font = font(900, size);
+    const w = Math.min(940, ctx.measureText(card.big).width + 120);
+    ctx.save();
+    ctx.translate(cx, y + size * 0.45);
+    ctx.rotate((-4 * Math.PI) / 180);
+    ctx.fillStyle = `${card.accent}38`;
+    roundRect(ctx, -w / 2, -size * 0.55, w, size * 1.02, 28);
+    ctx.fill();
+    ctx.restore();
     ctx.fillStyle = STORY_NEON;
     ctx.shadowColor = "rgba(0, 255, 0, 0.55)";
     ctx.shadowBlur = 48;
@@ -154,7 +235,7 @@ export function drawStoryCard(
     y += 30;
   }
 
-  ctx.fillStyle = STORY_INK_SOFT;
+  ctx.fillStyle = "#d4d4dc";
   ctx.font = font(600, 46);
   const bodyLines = wrap(ctx, card.body, 860).slice(0, 3);
   bodyLines.forEach((l, i) => ctx.fillText(l, cx, y + i * 60));

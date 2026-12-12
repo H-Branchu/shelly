@@ -1,7 +1,7 @@
 /* Test design: astronaut on the Beach Please stage. */
 
 .astro-scene {
-  background: #020302;
+  background: #010201;
 }
 
 .astro-stage {
@@ -12,14 +12,13 @@
 }
 
 .astro-scene .shelly-scene-rig {
-  margin-bottom: 0.9rem;
+  margin-bottom: 1.6rem;
 }
 
 /* --- lights -------------------------------------------------------------- */
 
 .st-lamp {
-  animation: st-sweep 5s ease-in-out infinite alternate;
-  mix-blend-mode: screen;
+  animation: st-sweep 7s ease-in-out infinite alternate;
 }
 
 @keyframes st-sweep {
@@ -27,68 +26,15 @@
   to { transform: rotate(var(--to)); }
 }
 
-/* Flicker stays under three dips a second, so it is safe to look at. */
-.st-flicker {
-  animation: st-flicker 2.6s linear infinite;
+/* One shared flicker now and then; slow enough to be comfortable to watch. */
+.st-lights {
+  animation: st-flicker 5s linear infinite;
 }
 
 @keyframes st-flicker {
-  0%, 38%, 44%, 100% { opacity: 1; }
-  40% { opacity: 0.25; }
-  70% { opacity: 0.85; }
-  73% { opacity: 0.4; }
-  76% { opacity: 1; }
-}
-
-.st-tube {
-  animation: st-pulse 1.8s ease-in-out infinite alternate;
-}
-
-@keyframes st-pulse {
-  from { opacity: 0.2; }
-  to { opacity: 1; }
-}
-
-.st-lasers {
-  animation: st-lasers 7s ease-in-out infinite;
-}
-
-@keyframes st-lasers {
-  0%, 100% { opacity: 0; }
-  30%, 55% { opacity: 0.55; }
-}
-
-.st-haze {
-  animation: st-pulse 3.4s ease-in-out infinite alternate;
-}
-
-.st-logo {
-  animation: st-logo 4s linear infinite;
-}
-
-@keyframes st-logo {
-  0%, 91%, 95%, 100% { opacity: 1; }
-  93% { opacity: 0.45; }
-}
-
-.st-bars rect {
-  opacity: 0.4;
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: st-bar 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes st-bar {
-  from { transform: scaleY(0.2); }
-  to { transform: scaleY(1); }
-}
-
-.st-jump {
-  animation: st-jump 0.55s ease-in-out infinite alternate;
-}
-
-@keyframes st-jump {
-  to { transform: translateY(-7px); }
+  0%, 80%, 86%, 92%, 100% { opacity: 1; }
+  83% { opacity: 0.45; }
+  89% { opacity: 0.6; }
 }
 
 /* --- astronaut ----------------------------------------------------------- */
@@ -96,53 +42,29 @@
 .astro {
   display: block;
   overflow: visible;
-  filter: drop-shadow(0 0 14px rgba(57, 255, 20, 0.28));
 }
 
-/* Weightless, but only just: the pad stays on the floor. */
 .astro-body {
-  animation: astro-float 3.6s ease-in-out infinite;
-  transform-origin: 120px 300px;
+  animation: astro-float 4s ease-in-out infinite;
+  transform-origin: 100px 230px;
 }
 
 @keyframes astro-float {
-  50% { transform: translateY(-9px); }
+  50% { transform: translateY(-6px); }
 }
 
 .astro-head {
-  animation: astro-nod 1.8s ease-in-out infinite;
-  transform-origin: 120px 110px;
+  transform-origin: 100px 120px;
 }
 
-@keyframes astro-nod {
-  50% { transform: rotate(3deg) translateY(1px); }
-}
-
-.astro-pad,
-.astro-blink {
-  animation: st-pulse 1.2s ease-in-out infinite alternate;
-}
-
-.astro-reflect {
-  animation: astro-reflect 4s ease-in-out infinite alternate;
-}
-
-@keyframes astro-reflect {
-  to { transform: translateX(22px); }
-}
-
-.astro-jets {
-  animation: st-pulse 0.25s linear infinite alternate;
-}
-
-.astro-sleepy .astro-body { animation-duration: 6s; }
-.astro-sleepy .astro-head { animation: none; transform: rotate(9deg); }
-.astro-drunk .astro-body { animation: astro-sway 2.4s ease-in-out infinite; }
-.astro-low_health .astro-body { animation: none; transform: rotate(-6deg) translateY(4px); }
-.astro-hyper .astro-body { animation-duration: 1.4s; }
-.astro-action .astro-head { animation: astro-nod 0.45s ease-in-out infinite; }
+.astro-sleepy .astro-body { animation-duration: 7s; }
+.astro-sleepy .astro-head { transform: rotate(8deg); }
+.astro-drunk .astro-body { animation: astro-sway 2.6s ease-in-out infinite; }
+.astro-low_health .astro-body { animation: none; transform: rotate(-5deg); }
+.astro-hyper .astro-body { animation-duration: 1.6s; }
+.astro-action .astro-body { animation-duration: 0.6s; }
 
 @keyframes astro-sway {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(6deg); }
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
 }

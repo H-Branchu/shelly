@@ -57,6 +57,8 @@ Environment overrides:
 - `SHELLY_WRISTBAND_PROVIDER` — backend: cashless provider. The only one today
   is `mock` (the default), which serves SIMULATED data labelled as such in the
   app; `/api/sim/*` answers 404 unless `SHELLY_SIM=1` or `SHELLY_DEMO=1`.
+- `SHELLY_GOD_KEY` — backend: secret for the god-mode control panel at `/#/god`
+  (sent as `X-God-Key`). Unset = the `/api/god/panel/*` routes are 404.
 - `VITE_DEMO_LOGIN=1` — frontend: show one-tap demo login buttons (for the pitch).
 - `VITE_WRAPPED_PREVIEW=1` — frontend: unlock Beach Please Wrapped before the
   festival ends (demos only; production follows `FESTIVAL_END`).
@@ -99,6 +101,15 @@ Environment overrides:
   (desktop), `capabilities/mobile.json` (geolocation, android/iOS only).
   `src-tauri/plugins/steps/` is a local plugin exposing the phone's step count
   (Health Connect / HealthKit) with a 5-minute refresh; unsupported on desktop.
+- `src/god/` — god mode, the demo/judging control panel (`GodPage.tsx`,
+  `GodMap.tsx`), plus the silent phone side: `GodSync.tsx` polls
+  `GET /api/god/sync`, `pins.ts` (values pinned by the operator, applied over the
+  phone's own vitals), `purchases.ts` (simulated purchases replayed through the
+  normal avatar actions). `src/clock.ts` is the festival clock: use
+  `festivalNow()`/`festivalDate()` for anything about "what time is it at the
+  festival" and `shiftToFestival()` to display a real timestamp; never read
+  `Date.now()` for that. Backend: `god.py`. Phones must show nothing when the
+  panel acts on them.
 - `tests/` — frontend tests (bun:test). `backend/tests/` — pytest.
 
 ## Rules

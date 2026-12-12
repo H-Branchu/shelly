@@ -6,8 +6,8 @@ import type {
   ShirtId,
 } from "./types";
 
-const OUTLINE = "#2b1d2e";
-const SW = 4.5;
+const OUTLINE = "#120e1a";
+const SW = 4.8;
 
 const HAT_OFFSET_BY_SKIN: Record<ShellSkinId, { y: number; scale: number }> = {
   scallop: { y: -4, scale: 0.8 },
@@ -39,107 +39,127 @@ export function ShellyHat({
         >
       {hat === "bucket" && (
         <g>
-          {/* Brim */}
+          {/* Dark streetwear bucket hat with neon acid-lime trim */}
           <path
-            d="M 88 76 Q 160 56, 232 76 Q 238 88, 224 90 Q 160 72, 96 90 Q 82 88, 88 76 Z"
-            fill="#ffe066"
+            d="M 86 76 Q 160 56, 234 76 Q 240 88, 224 90 Q 160 72, 96 90 Q 80 88, 86 76 Z"
+            fill="#18181f"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
           {/* Crown */}
           <path
-            d="M 108 72 L 120 34 Q 160 26, 200 34 L 212 72 Q 160 60, 108 72 Z"
-            fill="#ffe066"
+            d="M 108 72 L 118 32 Q 160 24, 202 32 L 212 72 Q 160 60, 108 72 Z"
+            fill="#22222c"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* Coral band */}
+          {/* Neon lime festival band */}
           <path
-            d="M 111 62 Q 160 51, 209 62 L 212 71 Q 160 60, 108 71 Z"
-            fill="#ff6b6b"
+            d="M 111 61 Q 160 50, 209 61 L 212 70 Q 160 59, 108 70 Z"
+            fill="#c6ff00"
             stroke={OUTLINE}
             strokeWidth="3.5"
           />
+          {/* Front metal grommets */}
+          <circle cx="144" cy="46" r="3" fill="#c6ff00" stroke={OUTLINE} strokeWidth="2" />
+          <circle cx="176" cy="46" r="3" fill="#c6ff00" stroke={OUTLINE} strokeWidth="2" />
         </g>
       )}
 
       {hat === "crown" && (
         <g>
+          {/* Spiked gold & obsidian street crown */}
           <path
-            d="M 118 68 L 112 28 L 140 46 L 160 18 L 180 46 L 208 28 L 202 68 Q 160 76, 118 68 Z"
-            fill="#ffd43b"
+            d="M 114 70 L 106 24 L 138 44 L 160 12 L 182 44 L 214 24 L 206 70 Q 160 78, 114 70 Z"
+            fill="#ffb703"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          <circle cx="160" cy="48" r="6" fill="#ff4d6d" stroke={OUTLINE} strokeWidth="3" />
-          <circle cx="136" cy="54" r="4.5" fill="#4dabf7" stroke={OUTLINE} strokeWidth="2.8" />
-          <circle cx="184" cy="54" r="4.5" fill="#4dabf7" stroke={OUTLINE} strokeWidth="2.8" />
-          <circle cx="112" cy="26" r="4" fill="#fff3bf" stroke={OUTLINE} strokeWidth="2.5" />
-          <circle cx="160" cy="16" r="4.5" fill="#fff3bf" stroke={OUTLINE} strokeWidth="2.5" />
-          <circle cx="208" cy="26" r="4" fill="#fff3bf" stroke={OUTLINE} strokeWidth="2.5" />
+          {/* Dark metal base band */}
+          <path
+            d="M 115 62 Q 160 70, 205 62 L 206 70 Q 160 78, 114 70 Z"
+            fill="#1f1b24"
+            stroke={OUTLINE}
+            strokeWidth="3"
+          />
+          {/* Crimson & cyan gems */}
+          <polygon points="160,36 167,46 160,56 153,46" fill="#ff0055" stroke={OUTLINE} strokeWidth="2.8" />
+          <circle cx="134" cy="52" r="4.5" fill="#00f5d4" stroke={OUTLINE} strokeWidth="2.6" />
+          <circle cx="186" cy="52" r="4.5" fill="#00f5d4" stroke={OUTLINE} strokeWidth="2.6" />
         </g>
       )}
 
       {hat === "beanie" && (
         <g>
-          {/* Pom-pom */}
-          <circle cx="160" cy="20" r="13" fill="#fff5f5" stroke={OUTLINE} strokeWidth={SW} />
-          {/* Dome */}
+          {/* Chunky dark street beanie with neon woven patch */}
           <path
-            d="M 102 72 C 102 32, 130 22, 160 22 C 190 22, 218 32, 218 72 Z"
-            fill="#ff6b6b"
+            d="M 102 72 C 102 30, 128 20, 160 20 C 192 20, 218 30, 218 72 Z"
+            fill="#1f1f29"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
           {/* Ribbing */}
           <path
-            d="M 134 28 L 128 64 M 160 24 L 160 64 M 186 28 L 192 64"
-            stroke="#c92a2a"
-            strokeWidth="3"
+            d="M 134 26 L 128 62 M 160 22 L 160 62 M 186 26 L 192 62"
+            stroke="#0e0e14"
+            strokeWidth="3.2"
             strokeLinecap="round"
-            opacity="0.6"
+            opacity="0.85"
           />
           {/* Folded cuff */}
           <rect
             x="96"
-            y="60"
+            y="58"
             width="128"
-            height="20"
+            height="22"
             rx="10"
-            fill="#fa5252"
+            fill="#2b2b38"
             stroke={OUTLINE}
             strokeWidth={SW}
           />
+          {/* Neon festival logo patch */}
+          <rect
+            x="176"
+            y="62"
+            width="24"
+            height="14"
+            rx="3"
+            fill="#ff2a70"
+            stroke={OUTLINE}
+            strokeWidth="2.5"
+          />
+          <path d="M 182 69 L 194 69" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
         </g>
       )}
 
       {hat === "cap" && (
         <g>
-          {/* Dome */}
+          {/* Matte-black & electric-red street snapback */}
           <path
-            d="M 102 72 C 102 34, 130 24, 160 24 C 190 24, 218 34, 218 72 Z"
-            fill="#4dabf7"
+            d="M 102 72 C 102 32, 130 22, 160 22 C 190 22, 218 32, 218 72 Z"
+            fill="#181820"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
           {/* Top button */}
-          <circle cx="160" cy="23" r="5" fill="#1c7ed6" stroke={OUTLINE} strokeWidth="3" />
-          {/* Front white panel */}
-          <path
-            d="M 134 70 C 134 40, 146 28, 160 28 C 174 28, 186 40, 186 70 Z"
-            fill="#e7f5ff"
+          <circle cx="160" cy="21" r="5" fill="#ff2a55" stroke={OUTLINE} strokeWidth="3" />
+          {/* Bold front emblem */}
+          <polygon
+            points="160,34 172,56 160,51 148,56"
+            fill="#c6ff00"
             stroke={OUTLINE}
-            strokeWidth="3.5"
+            strokeWidth="2.8"
+            strokeLinejoin="round"
           />
-          {/* Side/front visor */}
+          {/* Flat street visor */}
           <path
-            d="M 96 70 Q 160 58, 244 74 Q 248 86, 220 86 Q 160 74, 96 76 Z"
-            fill="#228be6"
+            d="M 94 70 Q 160 58, 248 73 Q 252 85, 222 86 Q 160 74, 94 76 Z"
+            fill="#ff2a55"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
@@ -149,66 +169,76 @@ export function ShellyHat({
 
       {hat === "sailor" && (
         <g>
-          {/* White rounded cap */}
+          {/* Street bandana / durag tie-back */}
           <path
-            d="M 104 68 C 102 34, 132 26, 160 26 C 188 26, 218 34, 216 68 Q 160 58, 104 68 Z"
-            fill="#ffffff"
+            d="M 100 72 C 100 34, 128 24, 160 24 C 192 24, 220 34, 220 72 Q 160 60, 100 72 Z"
+            fill="#d90429"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* Upturned brim */}
+          {/* Paisley / street geometric accents */}
           <path
-            d="M 98 62 Q 160 48, 222 62 Q 220 78, 206 78 Q 160 66, 114 78 Q 100 78, 98 62 Z"
-            fill="#edf2ff"
-            stroke={OUTLINE}
-            strokeWidth={SW}
-            strokeLinejoin="round"
-          />
-          {/* Navy ribbon & gold anchor dot */}
-          <path
-            d="M 110 64 Q 160 54, 210 64"
-            fill="none"
-            stroke="#1c2f6e"
-            strokeWidth="6"
+            d="M 124 44 L 136 44 M 184 44 L 196 44 M 154 38 L 166 38"
+            stroke="#ffffff"
+            strokeWidth="3.2"
             strokeLinecap="round"
+            opacity="0.85"
           />
-          <circle cx="160" cy="46" r="5.5" fill="#ffd43b" stroke={OUTLINE} strokeWidth="2.8" />
+          {/* Knotted headband */}
+          <path
+            d="M 96 64 Q 160 52, 224 64 L 222 76 Q 160 64, 98 76 Z"
+            fill="#9b001d"
+            stroke={OUTLINE}
+            strokeWidth={SW}
+            strokeLinejoin="round"
+          />
+          {/* Side bandana tails */}
+          <path
+            d="M 222 66 L 246 56 L 240 72 L 222 74 Z M 222 72 L 248 80 L 238 92 L 218 76 Z"
+            fill="#d90429"
+            stroke={OUTLINE}
+            strokeWidth="3.8"
+            strokeLinejoin="round"
+          />
         </g>
       )}
 
       {hat === "wizard" && (
         <g>
-          {/* Wide brim */}
+          {/* Dark rave / cyber-mage spiked hood hat */}
           <ellipse
             cx="160"
             cy="72"
             rx="78"
             ry="15"
-            fill="#5f3dc4"
+            fill="#1e1038"
             stroke={OUTLINE}
             strokeWidth={SW}
           />
-          {/* Bent pointy cone */}
           <path
-            d="M 112 70 L 148 10 Q 166 2, 184 18 L 172 34 L 208 70 Q 160 80, 112 70 Z"
-            fill="#7048e8"
+            d="M 112 70 L 148 8 Q 166 0, 184 18 L 172 34 L 208 70 Q 160 80, 112 70 Z"
+            fill="#3b0764"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* Gold band */}
+          {/* Electric cyan band */}
           <path
             d="M 116 64 Q 160 74, 204 64"
             fill="none"
-            stroke="#ffd43b"
+            stroke="#00f5d4"
             strokeWidth="6"
             strokeLinecap="round"
           />
-          {/* Little stars */}
-          <circle cx="146" cy="46" r="4" fill="#ffe066" />
-          <circle cx="172" cy="52" r="3" fill="#ffe066" />
-          <circle cx="158" cy="28" r="3" fill="#ffe066" />
+          {/* Lightning bolt sigil */}
+          <path
+            d="M 162 28 L 152 44 L 161 44 L 155 58 L 170 40 L 161 40 Z"
+            fill="#c6ff00"
+            stroke={OUTLINE}
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
         </g>
       )}
         </g>
@@ -227,20 +257,47 @@ export function ShellyGlasses({ glasses }: { glasses: GlassesId }) {
     <g className={`shelly-glasses shelly-glasses-${glasses}`}>
       {glasses === "shades" && (
         <g>
-          <path d="M 148 134 L 172 134" stroke={OUTLINE} strokeWidth="5" strokeLinecap="round" />
-          <rect x="108" y="122" width="44" height="28" rx="9" fill="#2b2d42" stroke={OUTLINE} strokeWidth={SW} />
-          <rect x="168" y="122" width="44" height="28" rx="9" fill="#2b2d42" stroke={OUTLINE} strokeWidth={SW} />
-          <path d="M 116 142 L 130 128 M 176 142 L 190 128" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" opacity="0.5" />
+          {/* Sharp angular wraparound rave shades with neon reflection */}
+          <path d="M 148 131 L 172 131" stroke={OUTLINE} strokeWidth="5.5" strokeLinecap="round" />
+          <path
+            d="M 102 124 L 154 126 L 148 150 L 112 148 Z"
+            fill="#0f1018"
+            stroke={OUTLINE}
+            strokeWidth={SW}
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 218 124 L 166 126 L 172 150 L 208 148 Z"
+            fill="#0f1018"
+            stroke={OUTLINE}
+            strokeWidth={SW}
+            strokeLinejoin="round"
+          />
+          {/* Neon cyan & magenta lens glints */}
+          <path d="M 112 142 L 128 128 M 174 142 L 190 128" stroke="#00f5d4" strokeWidth="3.8" strokeLinecap="round" opacity="0.85" />
+          <path d="M 122 144 L 136 130 M 184 144 L 198 130" stroke="#ff2a70" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
         </g>
       )}
 
       {glasses === "round" && (
         <g>
-          <path d="M 150 138 Q 160 132, 170 138" fill="none" stroke="#d4a017" strokeWidth="4" strokeLinecap="round" />
-          <circle cx="132" cy="138" r="18" fill="#ffffff" fillOpacity="0.22" stroke="#d4a017" strokeWidth="4.5" />
-          <circle cx="188" cy="138" r="18" fill="#ffffff" fillOpacity="0.22" stroke="#d4a017" strokeWidth="4.5" />
-          <path d="M 122 128 Q 128 124, 134 126" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
-          <path d="M 178 128 Q 184 124, 190 126" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+          {/* Cyber rave visor */}
+          <path
+            d="M 102 126 Q 160 118, 218 126 L 212 148 Q 160 142, 108 148 Z"
+            fill="#120b24"
+            stroke="#00f5d4"
+            strokeWidth="4.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 114 134 Q 160 129, 206 134"
+            fill="none"
+            stroke="#c6ff00"
+            strokeWidth="4"
+            strokeLinecap="round"
+            opacity="0.9"
+          />
+          <path d="M 120 142 L 142 128" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.55" />
         </g>
       )}
 
@@ -349,72 +406,74 @@ export function ShellyShirt({
     <g className={`shelly-shirt shelly-shirt-${shirt} ${fat ? "is-fat" : ""}`}>
       {shirt === "hawaiian" && (
         <g>
+          {/* Dark-base neon palm festival shirt */}
           <path
             d={SHIRT_BASE}
-            fill="#2ec4b6"
+            fill="#141422"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* Open collar */}
+          {/* Open neon collar */}
           <path
-            d="M 140 173 L 160 194 L 180 173"
-            fill="#cbf3f0"
+            d="M 138 173 L 160 196 L 182 173"
+            fill="#24243a"
             stroke={OUTLINE}
             strokeWidth="3.5"
             strokeLinejoin="round"
           />
-          {/* Cute hibiscus flowers */}
-          <circle cx="110" cy="188" r="6.5" fill="#ff9f1c" />
-          <circle cx="110" cy="188" r="2.3" fill="#ffffff" />
-          <circle cx="210" cy="188" r="6.5" fill="#ff5d8f" />
-          <circle cx="210" cy="188" r="2.3" fill="#ffffff" />
-          <circle cx="160" cy="202" r="5" fill="#ffe066" />
-          <circle cx="160" cy="202" r="1.8" fill="#ffffff" />
+          {/* Neon pink & cyan tropical lightning/palm accents */}
+          <path d="M 102 184 L 116 190 L 106 196" fill="none" stroke="#ff2a70" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M 218 184 L 204 190 L 214 196" fill="none" stroke="#00f5d4" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="160" cy="202" r="4.5" fill="#c6ff00" />
         </g>
       )}
 
       {shirt === "hoodie" && (
         <g>
+          {/* Oversized charcoal streetwear hoodie with neon graphic */}
           <path
             d={SHIRT_BASE}
-            fill="#b197fc"
+            fill="#1c1c26"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
           {/* Kangaroo pocket */}
           <path
-            d="M 130 191 L 190 191 L 183 207 L 137 207 Z"
-            fill="#9775fa"
+            d="M 128 190 L 192 190 L 184 208 L 136 208 Z"
+            fill="#12121a"
             stroke={OUTLINE}
-            strokeWidth="3"
+            strokeWidth="3.2"
             strokeLinejoin="round"
           />
-          {/* Drawstrings */}
+          {/* Neon lime drawstrings */}
           <path
-            d="M 149 176 L 147 194 M 171 176 L 173 194"
-            stroke="#ffffff"
-            strokeWidth="3.5"
+            d="M 148 176 L 146 195 M 172 176 L 174 195"
+            stroke="#c6ff00"
+            strokeWidth="3.8"
             strokeLinecap="round"
           />
+          {/* Street chest bar */}
+          <rect x="150" y="196" width="20" height="5" rx="2" fill="#ff2a70" />
         </g>
       )}
 
       {shirt === "striped" && (
         <g>
+          {/* Black & neon-cyan rave jersey */}
           <path
             d={SHIRT_BASE}
-            fill="#ffffff"
+            fill="#11131a"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
           <path
-            d="M 80 180 Q 160 195, 240 180 M 88 193 Q 160 207, 232 193"
+            d="M 80 180 Q 160 195, 240 180 M 88 194 Q 160 208, 232 194"
             fill="none"
-            stroke="#364fc7"
-            strokeWidth="6"
+            stroke="#00f5d4"
+            strokeWidth="5.5"
             strokeLinecap="round"
           />
         </g>
@@ -422,68 +481,82 @@ export function ShellyShirt({
 
       {shirt === "tuxedo" && (
         <g>
+          {/* Sharp open black blazer + iced-out gold chain */}
           <path
             d={SHIRT_BASE}
-            fill="#212529"
+            fill="#16161e"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* White shirt V */}
+          {/* Deep V tee */}
           <path
             d="M 138 174 L 160 208 L 182 174 Z"
-            fill="#ffffff"
+            fill="#2b2b38"
             stroke={OUTLINE}
             strokeWidth="3"
             strokeLinejoin="round"
           />
-          {/* Red bowtie */}
+          {/* Heavy gold Cuban chain */}
           <path
-            d="M 145 176 L 160 184 L 145 192 Z M 175 176 L 160 184 L 175 192 Z"
-            fill="#ff4d6d"
-            stroke={OUTLINE}
-            strokeWidth="3"
-            strokeLinejoin="round"
+            d="M 136 177 Q 160 202, 184 177"
+            fill="none"
+            stroke="#ffb703"
+            strokeWidth="5.5"
+            strokeDasharray="6 3"
+            strokeLinecap="round"
           />
-          <circle cx="160" cy="184" r="4" fill="#ff4d6d" stroke={OUTLINE} strokeWidth="2.5" />
+          <polygon
+            points="160,192 167,201 160,208 153,201"
+            fill="#ffd43b"
+            stroke={OUTLINE}
+            strokeWidth="2.5"
+          />
         </g>
       )}
 
       {shirt === "bib" && (
         <g>
+          {/* Leather biker vest with studs */}
           <path
             d={SHIRT_BASE}
-            fill="#4c6ef5"
+            fill="#1e1b24"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* Pocket */}
-          <rect x="140" y="186" width="40" height="17" rx="4" fill="#3b5bdb" stroke={OUTLINE} strokeWidth="3" />
-          {/* Brass buttons */}
-          <circle cx="110" cy="182" r="4.5" fill="#ffd43b" stroke={OUTLINE} strokeWidth="2.5" />
-          <circle cx="210" cy="182" r="4.5" fill="#ffd43b" stroke={OUTLINE} strokeWidth="2.5" />
+          {/* Center zipper */}
+          <path d="M 160 176 L 160 210" stroke="#cbd5e1" strokeWidth="3.5" strokeDasharray="4 3" />
+          {/* Lapels */}
+          <path d="M 134 175 L 154 192 L 138 196 Z M 186 175 L 166 192 L 182 196 Z" fill="#2d2936" stroke={OUTLINE} strokeWidth="2.8" strokeLinejoin="round" />
+          {/* Silver studs */}
+          <circle cx="110" cy="184" r="3.8" fill="#e2e8f0" stroke={OUTLINE} strokeWidth="2" />
+          <circle cx="210" cy="184" r="3.8" fill="#e2e8f0" stroke={OUTLINE} strokeWidth="2" />
+          <circle cx="122" cy="198" r="3.2" fill="#e2e8f0" stroke={OUTLINE} strokeWidth="2" />
+          <circle cx="198" cy="198" r="3.2" fill="#e2e8f0" stroke={OUTLINE} strokeWidth="2" />
         </g>
       )}
 
       {shirt === "sweater" && (
         <g>
+          {/* Flame-orange & black bomber jacket */}
           <path
             d={SHIRT_BASE}
-            fill="#f08c00"
+            fill="#ff5400"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* Cozy zigzag knit pattern */}
+          {/* Black racing chevron */}
           <path
-            d="M 88 188 L 104 182 L 120 192 L 136 182 L 152 192 L 168 182 L 184 192 L 200 182 L 216 192 L 232 186"
+            d="M 88 188 L 160 202 L 232 188"
             fill="none"
-            stroke="#fff3bf"
-            strokeWidth="3.5"
+            stroke="#120e1a"
+            strokeWidth="6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+          <path d="M 160 177 L 160 210" stroke="#120e1a" strokeWidth="4" />
         </g>
       )}
 
@@ -520,67 +593,73 @@ export function ShellyPants({
     >
       {pants === "shorts" && (
         <g>
+          {/* Street boardshorts with neon stripe */}
           <path
             d="M 80 192 Q 160 206, 240 192 C 238 214, 224 226, 218 236 L 172 236 L 160 222 L 148 236 L 102 236 C 96 226, 82 214, 80 192 Z"
-            fill="#ff758f"
+            fill="#1c1c28"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          <path d="M 86 202 Q 160 214, 234 202" fill="none" stroke="#fff0f3" strokeWidth="3.5" />
+          <path d="M 86 202 Q 160 214, 234 202" fill="none" stroke="#ff2a70" strokeWidth="4" />
         </g>
       )}
 
       {pants === "jeans" && (
         <g>
+          {/* Ripped dark denim with wallet chain */}
           <path
             d="M 80 192 Q 160 206, 240 192 C 238 214, 222 224, 214 246 L 172 246 L 160 224 L 148 246 L 106 246 C 98 224, 82 214, 80 192 Z"
-            fill="#3b5bdb"
+            fill="#1e293b"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* Cuffs */}
-          <rect x="106" y="238" width="42" height="8" rx="2" fill="#748ffc" stroke={OUTLINE} strokeWidth="3" />
-          <rect x="172" y="238" width="42" height="8" rx="2" fill="#748ffc" stroke={OUTLINE} strokeWidth="3" />
+          {/* Distressed knee rips */}
+          <path d="M 116 228 L 136 228 M 184 228 L 204 228" stroke="#94a3b8" strokeWidth="3.2" strokeLinecap="round" />
+          {/* Silver wallet chain */}
+          <path d="M 94 202 Q 112 222, 134 208" fill="none" stroke="#e2e8f0" strokeWidth="3" strokeDasharray="4 3" strokeLinecap="round" />
         </g>
       )}
 
       {pants === "skirt" && (
         <g>
+          {/* Dark plaid / punk pleated skirt */}
           <path
             d="M 80 192 Q 160 206, 240 192 L 244 236 Q 160 248, 76 236 Z"
-            fill="#faa2c1"
+            fill="#9b002c"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          {/* Pleats */}
           <path
             d="M 114 202 L 106 236 M 142 206 L 140 238 M 178 206 L 180 238 M 206 202 L 214 236"
-            stroke="#e64980"
-            strokeWidth="3"
+            stroke="#120e1a"
+            strokeWidth="3.5"
             strokeLinecap="round"
-            opacity="0.7"
+            opacity="0.85"
           />
         </g>
       )}
 
       {pants === "joggers" && (
         <g>
+          {/* Black techwear track pants with neon lime side stripes */}
           <path
             d="M 80 192 Q 160 206, 240 192 C 238 214, 220 224, 212 244 L 174 244 L 160 224 L 146 244 L 108 244 C 100 224, 82 214, 80 192 Z"
-            fill="#adb5bd"
+            fill="#16161e"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          <path d="M 155 204 L 153 218 M 165 204 L 167 218" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
+          <path d="M 92 206 L 108 238 M 228 206 L 212 238" stroke="#c6ff00" strokeWidth="4" strokeLinecap="round" />
+          <path d="M 155 204 L 153 218 M 165 204 L 167 218" stroke="#c6ff00" strokeWidth="3" strokeLinecap="round" />
         </g>
       )}
 
       {pants === "tutu" && (
         <g>
+          {/* Cyber neon-violet rave skirt */}
           <path
             d="M 80 192 Q 160 206, 240 192
                Q 256 218, 234 234
@@ -589,27 +668,30 @@ export function ShellyPants({
                Q 144 226, 126 238
                Q 110 226, 86 234
                Q 64 218, 80 192 Z"
-            fill="#d0bfff"
+            fill="#5b21b6"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
-          <path d="M 86 196 Q 160 208, 234 196" fill="none" stroke="#9775fa" strokeWidth="5" strokeLinecap="round" />
+          <path d="M 86 196 Q 160 208, 234 196" fill="none" stroke="#00f5d4" strokeWidth="5" strokeLinecap="round" />
         </g>
       )}
 
       {pants === "cargo" && (
         <g>
+          {/* Baggy tactical olive/charcoal festival cargos with straps */}
           <path
             d="M 80 192 Q 160 206, 240 192 C 238 214, 224 226, 220 238 L 170 238 L 160 222 L 150 238 L 100 238 C 96 226, 82 214, 80 192 Z"
-            fill="#74b816"
+            fill="#364133"
             stroke={OUTLINE}
             strokeWidth={SW}
             strokeLinejoin="round"
           />
           {/* Side cargo pockets */}
-          <rect x="96" y="214" width="18" height="14" rx="3" fill="#5c940d" stroke={OUTLINE} strokeWidth="3" />
-          <rect x="206" y="214" width="18" height="14" rx="3" fill="#5c940d" stroke={OUTLINE} strokeWidth="3" />
+          <rect x="96" y="212" width="19" height="15" rx="3" fill="#232b21" stroke={OUTLINE} strokeWidth="3" />
+          <rect x="205" y="212" width="19" height="15" rx="3" fill="#232b21" stroke={OUTLINE} strokeWidth="3" />
+          {/* Tech strap accent */}
+          <path d="M 102 227 L 108 238 M 218 227 L 212 238" stroke="#ff5400" strokeWidth="3" strokeLinecap="round" />
         </g>
       )}
     </g>

@@ -79,6 +79,9 @@ Environment overrides:
 - `src/stats/` — `StatsPanel.tsx` (realtime stats table, polls `GET /api/stats`)
   and `StatsConsent.tsx` (the opt-in switch; privacy by default). Both render
   inside a Panel on the Settings tab.
+  `StatsAutoSync.tsx` is the silent background sync (steps, sleep estimated
+  from screen-off time, water from the wristband) every 5 min once the
+  permissions checklist is done; the pure logic is in `autoSync.ts`.
 - `src/alerts/` — crew alert buttons (SOS, water, artist on stage, meet at our
   spot). `outbox.ts` keeps unsent alerts in localStorage with backoff, and
   `lastLocation.ts` keeps the SOS fallback fix on the phone only.

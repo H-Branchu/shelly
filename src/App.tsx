@@ -22,7 +22,6 @@ import { CrewSetup } from "./crew/CrewSetup";
 import { useCrew } from "./crew/CrewContext";
 import { AccountPanel } from "./auth/AccountPanel";
 import { StatsPanel } from "./stats/StatsPanel";
-import { DevStatsPanel } from "./stats/DevStatsPanel";
 import { PERMISSION_IDS } from "./permissions/permissions";
 import { PERMISSION_META } from "./permissions/PermissionsGate";
 import { usePermissions } from "./permissions/PermissionsContext";
@@ -166,34 +165,12 @@ function App() {
   const [phoneError, setPhoneError] = useState("");
   const inTauri = isTauri();
   const {
-    vitals,
     evaluation,
     activeAction,
     threshold,
-    drinkWater,
-    eatFood,
-    drinkEnergy,
-    drinkAlcohol,
-    addSunExposure,
-    toggleShade,
-    toggleDehydration,
-    toggleCrewSplit,
-    advanceTimeMinutes,
-    resetVitals,
   } = useAvatarVitals();
   // Refreshed whenever Wrapped opens; cached for offline.
   const syncedStats = useSyncedStats(wrappedOpen);
-
-  // Sync the phone's step count to the stats table (private until the user
-  // opts in), so Wrapped and the realtime table read the same numbers. The
-  // plugin only reports every few minutes, so no extra throttling is needed.
-  const liveSteps = reading?.steps ?? null;
-  useEffect(() => {
-    if (liveSteps === null || liveSteps <= 0) return;
-    api.pushStats({ steps: liveSteps }).catch(() => {
-      // offline: the next reading will try again
-    });
-  }, [liveSteps]);
 
   // Daily goals (#39): the crew's average health for the day wins sponsor rewards.
   const inCrew = Boolean(user && crew);
@@ -641,39 +618,6 @@ function App() {
                   <span className="vitals-pill nerf">💤 -{evaluation.crashRemainingMin}m</span>
                 )}
               </div>
-
-              <div className="vitals-actions">
-                <button type="button" onClick={drinkWater}>
-                  💧 {t("vitalsWaterBtn")}
-                </button>
-                <button type="button" onClick={eatFood}>
-                  🍔 {t("vitalsFoodBtn")} ({vitals.foodPurchasesRecent})
-                </button>
-                <button type="button" onClick={drinkEnergy}>
-                  ⚡ {t("vitalsEnergyBtn")}
-                </button>
-                <button type="button" onClick={drinkAlcohol}>
-                  🍻 {t("vitalsDrinkBtn")}
-                </button>
-                <button type="button" onClick={() => addSunExposure(45)}>
-                  ☀️ {t("vitalsSunBtn")}
-                </button>
-                <button type="button" onClick={toggleShade}>
-                  ⛱️ {vitals.inShade ? t("vitalsShadeBtn") : t("vitalsSunExposeBtn")}
-                </button>
-                <button type="button" onClick={toggleDehydration}>
-                  🏜️ {t("vitalsDryBtn")}
-                </button>
-                <button type="button" onClick={toggleCrewSplit}>
-                  👥 {vitals.crewSplitMinutes > 30 ? t("vitalsSplitBtn") : t("vitalsTogetherBtn")}
-                </button>
-                <button type="button" onClick={() => advanceTimeMinutes(60)}>
-                  ⏩ {t("vitalsSkipHourBtn")}
-                </button>
-                <button type="button" onClick={resetVitals}>
-                  ↺ {t("vitalsResetBtn")}
-                </button>
-              </div>
             </section>
           </div>
         </main>
@@ -772,8 +716,6 @@ function App() {
 
       <details className="devtools">
         <summary>{t("devTools")}</summary>
-
-        <DevStatsPanel />
 
         <Panel
           tone="mint"

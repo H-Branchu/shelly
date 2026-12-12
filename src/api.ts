@@ -13,6 +13,15 @@ export type Greeting = {
   created_at: string;
 };
 
+export type NotificationItem = {
+  id: number;
+  client_id: string;
+  title: string;
+  body: string;
+  delivered: boolean;
+  created_at: string;
+};
+
 export type User = {
   id: number;
   username: string;
@@ -151,4 +160,12 @@ export const api = {
   demoAccounts: () => request<User[]>("/auth/demo"),
   demoLogin: (username: string) =>
     request<AuthResponse>(`/auth/demo/${encodeURIComponent(username)}`, { method: "POST" }),
+
+  sendNotification: (client_id: string, title: string, body: string) =>
+    request<NotificationItem>("/notifications", {
+      method: "POST",
+      body: JSON.stringify({ client_id, title, body }),
+    }),
+  pollNotifications: (client_id: string) =>
+    request<NotificationItem[]>(`/notifications/${encodeURIComponent(client_id)}/pending`),
 };

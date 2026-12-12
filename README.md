@@ -29,6 +29,21 @@ Users sign up / log in with a username and password (`src/auth/`, `backend/src/s
 - Failed logins are rate limited per username (10 per 5 min), sign-ups per IP (30 per 10 min).
 - UI is in English and Romanian (`src/auth/i18n.ts`).
 
+## Notifications
+The server queues a notification for one user with
+`send_notification_to_client(session, username, title, body)` (from
+`backend/src/shelly_backend/notifications.py`) — for example from a scheduled
+job. The app polls `GET /api/notifications/{username}/pending` every 5 seconds
+and the backend marks each notification delivered exactly once.
+
+- API: `POST /api/notifications` (for testing) and `GET /api/notifications/{username}/pending`.
+- Both routes require the login token and only accept the logged-in user's own
+  username, so one user cannot spoof or drain another user's notifications.
+  Server-side jobs use the Python function directly and can target any user.
+- On mobile/desktop the Tauri notification plugin shows a system notification;
+  in the browser it falls back to the Web Notification API (permission is asked
+  on the "Send Notification" click).
+
 ### Demo mode (for the pitch)
 One-tap login for seeded demo accounts, so nobody types a password on stage. **Off by default.**
 

@@ -81,3 +81,24 @@ class DeleteAccountRequest(SQLModel):
 class AuthResponse(SQLModel):
     token: str
     user: UserPublic
+
+
+class Notification(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    client_id: str = Field(index=True)
+    title: str
+    body: str
+    delivered: bool = Field(default=False, index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class NotificationCreate(SQLModel):
+    client_id: str = Field(min_length=1, max_length=100)
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("client_id", "title", "body", mode="before")
+    @classmethod
+    def strip_text(cls, v: object) -> object:
+        """Trim before the length check, so whitespace-only text is rejected."""
+        return v.strip() if isinstance(v, str) else v

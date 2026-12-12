@@ -9,15 +9,24 @@ import {
   type StepsReading,
 } from "tauri-plugin-steps-api";
 import reactLogo from "./assets/react.svg";
-import { api, type Greeting } from "./api";
+import { api, type Greeting, type NotificationItem } from "./api";
+import { useAuth } from "./auth/AuthContext";
+import { ensureNotificationPermission, startNotificationPolling } from "./notifications";
 import { useLiveLocation } from "./useLiveLocation";
 import "./App.css";
 
 function App() {
+  const { user } = useAuth();
+  // Notifications are private to the logged-in account (AuthGate guarantees a user).
+  const clientId = user?.username ?? "";
   const [name, setName] = useState("");
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [online, setOnline] = useState<boolean | null>(null);
   const [error, setError] = useState("");
+  const [notifTitle, setNotifTitle] = useState("Shelly Alert");
+  const [notifBody, setNotifBody] = useState("Hello from the server!");
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifError, setNotifError] = useState("");
   const {
     location,
     status: locationStatus,
@@ -80,6 +89,15 @@ function App() {
     };
   }, [inTauri]);
 
+  useEffect(() => {
+    // Start polling even while `online` is false: the poller swallows network
+    // errors and starts delivering as soon as the backend comes back.
+    if (!clientId) return;
+    return startNotificationPolling(clientId, (item) => {
+      setNotifications((prev) => [item, ...prev]);
+    });
+  }, [clientId]);
+
   async function startSteps() {
     try {
       await requestPermission();
@@ -95,6 +113,18 @@ function App() {
       setStepsError("");
     } catch (e) {
       setStepsError(String(e));
+    }
+  }
+
+  async function sendTestNotification() {
+    if (!clientId || !notifTitle.trim() || !notifBody.trim()) return;
+    try {
+      setNotifError("");
+      // Called from the click so the browser may show its permission prompt.
+      await ensureNotificationPermission();
+      await api.sendNotification(clientId, notifTitle.trim(), notifBody.trim());
+    } catch (e) {
+      setNotifError(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -208,6 +238,49 @@ function App() {
           {stepsError && <p>{stepsError}</p>}
         </>
       )}
+
+      <section aria-label="Notifications" style={{ marginTop: "2rem" }}>
+        <h2>Notifications</h2>
+        <p>
+          Receiving as <strong>{clientId}</strong>
+        </p>
+        <form
+          className="row"
+          style={{ gap: "0.5rem", flexWrap: "wrap" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendTestNotification();
+          }}
+        >
+          <input
+            value={notifTitle}
+            onChange={(e) => setNotifTitle(e.currentTarget.value)}
+            placeholder="Title..."
+            aria-label="Notification title"
+          />
+          <input
+            value={notifBody}
+            onChange={(e) => setNotifBody(e.currentTarget.value)}
+            placeholder="Message..."
+            aria-label="Notification message"
+          />
+          <button type="submit" disabled={!online}>
+            Send Notification
+          </button>
+        </form>
+
+        {notifError && <p role="alert">{notifError}</p>}
+
+        {notifications.length > 0 && (
+          <ul className="greetings">
+            {notifications.map((n) => (
+              <li key={n.id}>
+                <strong>{n.title}</strong>: {n.body}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

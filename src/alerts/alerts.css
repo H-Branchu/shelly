@@ -1,16 +1,18 @@
+/* Crew alert buttons, drawn with the app's sticker language (theme.css tokens):
+   plum outline, hard offset shadow, pastel tones. */
+
 .alerts {
+  position: relative;
   width: 100%;
-  max-width: 400px;
-  margin: 0 auto 0.75rem;
-  padding: 0 1.25rem;
-  box-sizing: border-box;
+  max-width: 440px;
+  margin: 0 auto;
   text-align: center;
 }
 
 .alerts-buttons {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.5rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
 }
 
 .alert-btn {
@@ -19,10 +21,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
-  padding: 0.6em 0.4em;
-  font-weight: 600;
-  line-height: 1.2;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 6px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 20px;
+  box-shadow: var(--lift);
+  font-size: 0.86rem;
+  line-height: 1.1;
   /* Long-pressing SOS shouldn't select text or open the phone's menu. */
   user-select: none;
   -webkit-user-select: none;
@@ -30,19 +36,75 @@
   touch-action: manipulation;
 }
 
-.alert-btn > span[aria-hidden] {
-  font-size: 1.4rem;
+.alert-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--ink);
 }
 
-.alert-btn small {
-  font-weight: 400;
-  font-size: 0.75rem;
-  opacity: 0.85;
+.alert-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
 }
 
+/* Two lines of room, so the three buttons match in either language. */
+.alert-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2em;
+}
+
+.alert-water,
+.alert-water:hover:not(:disabled) {
+  background: var(--sky);
+}
+.alert-on_stage,
+.alert-on_stage:hover:not(:disabled) {
+  background: var(--lav);
+}
+.alert-meet_up,
+.alert-meet_up:hover:not(:disabled) {
+  background: var(--mint);
+}
+
+/* SOS gets the full width: the one you must find without looking. */
 .alert-sos {
-  background: #e5383b;
-  color: #fff;
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 999px;
+}
+.alert-sos,
+.alert-sos:hover:not(:disabled) {
+  background: var(--danger);
+}
+.alert-sos .alert-label {
+  position: relative;
+  min-height: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.alert-sos .alert-icon,
+.alert-sos small {
+  position: relative;
+}
+.alert-sos small {
+  margin-left: auto;
+  padding: 0.2rem 0.7rem;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 /* Fills up while you hold SOS; it sends when the fill reaches the right edge. */
@@ -51,7 +113,7 @@
   inset: 0;
   transform: scaleX(0);
   transform-origin: left;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(43, 29, 46, 0.28);
   pointer-events: none;
 }
 
@@ -60,58 +122,102 @@
   transition: transform var(--hold-ms, 1500ms) linear;
 }
 
+/* Status and extra actions, readable on top of Shelly's scene too. */
+.alerts-feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+}
+.alerts-feedback:empty {
+  display: none;
+}
+
 .alerts-status {
-  margin: 0.6rem 0 0;
-  font-size: 0.95rem;
+  margin: 0;
+  padding: 0.35em 0.9em;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--lift-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .alerts-sent {
-  color: #1f8a4c;
-  font-weight: 600;
+  background: var(--mint-soft);
 }
 
 .alerts-queued,
 .alerts-expired,
 .alerts-error,
 .alerts-noCrew {
-  color: #b4540a;
+  background: var(--sun-soft);
 }
 
 .alerts-extra {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: 8px;
 }
 
 .alerts-112 {
-  color: #c1121f;
-  font-weight: 600;
+  background: var(--pink-soft);
+  font-weight: 700;
 }
 
 .alerts-notif {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  padding: 0.3em 0.8em;
 }
 
-@media (min-width: 520px) {
-  .alerts-buttons {
-    grid-template-columns: repeat(4, 1fr);
+/* Home: in the lower middle of the screen, over the sand, above the Studio button. */
+.home-alerts {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 6.2rem;
+  padding: 0 1rem;
+}
+.home-alerts .alerts-feedback {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  padding: 0 0 12px;
+}
+
+/* Shelly stands higher so the buttons don't cover her. */
+.home-full .shelly-scene-fill .shelly-scene-rig {
+  margin-bottom: calc(var(--tabbar-h) + 9.75rem);
+}
+
+/* Short phones: tighter buttons, so Shelly still fits above them. */
+@media (max-height: 700px) {
+  .alert-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .alert-btn {
+    gap: 3px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .home-alerts {
+    bottom: 5.4rem;
+  }
+  .home-full .shelly-scene-fill .shelly-scene-rig {
+    margin-bottom: calc(var(--tabbar-h) + 8rem);
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .alerts-sent {
-    color: #5ad08a;
-  }
-  .alerts-queued,
-  .alerts-expired,
-  .alerts-error,
-  .alerts-noCrew {
-    color: #f4a259;
-  }
-  .alerts-112 {
-    color: #ff6b6b;
-  }
+/* Crew tab: on top of the page. */
+.crew-alerts {
+  max-width: var(--page-w);
+  margin: 0 auto;
+  padding: 1rem 1rem 0;
+  box-sizing: border-box;
 }

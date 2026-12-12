@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, alertsApi, type AlertKind } from "../api";
 import { useLang, type StringKey } from "../auth/i18n";
 import { ensureNotificationPermission } from "../notifications";
+import { SosIcon, SpotIcon, StageIcon, WaterIcon } from "./icons";
 import { createOutbox, type OutboxEvent } from "./outbox";
 import {
   callEmergency,
@@ -14,30 +15,56 @@ import {
 } from "./platform";
 import "./alerts.css";
 
-const BUTTONS: { kind: AlertKind; emoji: string; label: StringKey; sms: StringKey }[] = [
-  { kind: "sos", emoji: "🆘", label: "alertSos", sms: "smsSos" },
-  { kind: "water", emoji: "💧", label: "alertWater", sms: "smsWater" },
-  { kind: "on_stage", emoji: "🎤", label: "alertOnStage", sms: "smsOnStage" },
-  { kind: "meet_up", emoji: "📍", label: "alertMeetUp", sms: "smsMeetUp" },
+const BUTTONS: {
+  kind: AlertKind;
+  icon: ReactNode;
+  label: StringKey;
+  sms: StringKey;
+}[] = [
+  { kind: "sos", icon: <SosIcon />, label: "alertSos", sms: "smsSos" },
+  { kind: "water", icon: <WaterIcon />, label: "alertWater", sms: "smsWater" },
+  {
+    kind: "on_stage",
+    icon: <StageIcon />,
+    label: "alertOnStage",
+    sms: "smsOnStage",
+  },
+  {
+    kind: "meet_up",
+    icon: <SpotIcon />,
+    label: "alertMeetUp",
+    sms: "smsMeetUp",
+  },
 ];
 // Location only goes with an SOS (same rule as the server).
 const SHARES_LOCATION = new Set<AlertKind>(["sos"]);
 // Holding SOS for this long sends it, so it can't go off from a pocket or a stray tap.
 const SOS_HOLD_MS = 1500;
 const RETRY_CHECK_MS = 5000;
+const STATUS_VISIBLE_MS = 5000;
 // How often to quietly update the last known location while the app is open.
 const LAST_LOCATION_EVERY_MS = 5 * 60_000;
 // A location older than this is sent as "last known", with its time.
 const STALE_LOCATION_MS = 2 * 60_000;
 
 type Status =
-  | { type: "locating" | "sending" | "queued" | "duplicate" | "expired" | "noCrew" | "error" }
+  | {
+      type:
+        | "locating"
+        | "sending"
+        | "queued"
+        | "duplicate"
+        | "expired"
+        | "noCrew"
+        | "error";
+    }
   | { type: "sent"; to: number };
 
 function statusFor(event: OutboxEvent): Status {
   switch (event.type) {
     case "result":
-      if (event.result.status === "sent") return { type: "sent", to: event.result.sent_to };
+      if (event.result.status === "sent")
+        return { type: "sent", to: event.result.sent_to };
       return { type: event.result.status };
     case "waiting":
       return { type: "queued" };
@@ -92,13 +119,25 @@ export function AlertBar() {
 
   useEffect(() => {
     void refreshLastLocation();
-    const timer = window.setInterval(() => void refreshLastLocation(), LAST_LOCATION_EVERY_MS);
+    const timer = window.setInterval(
+      () => void refreshLastLocation(),
+      LAST_LOCATION_EVERY_MS,
+    );
     return () => window.clearInterval(timer);
   }, []);
 
+  // "Sent" has been read after a few seconds; clear it off Shelly. Problems
+  // (no signal, not sent) stay until something changes.
+  useEffect(() => {
+    if (status?.type !== "sent" && status?.type !== "duplicate") return;
+    const timer = window.setTimeout(() => setStatus(null), STATUS_VISIBLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   async function send(kind: AlertKind, sms: StringKey) {
     // This tap is the browser's chance to ask, so you also receive your crew's alerts.
-    if (askNotif) void ensureNotificationPermission().then(() => setAskNotif(false));
+    if (askNotif)
+      void ensureNotificationPermission().then(() => setAskNotif(false));
     const pressed_at = new Date().toISOString();
     setLastKind(kind);
     let where = null;
@@ -109,7 +148,10 @@ export function AlertBar() {
     let text = t(sms);
     if (where) {
       const stale = Date.now() - where.at > STALE_LOCATION_MS;
-      const when = new Date(where.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const when = new Date(where.at).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
       text += `\n${stale ? `${t("smsLastSeen")} ${when}: ` : ""}${mapsLink(where)}`;
     }
     setSmsText(text);
@@ -156,7 +198,7 @@ export function AlertBar() {
   return (
     <section className="alerts" aria-label={t("alertsLabel")}>
       <div className="alerts-buttons">
-        {BUTTONS.map(({ kind, emoji, label, sms }) =>
+        {BUTTONS.map(({ kind, icon, label, sms }) =>
           kind === "sos" ? (
             <HoldButton
               key={kind}
@@ -164,10 +206,9 @@ export function AlertBar() {
               holdMs={SOS_HOLD_MS}
               onHeld={() => void send(kind, sms)}
               hint={t("alertSosHold")}
-            >
-              <span aria-hidden>{emoji}</span>
-              {t(label)}
-            </HoldButton>
+              icon={icon}
+              label={t(label)}
+            />
           ) : (
             <button
               key={kind}
@@ -175,42 +216,52 @@ export function AlertBar() {
               className={`alert-btn alert-${kind}`}
               onClick={() => void send(kind, sms)}
             >
-              <span aria-hidden>{emoji}</span>
-              {t(label)}
+              <span className="alert-icon">{icon}</span>
+              <span className="alert-label">{t(label)}</span>
             </button>
           ),
         )}
       </div>
 
-      {message && (
-        <p className={`alerts-status alerts-${status?.type}`} role="status">
-          {message}
-          {pending > 1 && ` (${pending} ${t("alertWaiting")})`}
-        </p>
-      )}
-      {(stuck || lastKind === "sos") && (
-        <div className="alerts-extra">
-          {stuck && smsText && (
-            <button type="button" onClick={() => void openSms(smsText)}>
-              💬 {t("alertSms")}
-            </button>
-          )}
-          {lastKind === "sos" && (
-            <button type="button" className="alerts-112" onClick={() => void callEmergency()}>
-              📞 {t("alertCall112")}
-            </button>
-          )}
-        </div>
-      )}
-      {askNotif && (
-        <button
-          type="button"
-          className="alerts-notif"
-          onClick={() => void ensureNotificationPermission().then(() => setAskNotif(false))}
-        >
-          🔔 {t("alertNotifOn")}
-        </button>
-      )}
+      {/* Kept apart from the buttons so it can float above them on Home:
+          the buttons never move under your finger. */}
+      <div className="alerts-feedback">
+        {message && (
+          <p className={`alerts-status alerts-${status?.type}`} role="status">
+            {message}
+            {pending > 1 && ` (${pending} ${t("alertWaiting")})`}
+          </p>
+        )}
+        {(stuck || lastKind === "sos") && (
+          <div className="alerts-extra">
+            {stuck && smsText && (
+              <button type="button" onClick={() => void openSms(smsText)}>
+                💬 {t("alertSms")}
+              </button>
+            )}
+            {lastKind === "sos" && (
+              <button
+                type="button"
+                className="alerts-112"
+                onClick={() => void callEmergency()}
+              >
+                📞 {t("alertCall112")}
+              </button>
+            )}
+          </div>
+        )}
+        {askNotif && (
+          <button
+            type="button"
+            className="alerts-notif"
+            onClick={() =>
+              void ensureNotificationPermission().then(() => setAskNotif(false))
+            }
+          >
+            🔔 {t("alertNotifOn")}
+          </button>
+        )}
+      </div>
     </section>
   );
 }
@@ -221,7 +272,8 @@ function HoldButton(props: {
   holdMs: number;
   onHeld: () => void;
   hint: string;
-  children: React.ReactNode;
+  icon: ReactNode;
+  label: string;
 }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number | null>(null);
@@ -262,7 +314,8 @@ function HoldButton(props: {
       onKeyUp={(e) => (e.key === "Enter" || e.key === " ") && cancel()}
     >
       <span className="alert-hold" aria-hidden />
-      {props.children}
+      <span className="alert-icon">{props.icon}</span>
+      <span className="alert-label">{props.label}</span>
       <small>{props.hint}</small>
     </button>
   );

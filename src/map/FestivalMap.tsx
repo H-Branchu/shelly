@@ -43,18 +43,32 @@ import {
   unprojectCoords,
 } from "./venueBase";
 import {
+  CheckIcon,
   ChevronIcon,
   CloseIcon,
+  CompassFitIcon,
+  CrewIcon,
   EditionBuilding,
+  FerrisIcon,
+  FoodIcon,
   FriendBeacon,
   FullscreenIcon,
+  GpsPinIcon,
   LocateMeIcon,
   MedicalCrossIcon,
   MeetupBeacon,
+  MeetupPinIcon,
+  MusicIcon,
   NorthArrowIcon,
   ResetViewIcon,
   ServiceBuilding,
+  ShareIcon,
+  ShellIcon,
+  SparkleIcon,
+  StarIcon,
   StageFootprint,
+  TrashIcon,
+  WarningIcon,
   WaterIcon,
   YouBeacon,
   ZoomInIcon,
@@ -743,7 +757,10 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
 
       {/* Provisional pins warning: this must stay a visible note, not a tiny pill. */}
       <p className="fmap-warning" role="note">
-        ⚠️ {t("mapProvisional")}
+        <span className="fmap-ico" aria-hidden="true">
+          <WarningIcon size={14} />
+        </span>{" "}
+        {t("mapProvisional")}
       </p>
 
       {/* Quick safety, GPS & meetup actions */}
@@ -774,7 +791,9 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           aria-pressed={sharing}
           onClick={toggleSharing}
         >
-          <span className="fmap-ico" aria-hidden="true">📍</span>
+          <span className="fmap-ico" aria-hidden="true">
+            <GpsPinIcon size={15} />
+          </span>
           <span>{sharing ? t("mapStopGps") : t("mapStartGps")}</span>
         </button>
         <button
@@ -783,7 +802,9 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           aria-pressed={droppingPin}
           onClick={() => setDroppingPin((d) => !d)}
         >
-          <span className="fmap-ico" aria-hidden="true">📌</span>
+          <span className="fmap-ico" aria-hidden="true">
+            <MeetupPinIcon size={15} />
+          </span>
           <span>{droppingPin ? t("mapCancelMeetup") : t("mapDropMeetup")}</span>
         </button>
         {myPoint && myPoint.insideBounds && myCoords && (
@@ -792,7 +813,9 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
             className="fmap-action"
             onClick={() => focusOnCoords(myCoords.lon, myCoords.lat, 320, false)}
           >
-            <span className="fmap-ico" aria-hidden="true">🎯</span>
+            <span className="fmap-ico" aria-hidden="true">
+              <LocateMeIcon size={16} />
+            </span>
             <span>{t("mapCenterMe")}</span>
           </button>
         )}
@@ -805,7 +828,9 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               focusOnCoords(MAIN_STAGE_PREVIEW.lon, MAIN_STAGE_PREVIEW.lat, 420, false);
             }}
           >
-            <span className="fmap-ico" aria-hidden="true">🐚</span>
+            <span className="fmap-ico" aria-hidden="true">
+              <ShellIcon size={15} />
+            </span>
             <span>{t("mapDemoMode")}</span>
           </button>
         ) : (
@@ -815,7 +840,9 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               className="fmap-action"
               onClick={() => setPreviewInFestival(false)}
             >
-              <span className="fmap-ico" aria-hidden="true">🐚</span>
+              <span className="fmap-ico" aria-hidden="true">
+                <ShellIcon size={15} />
+              </span>
               <span>{t("mapExitDemo")}</span>
             </button>
           )
@@ -824,7 +851,12 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
 
       {droppingPin && (
         <div className="fmap-banner fmap-banner-pin" role="status">
-          <span>📌 {t("mapDropMeetupHint")}</span>
+          <span className="fmap-banner-text">
+            <span className="fmap-ico" aria-hidden="true">
+              <MeetupPinIcon size={15} />
+            </span>
+            <span>{t("mapDropMeetupHint")}</span>
+          </span>
           <button type="button" className="fmap-action" onClick={() => setDroppingPin(false)}>
             <span>{t("mapCancelMeetup")}</span>
           </button>
@@ -848,7 +880,9 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               focusOnCoords(MAIN_STAGE_PREVIEW.lon, MAIN_STAGE_PREVIEW.lat, 420, false);
             }}
           >
-            <span className="fmap-ico" aria-hidden="true">🐚</span>
+            <span className="fmap-ico" aria-hidden="true">
+              <ShellIcon size={15} />
+            </span>
             <span>{t("mapDemoMode")}</span>
           </button>
         </div>
@@ -860,14 +894,24 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
           {(
             [
               ["all", null, t("mapFilterAll")],
-              ["saved", "⭐", `${t("mapFilterSaved")} (${favorites.length})`],
+              ["saved", <StarIcon size={13} filled />, `${t("mapFilterSaved")} (${favorites.length})`],
               ["water", <WaterIcon size={13} />, t("mapFilterWater")],
               ["medical", <MedicalCrossIcon size={13} />, t("mapFilterMedical")],
-              ...(showFriends ? ([["friends", "👥", t("mapFilterFriends")]] as const) : []),
-              ["stage", "🎵", `${t("mapFilterStages")} (${editionCounts.stage})`],
-              ["restaurant", "🍔", `${t("mapFilterFood")} (${editionCounts.restaurant})`],
-              ["experience", "✨", `${t("mapFilterExperiences")} (${editionCounts.experience})`],
-              ["fun", "🎡", `${t("mapFilterFun")} (${editionCounts.fun})`],
+              ...(showFriends
+                ? ([["friends", <CrewIcon size={13} />, t("mapFilterFriends")]] as const)
+                : []),
+              ["stage", <MusicIcon size={13} />, `${t("mapFilterStages")} (${editionCounts.stage})`],
+              [
+                "restaurant",
+                <FoodIcon size={13} />,
+                `${t("mapFilterFood")} (${editionCounts.restaurant})`,
+              ],
+              [
+                "experience",
+                <SparkleIcon size={13} />,
+                `${t("mapFilterExperiences")} (${editionCounts.experience})`,
+              ],
+              ["fun", <FerrisIcon size={13} />, `${t("mapFilterFun")} (${editionCounts.fun})`],
             ] as const
           ).map(([key, icon, label]) => (
             <button
@@ -1286,7 +1330,12 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                         className={`fmap-mini-btn ${favSet.has(selected.poi.id) ? "saved" : ""}`}
                         onClick={() => toggleFavorite(selected.poi.id)}
                       >
-                        {favSet.has(selected.poi.id) ? `⭐ ${t("mapSavedSpot")}` : `☆ ${t("mapSaveSpot")}`}
+                        <span className="fmap-ico" aria-hidden="true">
+                          <StarIcon size={14} filled={favSet.has(selected.poi.id)} />
+                        </span>
+                        <span>
+                          {favSet.has(selected.poi.id) ? t("mapSavedSpot") : t("mapSaveSpot")}
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -1300,7 +1349,10 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                           void saveMeetupPin(pin);
                         }}
                       >
-                        📌 {t("mapSetMeetupHere")}
+                        <span className="fmap-ico" aria-hidden="true">
+                          <MeetupPinIcon size={14} />
+                        </span>
+                        <span>{t("mapSetMeetupHere")}</span>
                       </button>
                       <button
                         type="button"
@@ -1314,7 +1366,16 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                           )
                         }
                       >
-                        {copiedId === selected.poi.id ? `✓ ${t("mapCopiedSpot")}` : `📤 ${t("mapShareSpot")}`}
+                        <span className="fmap-ico" aria-hidden="true">
+                          {copiedId === selected.poi.id ? (
+                            <CheckIcon size={14} />
+                          ) : (
+                            <ShareIcon size={14} />
+                          )}
+                        </span>
+                        <span>
+                          {copiedId === selected.poi.id ? t("mapCopiedSpot") : t("mapShareSpot")}
+                        </span>
                       </button>
                     </div>
                   </>
@@ -1334,9 +1395,12 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                         className={`fmap-mini-btn ${favSet.has(selected.place.id) ? "saved" : ""}`}
                         onClick={() => toggleFavorite(selected.place.id)}
                       >
-                        {favSet.has(selected.place.id)
-                          ? `⭐ ${t("mapSavedSpot")}`
-                          : `☆ ${t("mapSaveSpot")}`}
+                        <span className="fmap-ico" aria-hidden="true">
+                          <StarIcon size={14} filled={favSet.has(selected.place.id)} />
+                        </span>
+                        <span>
+                          {favSet.has(selected.place.id) ? t("mapSavedSpot") : t("mapSaveSpot")}
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -1350,7 +1414,10 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                           void saveMeetupPin(pin);
                         }}
                       >
-                        📌 {t("mapSetMeetupHere")}
+                        <span className="fmap-ico" aria-hidden="true">
+                          <MeetupPinIcon size={14} />
+                        </span>
+                        <span>{t("mapSetMeetupHere")}</span>
                       </button>
                       <button
                         type="button"
@@ -1364,15 +1431,24 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                           )
                         }
                       >
-                        {copiedId === selected.place.id
-                          ? `✓ ${t("mapCopiedSpot")}`
-                          : `📤 ${t("mapShareSpot")}`}
+                        <span className="fmap-ico" aria-hidden="true">
+                          {copiedId === selected.place.id ? (
+                            <CheckIcon size={14} />
+                          ) : (
+                            <ShareIcon size={14} />
+                          )}
+                        </span>
+                        <span>
+                          {copiedId === selected.place.id ? t("mapCopiedSpot") : t("mapShareSpot")}
+                        </span>
                       </button>
                     </div>
                   </>
                 ) : selected.kind === "meetup" ? (
                   <>
-                    <span className="fmap-card-badge meetup">📌 {t("mapMeetupTitle")}</span>
+                    <span className="fmap-card-badge meetup">
+                      <MeetupPinIcon size={12} /> {t("mapMeetupTitle")}
+                    </span>
                     <h3>{selected.meetup.label}</h3>
                     <p className="fmap-card-note">
                       {t("mapMeetupBy")} {selected.meetup.set_by_name} ·{" "}
@@ -1416,7 +1492,10 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                         className="fmap-mini-btn danger"
                         onClick={() => void removeMeetupPin()}
                       >
-                        🗑 {t("mapClearMeetup")}
+                        <span className="fmap-ico" aria-hidden="true">
+                          <TrashIcon size={14} />
+                        </span>
+                        <span>{t("mapClearMeetup")}</span>
                       </button>
                       <button
                         type="button"
@@ -1430,7 +1509,16 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                           )
                         }
                       >
-                        {copiedId === "meetup" ? `✓ ${t("mapCopiedSpot")}` : `📤 ${t("mapShareSpot")}`}
+                        <span className="fmap-ico" aria-hidden="true">
+                          {copiedId === "meetup" ? (
+                            <CheckIcon size={14} />
+                          ) : (
+                            <ShareIcon size={14} />
+                          )}
+                        </span>
+                        <span>
+                          {copiedId === "meetup" ? t("mapCopiedSpot") : t("mapShareSpot")}
+                        </span>
                       </button>
                     </div>
                   </>
@@ -1526,8 +1614,12 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                       </span>
                       <span className="fmap-dir-text">
                         <strong>
-                          {favSet.has(poi.id) ? "⭐ " : ""}
-                          {poi.name[lang]}
+                          {favSet.has(poi.id) && (
+                            <span className="fmap-ico" aria-hidden="true">
+                              <StarIcon size={12} filled />
+                            </span>
+                          )}
+                          <span>{poi.name[lang]}</span>
                         </strong>
                         <small>
                           {poi.category === "medical"
@@ -1561,8 +1653,12 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                       </span>
                       <span className="fmap-dir-text">
                         <strong>
-                          {favSet.has(place.id) ? "⭐ " : ""}
-                          {place.name}
+                          {favSet.has(place.id) && (
+                            <span className="fmap-ico" aria-hidden="true">
+                              <StarIcon size={12} filled />
+                            </span>
+                          )}
+                          <span>{place.name}</span>
                         </strong>
                         <small>
                           {editionCategoryLabel(place.category)}
@@ -1593,10 +1689,10 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
                     focusOnCoords(activeMeetup.lon, activeMeetup.lat, 320, true);
                   }}
                 >
-                  <span className="fmap-friend-dot" style={{ background: "#ff922b" }}>
-                    📌
+                  <span className="fmap-friend-dot meetup-dot">
+                    <MeetupPinIcon size={12} />
                   </span>
-                  {activeMeetup.label}
+                  <span>{activeMeetup.label}</span>
                 </button>
               )}
               {showFriends && crewSpreadMeters !== null && (
@@ -1609,7 +1705,9 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               )}
               {showFriends && (visibleFriends.length > 0 || activeMeetup) && (
                 <button type="button" className="fmap-action fmap-fit-btn" onClick={handleFitCrew}>
-                  <span className="fmap-ico" aria-hidden="true">🧭</span>
+                  <span className="fmap-ico" aria-hidden="true">
+                    <CompassFitIcon size={15} />
+                  </span>
                   <span>{t("mapFitCrew")}</span>
                 </button>
               )}

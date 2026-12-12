@@ -322,6 +322,56 @@ export const locationApi = {
   clearMeetup: () => request<void>("/crew/meetup", { method: "DELETE" }),
 };
 
+// --- shared crew Shelly (#38) ---------------------------------------------------
+
+/** One person's own Shelly inputs, reported so the crew can share one avatar. */
+export type AvatarVitalsReport = {
+  uv_index: number;
+  uv_exposure_minutes: number;
+  in_shade: boolean;
+  water_purchases: number;
+  minutes_since_last_water: number;
+  food_recent: number;
+  energy_at_ms: number | null;
+  alcohol_at_ms: number | null;
+};
+
+/** The crew's Shelly as the server worked it out: what every phone draws. */
+export type ShellyState = {
+  base_state: string;
+  health_percent: number;
+  above_threshold: boolean;
+  early_ticket_eligible: boolean;
+  active_buffs: string[];
+  active_nerfs: string[];
+  conditions: string[];
+  buff_remaining_min: number | null;
+  crash_remaining_min: number | null;
+  status_code: string;
+};
+
+export type CrewAvatar = {
+  /** The crew average, or null until someone in the crew has reported. */
+  vitals: AvatarVitalsReport | null;
+  /** Shelly's state from those numbers, the same on every phone (null with no reports). */
+  state: ShellyState | null;
+  members_reporting: number;
+  crew_size: number;
+  crew_split_minutes: number;
+  /** When the crew split up (ISO), or null while together / not enough people sharing. */
+  apart_since: string | null;
+  spread_m: number | null;
+  members_located: number;
+  /** Summed over crewmates who opted in to the stats table only. */
+  totals: { steps: number; water_ml: number; members_counted: number };
+};
+
+export const crewAvatarApi = {
+  get: () => request<CrewAvatar>("/crew/avatar"),
+  reportVitals: (vitals: AvatarVitalsReport) =>
+    request<void>("/crew/avatar/vitals", { method: "PUT", body: JSON.stringify(vitals) }),
+};
+
 // --- crew alerts ----------------------------------------------------------------
 
 export type AlertKind = "sos" | "water" | "on_stage" | "meet_up";

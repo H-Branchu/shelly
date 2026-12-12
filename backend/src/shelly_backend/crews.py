@@ -33,6 +33,8 @@ from .models import (
     CrewMember,
     CrewMemberOut,
     CrewOut,
+    CrewProximity,
+    CrewShelly,
     User,
 )
 
@@ -143,6 +145,13 @@ def _unique_code(session: Session) -> str:
             return code
 
 
+def _delete_crew_rows(session: Session, crew_id: int) -> None:
+    """Rows that belong to a crew and must go before the crew itself (foreign keys)."""
+    session.exec(delete(CrewMeetup).where(CrewMeetup.crew_id == crew_id))  # type: ignore[arg-type]
+    session.exec(delete(CrewProximity).where(CrewProximity.crew_id == crew_id))  # type: ignore[arg-type]
+    session.exec(delete(CrewShelly).where(CrewShelly.crew_id == crew_id))  # type: ignore[arg-type]
+
+
 def remove_from_crew(session: Session, user: User) -> None:
     """Take the user out of their crew, handing over ownership or deleting an empty crew."""
     membership = _membership(session, user)
@@ -154,7 +163,7 @@ def remove_from_crew(session: Session, user: User) -> None:
     if crew is not None:
         remaining = _members(session, crew.id)  # type: ignore[arg-type]
         if not remaining:
-            session.exec(delete(CrewMeetup).where(CrewMeetup.crew_id == crew.id))  # type: ignore[arg-type]
+            _delete_crew_rows(session, crew.id)  # type: ignore[arg-type]
             session.delete(crew)
         elif crew.owner_id == user.id:
             crew.owner_id = remaining[0].user_id  # longest-standing member
@@ -178,6 +187,8 @@ def cleanup_orphans(session: Session) -> None:
     member_crew_ids = select(CrewMember.crew_id)
     session.exec(delete(CrewMember).where(col(CrewMember.crew_id).not_in(crew_ids)))  # type: ignore[arg-type]
     session.exec(delete(CrewMeetup).where(col(CrewMeetup.crew_id).not_in(member_crew_ids)))  # type: ignore[arg-type]
+    session.exec(delete(CrewProximity).where(col(CrewProximity.crew_id).not_in(member_crew_ids)))  # type: ignore[arg-type]
+    session.exec(delete(CrewShelly).where(col(CrewShelly.crew_id).not_in(member_crew_ids)))  # type: ignore[arg-type]
     session.exec(delete(Crew).where(col(Crew.id).not_in(member_crew_ids)))  # type: ignore[arg-type]
     session.commit()
 
@@ -298,7 +309,7 @@ def leave_crew(user: CurrentUser, session: SessionDep) -> None:
 def disband_crew(user: CurrentUser, session: SessionDep) -> None:
     """Owner only: delete the crew; everyone is out and can start or join another."""
     crew = _my_crew_as_owner(session, user)
-    session.exec(delete(CrewMeetup).where(CrewMeetup.crew_id == crew.id))  # type: ignore[arg-type]
+    _delete_crew_rows(session, crew.id)  # type: ignore[arg-type]
     session.exec(delete(CrewMember).where(CrewMember.crew_id == crew.id))  # type: ignore[arg-type]
     session.delete(crew)
     session.commit()

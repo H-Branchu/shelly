@@ -13,6 +13,7 @@ from sqlmodel import Session, col, select
 from .alerts import router as alerts_router
 from .auth import demo_enabled, router as auth_router, seed_demo_accounts
 from .battery import router as battery_router
+from .crew_avatar import router as crew_avatar_router, seed_demo_vitals
 from .crews import cleanup_orphans, router as crew_router, seed_demo_crew
 from .db import engine, get_session, init_db
 from .god import router as god_router
@@ -37,6 +38,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             seed_demo_crew(session)
             seed_demo_locations(session)
             seed_demo_stats(session)
+            seed_demo_vitals(session)
             seed_demo_wristbands(session)
     yield
 
@@ -85,6 +87,7 @@ def list_greetings(session: SessionDep, limit: int = 50) -> list[Greeting]:
 api.include_router(auth_router)
 api.include_router(battery_router)
 api.include_router(notifications_router)
+api.include_router(crew_avatar_router)  # before crew_router: /crew/avatar is its own prefix
 api.include_router(crew_router)
 api.include_router(locations_router)
 api.include_router(stats_router)

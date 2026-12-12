@@ -65,3 +65,8 @@
   color: var(--ink-soft);
   font-size: 0.85rem;
 }
+
+.stats-table tfoot .stats-total td {
+  font-weight: 700;
+  border-top: 1.5px solid var(--hairline);
+}

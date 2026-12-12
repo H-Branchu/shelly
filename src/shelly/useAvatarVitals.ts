@@ -5,6 +5,8 @@ import { useClockOffset } from "../god/useClock";
 import { applyPins } from "../god/pins";
 import { registerPurchaseHandlers } from "../god/purchases";
 import { usePins } from "../god/usePins";
+import { liveServerEvaluation, mergeSharedVitals, toVitalsReport } from "../crew/crewAvatar";
+import { useCrewAvatar } from "../crew/useCrewAvatar";
 import {
   evaluateAvatarState,
   SURVIVAL_THRESHOLD,
@@ -44,7 +46,14 @@ function readStoredVitals(): StoredVitals {
   }
 }
 
-export function useAvatarVitals() {
+export type CrewLink = { inCrew: boolean; online: boolean };
+
+/**
+ * Shelly's vitals. Solo, they're this phone's own. In a crew, Shelly is shared
+ * (#38): this phone reports its own vitals and draws the crew average, with the
+ * "crew apart" timer from live locations instead of the demo toggle.
+ */
+export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: false }) {
   const [vitals, setVitals] = useState<StoredVitals>(readStoredVitals);
   const [clockMs, setClockMs] = useState(() => Date.now());
   const [activeAction, setActiveAction] = useState<ShellyActionAnimation | null>(null);
@@ -77,11 +86,27 @@ export function useAvatarVitals() {
   const nowMs = clockMs + clockOffsetMs + vitals.simOffsetMs;
 
   // Pinned values win over what the phone computed, until they are cleared.
-  const effective = useMemo(() => applyPins(vitals, pins), [vitals, pins]);
+  // They count as this person's own numbers in the crew average too.
+  const own = useMemo(() => applyPins(vitals, pins), [vitals, pins]);
+  const report = useMemo(() => toVitalsReport(own), [own]);
+  const { shared, fetchedAt } = useCrewAvatar(crewLink.inCrew, crewLink.online, report);
 
+  // The crew's numbers when there is a crew. Pins are not applied again here:
+  // they're already in this person's report, and re-applying them on one phone
+  // would make that phone's Shelly differ from everyone else's.
+  const effective = useMemo(
+    () => (shared ? mergeSharedVitals(own, shared, clockMs) : own),
+    [own, shared, clockMs],
+  );
+
+  // In a crew, the server decides Shelly's state once for everybody, so every
+  // screen shows the same health and status line. With no fresh answer (no
+  // signal), the phone works it out from the cached crew numbers.
   const evaluation = useMemo(
-    () => evaluateAvatarState({ ...effective, nowMs }),
-    [effective, nowMs],
+    () =>
+      liveServerEvaluation(shared, fetchedAt, clockMs) ??
+      evaluateAvatarState({ ...effective, nowMs }),
+    [shared, fetchedAt, clockMs, effective, nowMs],
   );
 
   useEffect(() => setClockMs(Date.now()), [clockOffsetMs]);
@@ -198,6 +223,8 @@ export function useAvatarVitals() {
 
   return {
     vitals: effective,
+    /** The crew's shared Shelly answer (null solo), for the crew pill and totals. */
+    crewAvatar: shared,
     evaluation,
     activeAction,
     threshold: SURVIVAL_THRESHOLD,

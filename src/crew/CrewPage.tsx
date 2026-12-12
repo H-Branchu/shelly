@@ -27,7 +27,16 @@ function CrewAvatar({ url, name }: { url?: string | null; name: string }) {
 
 /** "My crew": who's in it, the invite (QR + code), and crew management.
  *  `children` (the daily goals) go between the header and the members. */
-export function CrewPage({ children }: { children?: ReactNode }) {
+/** The crew's shared Shelly, as every member's screen shows it right now. */
+export type CrewShellyStatus = { status: string; health: number; ok: boolean };
+
+export function CrewPage({
+  children,
+  shelly,
+}: {
+  children?: ReactNode;
+  shelly?: CrewShellyStatus;
+}) {
   const { user, online } = useAuth();
   const { crew, updatedAt, refresh, rename, newInvite, leave, disband, removeMember } = useCrew();
   const { lang, t } = useLang();
@@ -207,6 +216,12 @@ export function CrewPage({ children }: { children?: ReactNode }) {
             </>
           )}
         </p>
+        {shelly && (
+          // Same line on every crewmate's phone: the server decides it once.
+          <p className={`crew-shelly-status ${shelly.ok ? "ok" : "low"}`}>
+            🐚 {t("crewShellyStatus")}: <strong>{shelly.status}</strong> · {shelly.health}%
+          </p>
+        )}
       </header>
 
       {!online && (

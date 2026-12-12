@@ -162,6 +162,16 @@
   background: var(--danger);
 }
 
+.vitals-pill.crew.together {
+  background: var(--mint);
+  color: var(--on-tone);
+}
+
+.vitals-pill.crew.apart {
+  background: var(--sun);
+  color: var(--on-tone);
+}
+
 /* Settings and any other scrolling page. */
 .home {
   max-width: var(--page-w);

@@ -5,6 +5,7 @@ import { shiftToFestival } from "../clock";
 import { authErrorKey, useLang, type StringKey } from "../auth/i18n";
 import { Panel } from "../ui/Panel";
 import { StatsConsent } from "./StatsConsent";
+import { crewStatsTotals } from "./totals";
 import "./stats.css";
 
 const POLL_MS = 5_000;
@@ -40,6 +41,8 @@ export function StatsPanel() {
     const id = setInterval(() => void poll(), POLL_MS);
     return () => clearInterval(id);
   }, [poll]);
+
+  const totals = crewStatsTotals(rows);
 
   return (
     <Panel tone="sun" icon="📊" title={t("statsTitle")}>
@@ -83,6 +86,18 @@ export function StatsPanel() {
                 );
               })}
             </tbody>
+            {rows.length > 1 && (
+              // The same crew totals the shared Shelly shows on Home: opted-in rows only.
+              <tfoot>
+                <tr className="stats-total">
+                  <td>{t("statsCrewTotal")}</td>
+                  <td>{totals.steps.toLocaleString()}</td>
+                  <td>—</td>
+                  <td>{totals.water_ml.toLocaleString()}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       )}

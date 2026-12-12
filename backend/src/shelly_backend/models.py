@@ -397,6 +397,122 @@ class CrewMeetupOut(SQLModel):
     set_by_name: str
     updated_at: datetime
 
+# --- shared crew Shelly (see crew_avatar.py) -------------------------------------
+
+
+class AvatarVitals(SQLModel, table=True):
+    """One person's own Shelly inputs, as their phone last reported them.
+
+    The crew's shared Shelly is the average of these, so every phone in the
+    crew draws the same avatar."""
+
+    user_id: int = Field(primary_key=True, foreign_key="user.id")
+    uv_index: float = 0.0
+    uv_exposure_minutes: int = 0
+    in_shade: bool = False
+    water_purchases: int = 0
+    minutes_since_last_water: int = 0
+    food_recent: int = 0
+    # Festival-clock milliseconds, like the phone's own vitals.
+    energy_at_ms: int | None = None
+    alcohol_at_ms: int | None = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CrewProximity(SQLModel, table=True):
+    """Since when the crew has been apart (null = together, or not enough
+    people sharing their location to tell)."""
+
+    crew_id: int = Field(primary_key=True, foreign_key="crew.id")
+    apart_since: datetime | None = None
+    spread_m: int | None = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CrewShelly(SQLModel, table=True):
+    """The crew's one Shelly as the server last worked it out (avatar_engine.py).
+
+    Keeps the crew's running stat amounts (the average of every member's own
+    inputs) and the state they lead to, so every phone draws the same Shelly
+    and early access stays honest across phones."""
+
+    crew_id: int = Field(primary_key=True, foreign_key="crew.id")
+    uv_index: float = 0.0
+    uv_exposure_minutes: int = 0
+    in_shade: bool = False
+    water_purchases: int = 0
+    minutes_since_last_water: int = 0
+    food_recent: int = 0
+    crew_split_minutes: int = 0
+    energy_at_ms: int | None = None
+    alcohol_at_ms: int | None = None
+    members_reporting: int = 0
+    health_percent: int = 0
+    base_state: str = "idle"
+    status_code: str = "thriving"
+    # Once the crew's Shelly dips under the threshold, early access is gone for
+    # good (same rule as the phone's everDroppedBelowThreshold).
+    ever_below_threshold: bool = False
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class AvatarVitalsUpdate(SQLModel):
+    uv_index: float = Field(ge=0, le=15)
+    uv_exposure_minutes: int = Field(ge=0, le=100_000)
+    in_shade: bool
+    water_purchases: int = Field(ge=0, le=1_000)
+    minutes_since_last_water: int = Field(ge=0, le=100_000)
+    food_recent: int = Field(ge=0, le=1_000)
+    energy_at_ms: int | None = Field(default=None, ge=0)
+    alcohol_at_ms: int | None = Field(default=None, ge=0)
+
+
+class SharedVitalsOut(SQLModel):
+    uv_index: float
+    uv_exposure_minutes: int
+    in_shade: bool
+    water_purchases: int
+    minutes_since_last_water: int
+    food_recent: int
+    energy_at_ms: int | None
+    alcohol_at_ms: int | None
+
+
+class CrewTotalsOut(SQLModel):
+    """Summed over crewmates who opted in to the stats table, never anyone else."""
+
+    steps: int
+    water_ml: int
+    members_counted: int
+
+
+class ShellyStateOut(SQLModel):
+    """What every phone in the crew draws (same fields as AvatarEvaluation on the phone)."""
+
+    base_state: str
+    health_percent: int
+    above_threshold: bool
+    early_ticket_eligible: bool
+    active_buffs: list[str]
+    active_nerfs: list[str]
+    conditions: list[str]
+    buff_remaining_min: int | None
+    crash_remaining_min: int | None
+    status_code: str
+
+
+class CrewAvatarOut(SQLModel):
+    vitals: SharedVitalsOut | None  # null until someone in the crew reports
+    state: ShellyStateOut | None  # null until someone in the crew reports
+    members_reporting: int
+    crew_size: int
+    crew_split_minutes: int
+    apart_since: datetime | None
+    spread_m: int | None
+    members_located: int
+    totals: CrewTotalsOut
+
+
 # --- Beach Please wristbands: our side (see wristband.py) ----------------------
 
 

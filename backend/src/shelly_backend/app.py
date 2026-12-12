@@ -2,8 +2,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+import os
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, col, select
 
 from .db import get_session, init_db
@@ -28,12 +32,15 @@ app.add_middleware(
 )
 
 
-@app.get("/health")
+api = APIRouter(prefix="/api")
+
+
+@api.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/greetings", response_model=Greeting, status_code=201)
+@api.post("/greetings", response_model=Greeting, status_code=201)
 def create_greeting(body: GreetingCreate, session: SessionDep) -> Greeting:
     greeting = Greeting(
         name=body.name,
@@ -45,7 +52,14 @@ def create_greeting(body: GreetingCreate, session: SessionDep) -> Greeting:
     return greeting
 
 
-@app.get("/greetings", response_model=list[Greeting])
+@api.get("/greetings", response_model=list[Greeting])
 def list_greetings(session: SessionDep, limit: int = 50) -> list[Greeting]:
     statement = select(Greeting).order_by(col(Greeting.id).desc()).limit(limit)
     return list(session.exec(statement))
+
+
+app.include_router(api)
+
+STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))
+if STATIC_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="frontend")

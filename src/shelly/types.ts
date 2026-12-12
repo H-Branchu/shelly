@@ -184,6 +184,66 @@ export type ShellyActionAnimation =
   | "get_dizzy"
   | "drink_potion";
 
+export interface ShellyActionMeta {
+  id: ShellyActionAnimation;
+  name: string;
+  emoji: string;
+  description: string;
+  nextState?: ShellyBaseState;
+  durationMs: number;
+}
+
+export const SHELLY_ACTIONS: ShellyActionMeta[] = [
+  {
+    id: "get_burnt",
+    name: "Get Burnt by Sun",
+    emoji: "☀️",
+    description: "Sunbeam blasts → Sunburnt",
+    nextState: "sunburnt",
+    durationMs: 1800,
+  },
+  {
+    id: "become_sleepy",
+    name: "Become Sleepy",
+    emoji: "🌙",
+    description: "Big yawn & stretch → Sleepy",
+    nextState: "sleepy",
+    durationMs: 1900,
+  },
+  {
+    id: "drink_water",
+    name: "Drink Water",
+    emoji: "💧",
+    description: "Refreshing gulp → Idle",
+    nextState: "idle",
+    durationMs: 1800,
+  },
+  {
+    id: "eat_food",
+    name: "Eat Food",
+    emoji: "🍔",
+    description: "Chomp chomp → Too Full",
+    nextState: "fat",
+    durationMs: 1850,
+  },
+  {
+    id: "get_dizzy",
+    name: "Get Dizzy",
+    emoji: "💫",
+    description: "Wobbly spin + orbiting stars",
+    nextState: "idle",
+    durationMs: 1900,
+  },
+  {
+    id: "drink_potion",
+    name: "Drink Magic Potion",
+    emoji: "🧪",
+    description: "Bubbly elixir → Drunk",
+    nextState: "drunk",
+    durationMs: 2000,
+  },
+];
+
 export type ShellyDeathAnimation =
   | "ufo"
   | "glitch"

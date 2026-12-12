@@ -4,6 +4,7 @@ import {
   HAT_OPTIONS,
   PANTS_OPTIONS,
   SHELL_SKINS,
+  SHELLY_ACTIONS,
   SHELLY_STATES,
   SHIRT_OPTIONS,
   type ShellSkinId,
@@ -17,10 +18,17 @@ interface ShellyStudioProps {
   onBack: () => void;
 }
 
-type PanelTab = "states" | "shells" | "hats" | "glasses" | "shirts" | "pants";
+type PanelTab =
+  | "states"
+  | "actions"
+  | "shells"
+  | "hats"
+  | "glasses"
+  | "shirts"
+  | "pants";
 
 export function ShellyStudio({ onBack }: ShellyStudioProps) {
-  const [tab, setTab] = useState<PanelTab>("states");
+  const [tab, setTab] = useState<PanelTab>("actions");
   const [skin, setSkin] = useState<ShellSkinId>("scallop");
   const [wardrobe, setWardrobe] = useState<WardrobeSelection>({
     hat: "none",
@@ -63,7 +71,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
         </button>
         <div className="studio-title-group">
           <h1>Shelly Studio</h1>
-          <span className="studio-badge">Step 3 · State Machine &amp; 8 States</span>
+          <span className="studio-badge">Step 4 · 6 Action Animations</span>
         </div>
       </header>
 
@@ -73,6 +81,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
             <ShellyRig
               skin={skin}
               state={machine.state.baseState}
+              action={machine.state.activeAction}
               wardrobe={wardrobe}
               size={310}
             />
@@ -104,6 +113,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
             {(
               [
                 ["states", "🎭 States"],
+                ["actions", "✨ Actions"],
                 ["shells", "🐚 Shells"],
                 ["hats", "🎩 Hats"],
                 ["glasses", "🕶️ Glasses"],
@@ -123,6 +133,37 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               </button>
             ))}
           </div>
+
+          {tab === "actions" && (
+            <>
+              <h2>Action Animations (6)</h2>
+              <p className="studio-hint">
+                Trigger one-shot animations that cleanly transition Shelly into
+                the resulting state.
+              </p>
+              <div className="skin-grid">
+                {SHELLY_ACTIONS.map((act) => (
+                  <button
+                    key={act.id}
+                    type="button"
+                    className={`skin-card ${machine.state.activeAction === act.id ? "is-active" : ""}`}
+                    onClick={() =>
+                      machine.triggerAction(
+                        act.id,
+                        act.nextState,
+                        act.durationMs,
+                      )
+                    }
+                  >
+                    <span className="skin-name">
+                      {act.emoji} {act.name}
+                    </span>
+                    <span className="skin-tag">{act.description}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           {tab === "states" && (
             <>

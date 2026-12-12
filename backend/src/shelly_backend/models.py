@@ -298,3 +298,57 @@ class StatsRow(SQLModel):
     sleep_hours: float
     water_ml: int
     updated_at: datetime
+# --- crew alerts -------------------------------------------------------------------
+
+ALERT_KINDS = ("sos", "water", "on_stage", "find_me")
+ALERT_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+
+
+class CrewAlert(SQLModel, table=True):
+    """One tap on an alert button. The id comes from the phone, so an alert that
+    is retried after a signal drop is recognised and never sent twice."""
+
+    id: str = Field(primary_key=True, max_length=64)
+    sender_id: int = Field(foreign_key="user.id", index=True)
+    crew_id: int = Field(index=True)
+    kind: str
+    pressed_at: datetime
+    sent_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    sent_to: int = 0
+    status: str  # sent | expired | duplicate
+
+
+class AlertCreate(SQLModel):
+    id: str = Field(min_length=8, max_length=64)
+    kind: str
+    # When the button was pressed. Alerts wait on the phone while there's no
+    # signal, so this can be minutes before the request arrives.
+    pressed_at: datetime | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
+
+    @field_validator("id")
+    @classmethod
+    def check_id(cls, v: str) -> str:
+        if not ALERT_ID_RE.match(v):
+            raise ValueError("Invalid alert id")
+        return v
+
+    @field_validator("kind")
+    @classmethod
+    def check_kind(cls, v: str) -> str:
+        if v not in ALERT_KINDS:
+            raise ValueError(f"kind must be one of {', '.join(ALERT_KINDS)}")
+        return v
+
+
+class AlertOut(SQLModel):
+    id: str
+    kind: str
+    # sent: your crew was notified. expired: it waited too long for signal and
+    # is no longer useful. duplicate: you sent the same alert a moment ago.
+    status: str
+    sent_to: int
+    pressed_at: datetime
+    sent_at: datetime

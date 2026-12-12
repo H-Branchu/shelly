@@ -9,6 +9,7 @@ import {
   type StepsReading,
 } from "tauri-plugin-steps-api";
 import { api, type BatteryReading, type Greeting, type NotificationItem } from "./api";
+import { AlertBar } from "./alerts/AlertBar";
 import { useAuth } from "./auth/AuthContext";
 import { useLang, type StringKey } from "./auth/i18n";
 import { batterySupported, batteryTone, watchBattery, type BatterySnapshot } from "./battery";
@@ -522,6 +523,9 @@ function App() {
             </span>
           </ShellyStage>
           <div className="home-bottom">
+            <div className="home-alerts">
+              <AlertBar />
+            </div>
             <div className="home-dock">
               {isWrappedUnlocked(new Date(), undefined, WRAPPED_PREVIEW) && (
                 <button
@@ -616,6 +620,9 @@ function App() {
   if (activeTab === "crew") {
     return (
       <>
+        <div className="crew-alerts">
+          <AlertBar />
+        </div>
         <CrewPage />
         {tabBar}
       </>

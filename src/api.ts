@@ -291,3 +291,33 @@ export const locationApi = {
   clear: () => request<void>("/location", { method: "DELETE" }),
   crewLocations: () => request<CrewMemberLocation[]>("/crew/locations"),
 };
+
+// --- crew alerts ----------------------------------------------------------------
+
+export type AlertKind = "sos" | "water" | "on_stage" | "find_me";
+
+export type AlertRequest = {
+  /** Picked by the phone, so a retry after a signal drop is never sent twice. */
+  id: string;
+  kind: AlertKind;
+  /** When the button was pressed (the alert may wait on the phone for signal). */
+  pressed_at: string;
+  latitude?: number;
+  longitude?: number;
+  accuracy_m?: number;
+};
+
+export type AlertResult = {
+  id: string;
+  kind: AlertKind;
+  /** sent: your crew was notified · expired: waited too long for signal · duplicate: you just sent it */
+  status: "sent" | "expired" | "duplicate";
+  sent_to: number;
+  pressed_at: string;
+  sent_at: string;
+};
+
+export const alertsApi = {
+  send: (alert: AlertRequest) =>
+    request<AlertResult>("/alerts", { method: "POST", body: JSON.stringify(alert) }),
+};

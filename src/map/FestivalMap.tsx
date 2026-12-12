@@ -1070,7 +1070,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               </g>
             )}
 
-            {filter === "all" && !query.trim() && (
+            {!query.trim() && (
               <g
                 id="claude-was-here"
                 transform={`translate(${projectCoords(CLAUDE_SPOT).join(" ")})`}

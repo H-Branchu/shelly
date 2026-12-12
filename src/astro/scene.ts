@@ -165,6 +165,17 @@ export function createAstroScene(host: HTMLElement, onFit: (fit: StageFit) => vo
     return { ...b, lamp, side, aim: 0 };
   });
 
+  // two more from the top middle, fanning outwards so they cross the corner ones
+  const middle = [-1, 1].map((side) => {
+    const b = beam(1.05);
+    b.material.uniforms.uPower.value = 0.8;
+    scene.add(b.cone);
+    return { ...b, side, aim: 0 };
+  });
+  const midLamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xcaffc0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  midLamp.scale.set(1.3, 1.3, 1);
+  scene.add(midLamp);
+
   // glossy black stage floor
   const mirror = new Reflector(new THREE.PlaneGeometry(30, 18), { textureWidth: 512, textureHeight: 512, color: 0x777777 });
   mirror.rotation.x = -Math.PI / 2;
@@ -227,6 +238,17 @@ export function createAstroScene(host: HTMLElement, onFit: (fit: StageFit) => vo
       b.aim = Math.atan2(toX, -toY);
       b.cone.scale.y = Math.hypot(toX, toY) * 1.08;
     }
+    // The middle pair share one lamp at the top centre and aim at the bottom corners.
+    const up = new THREE.Vector3(0, 1, 0.5).unproject(camera).sub(camera.position);
+    const top = camera.position.clone().addScaledVector(up, (-1.8 - camera.position.z) / up.z);
+    midLamp.position.copy(top);
+    for (const b of middle) {
+      b.cone.position.copy(top);
+      const toX = beams[0].cone.position.x * -b.side * 0.95 - top.x;
+      const toY = -0.3 - top.y;
+      b.aim = Math.atan2(toX, -toY);
+      b.cone.scale.y = Math.hypot(toX, toY) * 1.08;
+    }
 
     const y = (height: number) => ((1 - new THREE.Vector3(0, height, 0).project(camera).y) / 2) * h;
     onFit({ floor: h - y(0), unit: (y(0) - y(2.95)) / 2.95 });
@@ -252,6 +274,11 @@ export function createAstroScene(host: HTMLElement, onFit: (fit: StageFit) => vo
     for (const b of beams) {
       b.cone.rotation.z = b.aim + b.side * (still ? 0 : Math.sin(t * 0.5) * 0.11);
       b.material.uniforms.uTime.value = t;
+    }
+    for (const b of middle) {
+      // swinging the other way, so the crossing point keeps moving
+      b.cone.rotation.z = b.aim + b.side * (still ? 0 : Math.sin(t * 0.5) * 0.1);
+      b.material.uniforms.uTime.value = t + 7;
     }
     wall.material.uniforms.uTime.value = t;
     dust.rotation.y = Math.sin(t * 0.06) * 0.2;

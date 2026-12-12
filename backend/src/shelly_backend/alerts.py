@@ -1,4 +1,4 @@
-"""Crew alert buttons: SOS, bring me water, the artist is on stage, where are you.
+"""Crew alert buttons: SOS, bring me water, the artist is on stage, meet at our spot.
 
 One tap notifies everyone else in your crew through the existing notification
 queue (`notifications.py`). It's one-way on purpose: no replies.
@@ -35,7 +35,7 @@ EXPIRES_AFTER = {
     "sos": timedelta(hours=2),
     "water": timedelta(minutes=30),
     "on_stage": timedelta(minutes=20),
-    "find_me": timedelta(minutes=30),
+    "meet_up": timedelta(minutes=30),
 }
 # Tapping the same button again this soon is treated as the same alert, so a
 # nervous double tap doesn't buzz the crew twice.
@@ -54,13 +54,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "🎤 It's starting! · {name}",
         "The artist is on stage, come now!\nArtistul a urcat pe scenă, vino acum!",
     ),
-    "find_me": (
-        "📍 {name} is looking for you",
-        "Where are you? Meet at our spot.\nUnde ești? Ne vedem la locul nostru.",
+    "meet_up": (
+        "📍 Meet at our spot · {name}",
+        "{name}: meet at our spot!\n{name}: ne vedem la locul nostru!",
     ),
 }
-# Location is only attached where it helps someone find you.
-SHARES_LOCATION = {"sos", "find_me"}
+# Location only goes with an SOS: in an emergency, finding the person matters
+# most. Everything else works without it (faster, and nobody's location is shared).
+SHARES_LOCATION = {"sos"}
 
 
 def _utc(dt: datetime) -> datetime:

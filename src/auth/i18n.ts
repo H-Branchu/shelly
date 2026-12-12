@@ -309,7 +309,7 @@ const strings = {
     alertSosHold: "Hold",
     alertWater: "Bring me water",
     alertOnStage: "Artist on stage!",
-    alertFindMe: "Where are you?",
+    alertMeetUp: "Meet at our spot",
     alertLocating: "Getting your location…",
     alertSending: "Sending…",
     alertSent: "✓ Sent to your crew",
@@ -327,7 +327,7 @@ const strings = {
     smsSos: "🆘 SOS! I need help right now.",
     smsWater: "💧 Bring me water please!",
     smsOnStage: "🎤 The artist is on stage, come now!",
-    smsFindMe: "📍 Where are you? Meet at our spot.",
+    smsMeetUp: "📍 Meet at our spot!",
   },
   ro: {
     taglineLogin: "Bine ai revenit. Lui Shelly i-a fost dor de tine (și de sticla ta de apă).",
@@ -638,7 +638,7 @@ const strings = {
     alertSosHold: "Ține apăsat",
     alertWater: "Adu-mi apă",
     alertOnStage: "Artistul e pe scenă!",
-    alertFindMe: "Unde ești?",
+    alertMeetUp: "Ne vedem la locul nostru",
     alertLocating: "Îți caut locația…",
     alertSending: "Se trimite…",
     alertSent: "✓ Trimis găștii",
@@ -656,7 +656,7 @@ const strings = {
     smsSos: "🆘 SOS! Am nevoie de ajutor acum.",
     smsWater: "💧 Adu-mi apă, te rog!",
     smsOnStage: "🎤 Artistul a urcat pe scenă, vino acum!",
-    smsFindMe: "📍 Unde ești? Ne vedem la locul nostru.",
+    smsMeetUp: "📍 Ne vedem la locul nostru!",
   },
 } as const;
 

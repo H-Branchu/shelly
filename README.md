@@ -125,15 +125,15 @@ Four buttons on every screen notify everyone else in your crew. They're one-way:
 - 🆘 **SOS** (hold for 1.5 s so it can't go off by accident; afterwards it offers "Call 112")
 - 💧 **Bring me water**
 - 🎤 **Artist on stage!**
-- 📍 **Where are you?** (meet at our spot)
+- 📍 **Meet at our spot**
 
-SOS and "Where are you?" attach your location (a maps link) if the phone can get a fix within 4 s. The location is only in the notification; it isn't stored with the alert.
+Only SOS attaches your location (a maps link), if the phone can get a fix within 4 s. The location is only in the notification; it isn't stored with the alert. The other buttons don't need location at all.
 
 **Delivery:** `POST /api/alerts` puts a notification in each crew member's queue (the same queue `notifications.py` uses). Phones pick it up within 5 s. Messages are in English and Romanian, since recipients may use either.
 
 **No signal:** alerts wait on the phone (`src/alerts/outbox.ts`, localStorage) and retry by themselves after 2 s, 4 s, 8 s… up to every 30 s, and right away when the phone comes back online. The phone picks each alert's id, so a retry is never delivered twice.
 - An alert that arrives late says how late.
-- One that's no longer useful is dropped: "artist on stage" after 20 min, water and "where are you" after 30 min, SOS after 2 h.
+- One that's no longer useful is dropped: "artist on stage" after 20 min, water and "meet at our spot" after 30 min, SOS after 2 h.
 - While an alert is stuck, the app offers to send it as an SMS instead (you pick who gets it; we don't store phone numbers).
 
 **Limits:** tapping the same button again within 30 s doesn't notify anyone twice, and you can send at most 20 alerts per 10 minutes. Deleting your account deletes your alerts.

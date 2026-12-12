@@ -294,7 +294,7 @@ export const locationApi = {
 
 // --- crew alerts ----------------------------------------------------------------
 
-export type AlertKind = "sos" | "water" | "on_stage" | "find_me";
+export type AlertKind = "sos" | "water" | "on_stage" | "meet_up";
 
 export type AlertRequest = {
   /** Picked by the phone, so a retry after a signal drop is never sent twice. */

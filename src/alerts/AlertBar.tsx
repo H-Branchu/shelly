@@ -17,10 +17,10 @@ const BUTTONS: { kind: AlertKind; emoji: string; label: StringKey; sms: StringKe
   { kind: "sos", emoji: "🆘", label: "alertSos", sms: "smsSos" },
   { kind: "water", emoji: "💧", label: "alertWater", sms: "smsWater" },
   { kind: "on_stage", emoji: "🎤", label: "alertOnStage", sms: "smsOnStage" },
-  { kind: "find_me", emoji: "📍", label: "alertFindMe", sms: "smsFindMe" },
+  { kind: "meet_up", emoji: "📍", label: "alertMeetUp", sms: "smsMeetUp" },
 ];
-// Location only goes out where it helps someone find you (same rule as the server).
-const SHARES_LOCATION = new Set<AlertKind>(["sos", "find_me"]);
+// Location only goes with an SOS (same rule as the server).
+const SHARES_LOCATION = new Set<AlertKind>(["sos"]);
 // Holding SOS for this long sends it, so it can't go off from a pocket or a stray tap.
 const SOS_HOLD_MS = 1500;
 const RETRY_CHECK_MS = 5000;

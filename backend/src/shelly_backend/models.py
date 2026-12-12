@@ -300,7 +300,7 @@ class StatsRow(SQLModel):
     updated_at: datetime
 # --- crew alerts -------------------------------------------------------------------
 
-ALERT_KINDS = ("sos", "water", "on_stage", "find_me")
+ALERT_KINDS = ("sos", "water", "on_stage", "meet_up")
 ALERT_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 
 

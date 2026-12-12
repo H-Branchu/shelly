@@ -81,7 +81,7 @@ def test_notifies_everyone_else_in_the_crew(client, squad):
     assert inbox(client, ana, "ana") == []  # not to yourself
 
 
-@pytest.mark.parametrize("kind", ["sos", "water", "on_stage", "find_me"])
+@pytest.mark.parametrize("kind", ["sos", "water", "on_stage", "meet_up"])
 def test_every_button_works(client, squad, kind):
     ana, ioana, _ = squad
     assert alert(client, ana, kind).json()["status"] == "sent"
@@ -126,20 +126,27 @@ def test_rejects_bad_input(client, squad, body):
 # --- location ----------------------------------------------------------------------
 
 
-def test_sos_and_find_me_share_location(client, squad):
+def test_sos_shares_location(client, squad):
     ana, ioana, _ = squad
-    where = {"latitude": 43.98765, "longitude": 28.63421, "accuracy_m": 12.4}
-    alert(client, ana, "sos", **where)
-    alert(client, ana, "find_me", **where)
-    for note in inbox(client, ioana, "ioana"):
-        assert "https://maps.google.com/?q=43.98765,28.63421 (±12 m)" in note["body"]
+    alert(client, ana, "sos", latitude=43.98765, longitude=28.63421, accuracy_m=12.4)
+    [note] = inbox(client, ioana, "ioana")
+    assert "https://maps.google.com/?q=43.98765,28.63421 (±12 m)" in note["body"]
 
 
-def test_other_buttons_never_share_location(client, squad):
+@pytest.mark.parametrize("kind", ["water", "on_stage", "meet_up"])
+def test_other_buttons_never_share_location(client, squad, kind):
     ana, ioana, _ = squad
-    alert(client, ana, "water", latitude=43.9, longitude=28.6)
+    alert(client, ana, kind, latitude=43.9, longitude=28.6)
     [note] = inbox(client, ioana, "ioana")
     assert "maps" not in note["body"]
+
+
+def test_meet_up_message(client, squad):
+    ana, ioana, _ = squad
+    alert(client, ana, "meet_up")
+    [note] = inbox(client, ioana, "ioana")
+    assert note["title"] == "📍 Meet at our spot · ana"
+    assert "ana: meet at our spot!" in note["body"] and "ne vedem la locul nostru!" in note["body"]
 
 
 def test_location_is_not_stored(client, squad):
@@ -209,7 +216,7 @@ def test_double_tap_buzzes_the_crew_once(client, squad):
     assert alert(client, ana, "water").json()["status"] == "sent"
     second = alert(client, ana, "water").json()
     assert second["status"] == "duplicate" and second["sent_to"] == 0
-    assert alert(client, ana, "find_me").json()["status"] == "sent"  # other buttons still work
+    assert alert(client, ana, "meet_up").json()["status"] == "sent"  # other buttons still work
     assert len(inbox(client, ioana, "ioana")) == 2
 
 
@@ -220,7 +227,7 @@ def test_rate_limited(client, squad):
         kinds = ["sos", "water", "on_stage"]
         for kind in kinds:
             assert alert(client, ana, kind).status_code == 200
-        assert alert(client, ana, "find_me").status_code == 429
+        assert alert(client, ana, "meet_up").status_code == 429
     finally:
         alerts_module.alert_limiter.max_events = 20
 

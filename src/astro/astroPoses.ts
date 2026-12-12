@@ -10,9 +10,10 @@ import type { ShellyActionAnimation, ShellyBaseState } from "../shelly/types";
 
 /**
  * Poses drawn for the astronaut's own body. Anything not listed here uses the
- * shell's pose as it is. `puff` is how inflated the suit is (0 to 1).
+ * shell's pose as it is. `puff` is how fat the suit is (0 to 1); `forearmL` bends
+ * the left elbow, which the shell does not have.
  */
-export type AstroPose = { pose: RigPose; puff: number };
+export type AstroPose = { pose: RigPose; puff: number; forearmL: number };
 
 /** 0 up to 1 between `from` and `peak`, holds, back to 0 between `back` and `to`. */
 function hold(p: number, from: number, peak: number, back: number, to: number) {
@@ -34,49 +35,50 @@ function sip(p: number): RigPose {
   return pose;
 }
 
-export function astroActionPose(action: ShellyActionAnimation, p: number): AstroPose {
-  if (action === "drink_water" || action === "drink_potion") return { pose: sip(p), puff: 0 };
-
-  if (action === "eat_food") {
-    // Blows up like a balloon, wobbles, then lets the air out.
-    const full = hold(p, 0.04, 0.3, 0.72, 0.96);
-    const boing = Math.sin(p * Math.PI * 11) * 0.16 * hold(p, 0.2, 0.34, 0.5, 0.72);
-    const puff = Math.max(0, full + boing);
-    const pose = neutralPose();
-    pose.root.y = -16 * full;
-    pose.root.rot = Math.sin(p * Math.PI * 5) * 5 * full;
-    pose.armL.rot = 48 * full + boing * 40;
-    pose.armR.rot = -48 * full - boing * 40;
-    pose.legL.rot = 14 * full;
-    pose.legR.rot = -14 * full;
-    pose.hat.rot = -boing * 30;
-    pose.shadow.sx = 1 + 0.25 * full;
-    return { pose, puff };
-  }
-
-  return { pose: evaluateActionPose(action, clamp01(p)), puff: 0 };
+/** A jelly wobble that starts at `start` and dies away. */
+function jiggle(p: number, start: number) {
+  const d = p - start;
+  return d > 0 ? Math.sin(d * 90) * Math.exp(-d * 14) : 0;
 }
 
-/** Left alone: looks around for the crew, waves, gives up. Loops every 7 s. */
-function lonely(t: number): RigPose {
+/** Three big gulps, a rounder belly each time, a wobble, then a proud pat. */
+function feast(p: number): AstroPose {
   const pose = neutralPose();
-  const c = (t % 7) / 7;
-  const left = hold(c, 0.02, 0.1, 0.26, 0.34);
-  const right = hold(c, 0.3, 0.38, 0.52, 0.6);
-  const wave = hold(c, 0.6, 0.68, 0.82, 0.9);
-  const sigh = Math.sin(t * 1.8) * 1.5;
+  const back = 1 - smoothstep(0.88, 1, p);
+  const size =
+    (smoothstep(0.05, 0.14, p) * 0.3 + smoothstep(0.26, 0.35, p) * 0.3 + smoothstep(0.47, 0.56, p) * 0.4) * back;
+  const wobble = (jiggle(p, 0.14) * 0.5 + jiggle(p, 0.35) * 0.7 + jiggle(p, 0.56)) * back;
+  const pat = hold(p, 0.62, 0.68, 0.84, 0.9);
 
-  pose.body.y = 6 + sigh - 5 * wave;
-  pose.hat.y = 7 - 7 * Math.max(left, right, wave);
-  pose.hat.rot = 9 * (1 - Math.max(left, right, wave)) - 9 * left + 9 * right;
-  pose.glasses.x = -9 * left + 9 * right;
-  pose.glasses.y = 7 - 7 * Math.max(left, right, wave);
-  pose.armL.rot = -9;
-  pose.armL.y = 5;
-  pose.armR.rot = 9 - 109 * wave;
-  pose.armR.y = 5 * (1 - wave);
-  pose.forearmR.rot = wave * (-30 + Math.sin(t * 11) * 24);
-  return pose;
+  pose.body.y = 6 * size + wobble * 5; // heavier, so he sinks a little
+  pose.legL.rot = 9 * size;
+  pose.legR.rot = -9 * size;
+  pose.armL.rot = 12 * size + wobble * 10;
+  pose.armR.rot = -12 * size - wobble * 10 + 18 * pat;
+  pose.forearmR.rot = pat * (64 + Math.sin(p * 70) * 16);
+  pose.hat.rot = -7 * size + wobble * 7;
+  pose.shadow.sx = 1 + 0.3 * size;
+  return { pose, puff: Math.max(0, size * 0.9 + wobble * 0.14), forearmL: 0 };
+}
+
+export function astroActionPose(action: ShellyActionAnimation, p: number): AstroPose {
+  if (action === "drink_water" || action === "drink_potion") return { pose: sip(p), puff: 0, forearmL: 0 };
+  if (action === "eat_food") return feast(p);
+  return { pose: evaluateActionPose(action, clamp01(p)), puff: 0, forearmL: 0 };
+}
+
+/** Face in both hands, shoulders shaking. */
+function crying(t: number): AstroPose {
+  const pose = neutralPose();
+  const sob = Math.sin(t * 10) * (0.55 + 0.45 * Math.sin(t * 1.3));
+  pose.body.y = 8 + sob * 1.8;
+  pose.body.rot = sob * 0.8;
+  pose.hat.y = 8;
+  pose.hat.rot = sob * 1.6;
+  pose.armR.rot = -143 + sob * 2;
+  pose.forearmR.rot = -80;
+  pose.armL.rot = 143 - sob * 2;
+  return { pose, puff: 0, forearmL: 80 };
 }
 
 /** Barely standing: hunched, head hanging, a stumble now and then. Same shape, no squash. */
@@ -100,16 +102,16 @@ function wrecked(t: number): RigPose {
 }
 
 export function astroStatePose(state: ShellyBaseState, t: number): AstroPose {
-  if (state === "sad") return { pose: lonely(t), puff: 0 };
-  if (state === "low_health") return { pose: wrecked(t), puff: 0 };
+  if (state === "sad") return crying(t);
+  if (state === "low_health") return { pose: wrecked(t), puff: 0, forearmL: 0 };
 
   const pose = evaluateStatePose(state, t);
   if (state === "fat") {
     // Stays round, and the shell's own squash is not needed on top.
     pose.body.sx = 1;
     pose.body.sy = 1;
-    return { pose, puff: 0.55 + Math.sin(t * 2.5) * 0.05 };
+    return { pose, puff: 0.6 + Math.sin(t * 2.5) * 0.05, forearmL: 0 };
   }
   if (state === "hyper") pose.root.y = -30 + Math.sin(t * 7.5) * 6;
-  return { pose, puff: 0 };
+  return { pose, puff: 0, forearmL: 0 };
 }

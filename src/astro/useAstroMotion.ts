@@ -27,6 +27,8 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
   const prop = useRef<SVGGElement | null>(null);
   const torso = useRef<SVGGElement | null>(null);
   const belly = useRef<SVGGElement | null>(null);
+  const foreL = useRef<SVGGElement | null>(null);
+  const foreLRot = useRef(0);
   const puff = useRef(0);
   const current = useRef<RigPose>(neutralPose());
   const stateRef = useRef(state);
@@ -59,20 +61,21 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
       const pose = current.current;
       puff.current = lerp(puff.current, next.puff, alpha);
       const p = puff.current;
+      foreLRot.current = lerp(foreLRot.current, next.forearmL, alpha);
+      foreL.current?.setAttribute("transform", `rotate(${foreLRot.current.toFixed(2)} 98 208)`);
       for (const key of BONE_KEYS) {
         dampBone(pose[key], target[key], alpha);
         // A rounder belly pushes the arms, legs and helmet out of its way.
         const bone = { ...pose[key] };
-        if (key === "armL") bone.x -= 30 * p;
-        if (key === "armR") bone.x += 30 * p;
+        if (key === "armL") bone.x -= 25 * p;
+        if (key === "armR") bone.x += 25 * p;
         if (key === "legL") bone.x -= 7 * p;
         if (key === "legR") bone.x += 7 * p;
-        if (key === "hat") bone.y -= 16 * p;
         bones.current[key]?.setAttribute("transform", boneToSvgTransform(bone, PIVOTS[key]));
       }
       torso.current?.setAttribute(
         "transform",
-        boneToSvgTransform({ x: 0, y: 0, rot: 0, sx: 1 + 0.75 * p, sy: 1 + 0.32 * p }, [160, 194]),
+        boneToSvgTransform({ x: 0, y: 0, rot: 0, sx: 1 + 0.62 * p, sy: 1 + 0.26 * p }, [160, 166]),
       );
       belly.current?.setAttribute("opacity", Math.min(1, p * 2.5).toFixed(2));
       // Whatever is in the hand stays upright while the arm swings.
@@ -89,5 +92,5 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
   const bone = (key: keyof RigPose) => (el: SVGGElement | null) => {
     bones.current[key] = el;
   };
-  return { bone, prop, torso, belly };
+  return { bone, prop, torso, belly, foreL };
 }

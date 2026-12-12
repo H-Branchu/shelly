@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLang } from "../auth/i18n";
 import { SHELLY_ACTIONS, type ShellyActionAnimation, type ShellyBaseState } from "../shelly/types";
 import { AstroRig } from "./AstroRig";
+import { previewName, setAvatarPreview, useAvatarPreview } from "./preview";
 import type { StageFit } from "./scene";
 import "../shelly/ShellyStage.css";
 import "./astro.css";
@@ -11,17 +13,15 @@ type Props = {
   children?: ReactNode;
 };
 
-const LOOKS: ShellyBaseState[] = [
-  "idle", "hyper", "sunburnt", "dry", "sleepy", "sad", "fat", "drunk", "low_health",
-];
-
-/** Test branch: ?act=drink_water (and the rest) replays one action over and over. */
-function useDemoAction(): ShellyActionAnimation | null {
+/** Replays the action being tested over and over, with a short rest between. */
+function useLoopedAction(id: ShellyActionAnimation | null): ShellyActionAnimation | null {
   const [playing, setPlaying] = useState<ShellyActionAnimation | null>(null);
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("act");
-    const meta = SHELLY_ACTIONS.find((a) => a.id === asked);
-    if (!meta) return;
+    const meta = SHELLY_ACTIONS.find((a) => a.id === id);
+    if (!meta) {
+      setPlaying(null);
+      return;
+    }
     let timer = 0;
     const run = (on: boolean) => {
       setPlaying(on ? meta.id : null);
@@ -29,16 +29,17 @@ function useDemoAction(): ShellyActionAnimation | null {
     };
     run(true);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [id]);
   return playing;
 }
 
 /** The astronaut on the Beach Please main stage. Fills its parent. */
 export function AstroStage({ state = "idle", action = null, children }: Props) {
-  // Test branch: add ?look=low_health (or dry, sunburnt, ...) to preview a mood.
-  const look = new URLSearchParams(window.location.search).get("look");
-  const shown = look && LOOKS.includes(look as ShellyBaseState) ? (look as ShellyBaseState) : state;
-  const demo = useDemoAction();
+  const { t } = useLang();
+  // Picked in Settings > Dev tools (or with ?look= / ?act= in the address).
+  const preview = useAvatarPreview();
+  const shown = preview?.kind === "state" ? preview.id : state;
+  const looped = useLoopedAction(preview?.kind === "action" ? preview.id : null);
 
   const host = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<StageFit | null>(null);
@@ -76,8 +77,15 @@ export function AstroStage({ state = "idle", action = null, children }: Props) {
   return (
     <div ref={host} className="shelly-scene shelly-scene-fill astro-scene">
       {failed && <img className="astro-fallback" src="/bplogo-text.svg" alt="" />}
-      {(fit || failed) && <AstroRig state={shown} action={demo ?? action} style={place} />}
+      {(fit || failed) && (
+        <AstroRig state={shown} action={preview?.kind === "action" ? looped : action} style={place} />
+      )}
       {children && <div className="shelly-scene-over">{children}</div>}
+      {preview && (
+        <button type="button" className="astro-preview-chip" onClick={() => setAvatarPreview(null)}>
+          {t("avatarTestStop")}: {previewName(preview)} ✕
+        </button>
+      )}
     </div>
   );
 }

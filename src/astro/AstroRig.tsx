@@ -9,7 +9,7 @@ const TINT: Record<ShellyBaseState, string> = {
   sunburnt: "#ff7a1a",
   dry: "#ffc21a",
   sleepy: "#2a9d5c",
-  sad: "#2f8fff",
+  sad: "#39ff14",
   fat: "#8dff6a",
   drunk: "#b04cff",
   low_health: "#ff2e45",
@@ -73,11 +73,11 @@ function Leg({ x, out }: { x: number; out: number }) {
   );
 }
 
-function Glove({ x, y, side }: { x: number; y: number; side: 1 | -1 }) {
+function Glove({ x, y, side, grip = false }: { x: number; y: number; side: 1 | -1; grip?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${side} 1)`}>
       {[-7.5, -2.5, 2.5, 7.5].map((f) => (
-        <rect key={f} x={f - 2.6} y="6" width="5.2" height="14" rx="2.6" fill="#14171b" stroke={LINE} strokeWidth="1.2" />
+        <rect key={f} x={f - 2.6} y="6" width="5.2" height={grip ? 7 : 14} rx="2.6" fill="#14171b" stroke={LINE} strokeWidth="1.2" />
       ))}
       <rect x="-16" y="0" width="8" height="15" rx="4" transform="rotate(30 -12 6)" fill="#1b1f24" stroke={LINE} strokeWidth="1.2" />
       <rect x="-12" y="-7" width="24" height="20" rx="8" fill="url(#ar-dark)" stroke={LINE} strokeWidth="2" />
@@ -112,19 +112,28 @@ function Prop({ action }: { action: ShellyActionAnimation | null }) {
   return null;
 }
 
-/** The crew walking off into the dark without him. */
-function CrewLeaving() {
+/** The puddle he is standing in. */
+function TearPuddle() {
   return (
     <g>
-      {[[-1, 44, 0], [1, 262, 1.1], [1, 296, 2.3]].map(([side, x, delay]) => (
-        <g key={x} className="ar-leave" style={{ animationDelay: `${delay}s`, "--walk": `${side * 46}px` } as CSSProperties}>
-          <g transform={`translate(${x} 250)`} fill="#8cc8ff">
-            <circle cx="0" cy="-34" r="17" />
-            <rect x="-11" y="-19" width="22" height="30" rx="9" />
-            <rect x="-11" y="6" width="9" height="20" rx="4.5" />
-            <rect x="2" y="6" width="9" height="20" rx="4.5" />
-            <rect x="-9" y="-40" width="18" height="11" rx="5.5" fill="#06121f" />
-          </g>
+      <ellipse className="ar-puddle" cx="160" cy="324" rx="132" ry="12" fill="#2f8fff" opacity="0.8" />
+      <path className="ar-flow" d="M44 322q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" fill="none" stroke="#cfeaff" strokeWidth="2" strokeLinecap="round" strokeDasharray="14 12" />
+    </g>
+  );
+}
+
+/** Two cartoon fountains of tears pouring out from under his hands. */
+function TearRiver() {
+  return (
+    <g fill="none" strokeLinecap="round">
+      {[1, -1].map((side) => (
+        <g key={side} transform={side === 1 ? undefined : "translate(320 0) scale(-1 1)"}>
+          <path d="M130 134C98 122 78 196 76 318" stroke="#07090b" strokeWidth="13" />
+          <path d="M130 134C98 122 78 196 76 318" stroke="#3aa0ff" strokeWidth="9" />
+          <path className="ar-flow" d="M130 134C98 122 78 196 76 318" stroke="#d6eeff" strokeWidth="3" strokeDasharray="10 16" />
+          {[[60, 0], [76, 0.3], [92, 0.6]].map(([x, delay]) => (
+            <circle key={x} className="ar-splash" cx={x} cy="316" r="4" fill="#7cc4ff" style={{ animationDelay: `${delay}s` }} />
+          ))}
         </g>
       ))}
     </g>
@@ -154,6 +163,8 @@ function Wreckage() {
         <path d="M178 204q17-3 14 12t-17 9q-9-13 3-21z" />
         <circle cx="152" cy="212" r="5" />
       </g>
+      <path d="M206 204q16 18 6 46" fill="none" stroke="#111418" strokeWidth="6" strokeLinecap="round" />
+      <path d="M206 204q16 18 6 46" fill="none" stroke="#aab2bb" strokeWidth="3.4" strokeDasharray="2 2.5" />
       <path d="M128 190l9 7-5 6 10 8M186 158l-8 11 7 4-6 10" fill="none" stroke="#14171b" strokeWidth="2" strokeLinejoin="round" />
       <g transform="rotate(-24 176 196)">
         <rect x="163" y="190" width="26" height="12" rx="2" fill="#8d959e" stroke="#07090b" strokeWidth="1.5" />
@@ -176,7 +187,7 @@ function Boosters() {
       <ellipse className="ar-jets" cx="160" cy="348" rx="126" ry="17" fill="var(--tint)" opacity="0.4" />
       {[1, -1].map((side) => (
         <g key={side} transform={side === 1 ? undefined : "translate(320 0) scale(-1 1)"}>
-          <g transform="rotate(20 90 214)">
+          <g transform="translate(90 190) scale(0.88) translate(-90 -190) rotate(20 90 214)">
             <g className="ar-flame">
               <path d="M68 214q-24 62 22 150 46-88 22-150z" fill="var(--tint)" opacity="0.45" />
               <path d="M75 214q-12 50 15 116 27-66 15-116z" fill="var(--tint)" />
@@ -220,15 +231,6 @@ function Effects({ state, action }: { state: ShellyBaseState; action: ShellyActi
           <path d="M252 65v10M252 80v1" strokeWidth="3.5" strokeLinecap="round" />
         </g>
       )}
-      {state === "sad" && (
-        <g>
-          <g fill="none" stroke={GLOW} strokeWidth="3.5" strokeLinecap="round" className="ar-blink">
-            <path d="M248 40q14-12 28 0M254 49q8-7 16 0" />
-            <path d="M246 58l32-30" stroke="#ff2e45" />
-          </g>
-          <circle cx="262" cy="56" r="3.5" fill={GLOW} />
-        </g>
-      )}
       {(state === "drunk" || action === "get_dizzy") && (
         <g className="ar-orbit">
           <ellipse cx="160" cy="28" rx="56" ry="13" fill="none" stroke={GLOW} strokeWidth="2" strokeDasharray="4 8" />
@@ -242,6 +244,11 @@ function Effects({ state, action }: { state: ShellyBaseState; action: ShellyActi
           {[[72, 92], [246, 110], [70, 200]].map(([x, y], i) => (
             <path key={x} d={`M${x + 8} ${y}l-12 18h8l-8 18 20-23h-9l9-13z`} className="ar-blink" style={{ animationDelay: `${i * 0.2}s` }} />
           ))}
+        </g>
+      )}
+      {action === "eat_food" && (
+        <g className="ar-buckle">
+          <rect x="151" y="218" width="18" height="14" rx="3" fill="#c9a24a" stroke={LINE} strokeWidth="1.5" />
         </g>
       )}
       {action === "burp" && (
@@ -263,9 +270,11 @@ type Props = {
 
 /** A detailed 2D astronaut built as a jointed puppet, so every part can move. */
 export function AstroRig({ state, action, style }: Props) {
-  const { bone, prop, torso, belly } = useAstroMotion(state, action);
+  const { bone, prop, torso, belly, foreL } = useAstroMotion(state, action);
   const jets = state === "hyper" || action === "energy_boost";
   const broken = state === "low_health";
+  const sad = state === "sad";
+  const holding = action === "drink_water" || action === "drink_potion";
 
   return (
     <svg
@@ -313,7 +322,7 @@ export function AstroRig({ state, action, style }: Props) {
         <ellipse cx="160" cy="321" rx="72" ry="10" fill="#000" opacity="0.7" />
       </g>
 
-      {state === "sad" && <CrewLeaving />}
+      {sad && <TearPuddle />}
 
       <g ref={bone("root")}>
         <g ref={bone("legL")}>
@@ -395,6 +404,15 @@ export function AstroRig({ state, action, style }: Props) {
                 <circle cx={x} cy="96" r="3.5" fill="url(#ar-metal)" />
               </g>
             ))}
+            {broken && (
+              <g>
+                <path d="M196 30l12 9M203 26l9 12M111 132l9 8" stroke="#59616a" strokeWidth="2.5" strokeLinecap="round" />
+                <g transform="rotate(-32 122 52)" fill="#d9c9a3" stroke={LINE} strokeWidth="1.2">
+                  <rect x="108" y="48" width="28" height="9" rx="2" />
+                  <rect x="117.5" y="38.5" width="9" height="28" rx="2" />
+                </g>
+              </g>
+            )}
             <g ref={bone("glasses")}>
               <path d={VISOR} fill="url(#ar-glass)" stroke={LINE} strokeWidth="9" />
               <path d={VISOR} fill="none" stroke="#c9a24a" strokeWidth="4.5" />
@@ -408,9 +426,6 @@ export function AstroRig({ state, action, style }: Props) {
                 <circle cx="186" cy="74" r="2" fill="#fff" opacity="0.5" />
                 <rect className="ar-glint" x="70" y="40" width="16" height="120" fill="#fff" opacity="0.2" />
                 {broken && <BrokenGlass />}
-                {state === "sad" && (
-                  <path className="ar-tear" d="M141 100q-6 10 0 13t0-13z" fill="#7cc4ff" />
-                )}
                 {state === "sleepy" && <rect x="112" y="48" width="96" height="44" fill="#000" opacity="0.6" />}
               </g>
             </g>
@@ -422,11 +437,13 @@ export function AstroRig({ state, action, style }: Props) {
             {[0.5, 0.64, 0.78].map((at) => (
               <Ring key={at} from={[116, 172]} to={[98, 208]} at={at} width={26} />
             ))}
-            <Segment from={[98, 208]} to={[91, 236]} width={23} />
-            <Ring from={[98, 208]} to={[91, 236]} at={0.8} width={24} metal />
-            <Glove x={90} y={247} side={1} />
             <circle cx="117" cy="169" r="17" fill="url(#ar-helmet)" stroke={LINE} strokeWidth="2" />
             <path d="M103 176q14 9 27-1" fill="none" stroke="#1c2127" strokeWidth="3.5" />
+            <g ref={foreL}>
+              <Segment from={[98, 208]} to={[91, 236]} width={23} />
+              <Ring from={[98, 208]} to={[91, 236]} at={0.8} width={24} metal />
+              <Glove x={90} y={247} side={1} />
+            </g>
           </g>
 
           {/* right arm: shoulder and elbow, so the hand can reach the visor */}
@@ -435,24 +452,26 @@ export function AstroRig({ state, action, style }: Props) {
             {[0.5, 0.64, 0.78].map((at) => (
               <Ring key={at} from={[204, 172]} to={[222, 208]} at={at} width={26} />
             ))}
+            <circle cx="203" cy="169" r="17" fill="url(#ar-helmet)" stroke={LINE} strokeWidth="2" />
+            <path d="M217 176q-14 9-27-1" fill="none" stroke="#1c2127" strokeWidth="3.5" />
             <g ref={bone("forearmR")}>
               <Segment from={[222, 208]} to={[229, 236]} width={23} />
               <Ring from={[222, 208]} to={[229, 236]} at={0.8} width={24} metal />
-              <Glove x={230} y={247} side={-1} />
               <g ref={prop}>
-                <g transform="translate(0 -4)">
+                <g transform="translate(0 -8)">
                   <Prop action={action} />
                 </g>
               </g>
+              <Glove x={230} y={247} side={-1} grip={holding} />
             </g>
-            <circle cx="203" cy="169" r="17" fill="url(#ar-helmet)" stroke={LINE} strokeWidth="2" />
-            <path d="M217 176q-14 9-27-1" fill="none" stroke="#1c2127" strokeWidth="3.5" />
           </g>
 
           {broken && <Wreckage />}
           <Effects state={state} action={action} />
         </g>
       </g>
+
+      {sad && <TearRiver />}
     </svg>
   );
 }

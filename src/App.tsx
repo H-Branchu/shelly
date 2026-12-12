@@ -31,6 +31,7 @@ import { isWrappedUnlocked, WRAPPED_PREVIEW } from "./share/wrappedGate";
 import type { MascotStatus } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
 import { AstroStage } from "./astro/AstroStage";
+import { AvatarTestPanel } from "./astro/AvatarTestPanel";
 import { useAvatarVitals } from "./shelly/useAvatarVitals";
 import { Clock } from "./ui/Clock";
 import { Panel } from "./ui/Panel";
@@ -412,6 +413,8 @@ function App() {
           })}
         </ul>
       </Panel>
+
+      <AvatarTestPanel onPick={() => setTab("home")} />
     </main>
     {tabBar}
     </>

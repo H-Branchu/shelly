@@ -92,26 +92,6 @@
   80%, 100% { transform: scaleY(0.2); }
 }
 
-.ar-leave {
-  animation: ar-leave 4.5s ease-in infinite both;
-}
-
-@keyframes ar-leave {
-  0% { opacity: 0; translate: 0 0; scale: 1; }
-  20% { opacity: 0.85; }
-  100% { opacity: 0; translate: var(--walk) -18px; scale: 1; }
-}
-
-.ar-tear {
-  animation: ar-tear 2.4s ease-in infinite;
-}
-
-@keyframes ar-tear {
-  0% { opacity: 0; translate: 0 -4px; }
-  25% { opacity: 1; }
-  100% { opacity: 0; translate: 0 22px; }
-}
-
 /* a slow red warning, not a strobe */
 .ar-alarm {
   animation: ar-alarm 1.6s ease-in-out infinite alternate;
@@ -161,4 +141,99 @@
 @keyframes ar-ember {
   from { opacity: 1; translate: 0 0; }
   to { opacity: 0; translate: -14px 52px; }
+}
+
+/* --- tears, the popped buckle, and the dev-tools test buttons -------------- */
+
+.ar-flow {
+  animation: ar-flow 0.7s linear infinite;
+}
+
+@keyframes ar-flow {
+  to { stroke-dashoffset: -26; }
+}
+
+.ar-puddle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ar-puddle 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes ar-puddle {
+  from { transform: scaleX(0.86); }
+  to { transform: scaleX(1); }
+}
+
+.ar-splash {
+  animation: ar-splash 0.9s ease-out infinite both;
+}
+
+@keyframes ar-splash {
+  0% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 0 -22px; }
+}
+
+.ar-buckle {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ar-buckle 0.7s ease-out 0.95s both;
+}
+
+@keyframes ar-buckle {
+  0% { opacity: 1; translate: 0 0; rotate: 0deg; }
+  100% { opacity: 0; translate: 90px -70px; rotate: 540deg; }
+}
+
+.astro-preview-chip {
+  position: absolute;
+  z-index: 6;
+  left: 10px;
+  bottom: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--neon, #39ff14);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--neon, #39ff14);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.avatar-test-hint {
+  margin: 0 0 10px;
+  opacity: 0.7;
+  font-size: 0.85rem;
+}
+
+.avatar-test-head {
+  margin: 14px 0 8px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.avatar-test-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avatar-test-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--hairline, #2a2f2a);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.avatar-test-btn.on {
+  border-color: var(--neon, #39ff14);
+  color: var(--neon, #39ff14);
 }

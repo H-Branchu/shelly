@@ -218,7 +218,10 @@ function App() {
     return (
       <>
         <main className="home-full">
-          <AstroStage state={evaluation.baseState} action={activeAction}>
+          {/* The phone-status-bar band: time, Shelly's HP, battery, goal and
+              steps live at the very top of the screen, in their own strip
+              instead of floating over the scene art (issue #88). */}
+          <header className="home-statusbar">
             <Clock />
             <span className="home-chips">
               <span
@@ -251,7 +254,8 @@ function App() {
                 </span>
               )}
             </span>
-          </AstroStage>
+          </header>
+          <AstroStage state={evaluation.baseState} action={activeAction} />
           <div className="home-bottom">
             <div className="home-alerts">
               <AlertBar />

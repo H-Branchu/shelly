@@ -4,6 +4,7 @@ import { api, wristbandApi, type StatsUpdate } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { usePermissions } from "../permissions/PermissionsContext";
 import { queryPhoneActivity } from "../phoneActivity";
+import { setSleepHours } from "../shelly/sleepSignal";
 import {
   buildStatsUpdate,
   SLEEP_WINDOW_MS,
@@ -69,6 +70,8 @@ export function StatsAutoSync() {
     const tick = async () => {
       const [steps, sleepHours, waterMl] = await Promise.all([readSteps(), readSleep(), readWater()]);
       if (stopped) return;
+      // Shelly reads last night's sleep from the phone, signal or not.
+      if (sleepHours !== null) setSleepHours(sleepHours, Date.now());
       const sources: StatsSources = { steps, sleepHours, waterMl };
       const update = buildStatsUpdate(sources, last.current);
       if (!update) return;

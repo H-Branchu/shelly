@@ -35,14 +35,15 @@
 
 .rw-today {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.8rem;
+  gap: 0.7rem;
+  padding: 1.1rem;
   background: var(--sun-soft);
   border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
 }
 
 .rw-today-head {
+  font-size: 1.15rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -50,8 +51,9 @@
 }
 
 .rw-badge {
-  min-width: 3.2rem;
-  padding: 0.15rem 0.55rem;
+  min-width: 4rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 1.15rem;
   border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   background: var(--white);
@@ -70,7 +72,7 @@
 
 .rw-bar {
   position: relative;
-  height: 14px;
+  height: 24px;
   background: var(--white);
   border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
@@ -103,14 +105,15 @@
 .rw-prize {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.7rem;
+  font-size: 1.05rem;
   font-weight: 600;
 }
 
 .rw-prize img,
 .rw-code img {
-  width: 40px;
-  height: 40px;
+  width: 56px;
+  height: 56px;
   flex: none;
   object-fit: contain;
   background: var(--white);
@@ -123,8 +126,8 @@
 
 .rw-days {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.35rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -133,19 +136,24 @@
 .rw-day {
   display: grid;
   justify-items: center;
-  gap: 0.15rem;
-  padding: 0.4rem 0.15rem;
+  gap: 0.3rem;
+  padding: 0.7rem 0.2rem;
   background: var(--paper);
   border: var(--stroke-ctl) solid var(--ink-faint);
   border-radius: var(--r-ctl);
   text-align: center;
-  font-size: 0.72rem;
+  font-size: 0.85rem;
 }
 
 .rw-day img {
-  width: 28px;
-  height: 28px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
+}
+
+/* Five days in two columns: the odd one out gets the whole row. */
+.rw-day:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .rw-day-n {
@@ -153,13 +161,13 @@
 }
 
 .rw-day-goal {
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size: 1.3rem;
+  font-weight: 800;
 }
 
 .rw-day-status {
   color: var(--ink-soft);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   line-height: 1.1;
 }
 

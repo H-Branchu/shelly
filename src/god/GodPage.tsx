@@ -3,6 +3,7 @@ import {
   ApiError,
   godApi,
   NetworkError,
+  type GodBulk,
   type GodOverride,
   type GodPurchase,
   type GodPurchaseKind,
@@ -37,10 +38,42 @@ const VITAL_FIELDS: VitalField[] = [
 ];
 
 const SHIFTS = [
+  { label: "-1h", ms: -3_600_000 },
   { label: "+1h", ms: 3_600_000 },
   { label: "+6h", ms: 6 * 3_600_000 },
   { label: "+12h", ms: 12 * 3_600_000 },
-  { label: "-1h", ms: -3_600_000 },
+];
+
+// One click to put Shelly in a state. Values follow src/shelly/avatarEngine.ts.
+const SCENARIOS: { id: string; label: StringKey; hint: StringKey; pins: GodOverride }[] = [
+  {
+    id: "thriving",
+    label: "godScThriving",
+    hint: "godScThrivingHint",
+    pins: {
+      uv_index: 3,
+      uv_exposure_minutes: 0,
+      in_shade: true,
+      water_purchases: 3,
+      minutes_since_last_water: 10,
+      food_recent: 0,
+      crew_split_minutes: 0,
+    },
+  },
+  {
+    id: "sunburnt",
+    label: "godScSunburnt",
+    hint: "godScSunburntHint",
+    pins: { uv_index: 9, uv_exposure_minutes: 60, in_shade: false },
+  },
+  {
+    id: "dehydrated",
+    label: "godScDehydrated",
+    hint: "godScDehydratedHint",
+    pins: { water_purchases: 0, minutes_since_last_water: 120 },
+  },
+  { id: "crew", label: "godScCrew", hint: "godScCrewHint", pins: { crew_split_minutes: 45 } },
+  { id: "stuffed", label: "godScStuffed", hint: "godScStuffedHint", pins: { food_recent: 3 } },
 ];
 
 function errorKey(err: unknown): StringKey {
@@ -68,6 +101,7 @@ export function GodPage() {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [setTo, setSetTo] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(
     async (k: string) => {
@@ -100,14 +134,25 @@ export function GodPage() {
     return () => window.clearInterval(id);
   }, [key, load]);
 
-  async function run(action: () => Promise<unknown>) {
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 2_500);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+
+  async function run(action: () => Promise<unknown>, done: StringKey = "godApplied") {
     try {
       await action();
       await load(key);
+      setNotice(t(done));
     } catch (err) {
       setError(errorKey(err));
     }
   }
+
+  /** Runs a bulk action on the current selection (buttons are disabled when it is empty). */
+  const onSelection = (body: Omit<GodBulk, "user_ids">, done?: StringKey) =>
+    void run(() => godApi.bulk(key, { user_ids: ids, ...body }), done);
 
   const ids = useMemo(() => [...selected], [selected]);
   const toggle = (id: number) =>
@@ -172,6 +217,8 @@ export function GodPage() {
   }
 
   const festivalTime = new Date(now + offsetMs);
+  const none = ids.length === 0;
+  const fineTuneCount = Object.keys(vitalsOverride()).length;
 
   return (
     <main className="home god">
@@ -199,166 +246,217 @@ export function GodPage() {
       <Panel tone="sun" title={t("godClockTitle")}>
         <p className="god-clock">
           <strong>{festivalTime.toLocaleString()}</strong>
-          {offsetMs !== 0 && <span className="muted"> ({offsetMs > 0 ? "+" : ""}{(offsetMs / 3_600_000).toFixed(1)}h)</span>}
+          {offsetMs !== 0 ? (
+            <span className="god-clock-tag god-clock-fake">
+              {t("godClockShifted")} {offsetMs > 0 ? "+" : ""}
+              {(offsetMs / 3_600_000).toFixed(1)}h
+            </span>
+          ) : (
+            <span className="god-clock-tag">{t("godClockIsReal")}</span>
+          )}
         </p>
         <div className="btn-row">
-          {SHIFTS.map((s) => (
+          <span className="god-row-label">{t("godClockSkip")}</span>
+          {SHIFTS.map((sh) => (
             <button
-              key={s.label}
+              key={sh.label}
               type="button"
-              onClick={() => void run(() => godApi.setClock(key, { offset_ms: offsetMs + s.ms }))}
+              onClick={() => void run(() => godApi.setClock(key, { offset_ms: offsetMs + sh.ms }))}
             >
-              {s.label}
+              {sh.label}
             </button>
           ))}
-          <input
-            type="datetime-local"
-            value={setTo}
-            onChange={(e) => setSetTo(e.currentTarget.value)}
-            aria-label={t("godClockSet")}
-          />
           <button
             type="button"
-            disabled={!setTo}
-            onClick={() => void run(() => godApi.setClock(key, { set_to: new Date(setTo).toISOString() }))}
+            disabled={offsetMs === 0}
+            onClick={() => void run(() => godApi.setClock(key, { offset_ms: 0 }))}
           >
-            {t("godClockSet")}
-          </button>
-          <button type="button" onClick={() => void run(() => godApi.setClock(key, { offset_ms: 0 }))}>
             {t("godClockReal")}
           </button>
         </div>
+        <details className="god-more">
+          <summary>{t("godClockJump")}</summary>
+          <div className="btn-row">
+            <input
+              type="datetime-local"
+              value={setTo}
+              onChange={(e) => setSetTo(e.currentTarget.value)}
+              aria-label={t("godClockJump")}
+            />
+            <button
+              type="button"
+              disabled={!setTo}
+              onClick={() => void run(() => godApi.setClock(key, { set_to: new Date(setTo).toISOString() }))}
+            >
+              {t("godClockSet")}
+            </button>
+          </div>
+        </details>
       </Panel>
 
-      <div className="god-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={view === "table"} onClick={() => setView("table")}>
-          {t("godTabTable")}
-        </button>
-        <button type="button" role="tab" aria-selected={view === "map"} onClick={() => setView("map")}>
-          {t("godTabMap")}
-        </button>
-        <span className="muted">
-          {selected.size} {t("godSelected")}
+      <div className="god-selbar" role="status">
+        <span className="god-selcount">
+          <strong>{selected.size}</strong> / {users.length} {t("godSelected")}
         </span>
-        <button type="button" onClick={() => setSelected(new Set(users.map((u) => u.user_id)))}>
-          {t("godSelectAll")}
-        </button>
-        <button type="button" onClick={() => setSelected(new Set())}>
-          {t("godSelectNone")}
-        </button>
+        <span className="god-selbar-actions">
+          <button type="button" onClick={() => setSelected(new Set(users.map((u) => u.user_id)))}>
+            {t("godSelectAll")}
+          </button>
+          <button type="button" disabled={none} onClick={() => setSelected(new Set())}>
+            {t("godSelectNone")}
+          </button>
+        </span>
+        {notice && (
+          <span className="god-toast" aria-live="polite">
+            ✓ {notice}
+          </span>
+        )}
       </div>
 
-      {view === "table" ? (
-        <Panel tone="peach" title={t("godTabTable")}>
-          {users.length === 0 ? (
+      <Panel
+        tone="peach"
+        title={`1 · ${t("godStepPick")}`}
+        action={
+          <span className="god-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={view === "table"} onClick={() => setView("table")}>
+              {t("godTabTable")}
+            </button>
+            <button type="button" role="tab" aria-selected={view === "map"} onClick={() => setView("map")}>
+              {t("godTabMap")}
+            </button>
+          </span>
+        }
+      >
+        {view === "table" ? (
+          users.length === 0 ? (
             <p className="muted">{t("godNoUsers")}</p>
           ) : (
-            <div className="god-scroll">
-              <table className="stats-table god-table">
-                <thead>
-                  <tr>
-                    <th />
-                    <th>{t("godColUser")}</th>
-                    <th>{t("godColSteps")}</th>
-                    <th>{t("godColSleep")}</th>
-                    <th>{t("godColWater")}</th>
-                    <th>{t("godColPins")}</th>
-                    <th>{t("godColBuy")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((u) => (
-                    <UserRow
-                      key={u.user_id}
-                      user={u}
-                      checked={selected.has(u.user_id)}
-                      onToggle={() => toggle(u.user_id)}
-                      onSet={(o) => void run(() => godApi.setOverride(key, u.user_id, o))}
-                      onClear={() => void run(() => godApi.clearOverride(key, u.user_id))}
-                      onBuy={(kind) => void run(() => godApi.buy(key, u.user_id, kind))}
-                      t={t}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
-      ) : (
-        <Panel tone="mint" title={t("godTabMap")}>
-          <p className="muted">{t("godMapHint")}</p>
-          <GodMap
-            users={users}
-            selected={selected}
-            onToggle={toggle}
-            onMove={(userIds, lat, lon) =>
-              void run(() => godApi.bulk(key, { user_ids: userIds, move: { lat, lon } }))
-            }
-          />
-          {users.some((u) => u.lat === null) && (
-            <p className="muted">
-              {t("godOffMap")}: {users.filter((u) => u.lat === null).map((u) => u.display_name).join(", ")}
-            </p>
-          )}
-        </Panel>
-      )}
+            <>
+              <p className="muted">{t("godPickHint")}</p>
+              <ul className="god-users">
+                {users.map((u) => (
+                  <UserCard
+                    key={u.user_id}
+                    user={u}
+                    checked={selected.has(u.user_id)}
+                    onToggle={() => toggle(u.user_id)}
+                    onSet={(o) => void run(() => godApi.setOverride(key, u.user_id, o))}
+                    onClear={() => void run(() => godApi.clearOverride(key, u.user_id))}
+                    onBuy={(kind) => void run(() => godApi.buy(key, u.user_id, kind))}
+                    t={t}
+                  />
+                ))}
+              </ul>
+            </>
+          )
+        ) : (
+          <>
+            <p className="muted">{t("godMapHint")}</p>
+            <GodMap
+              users={users}
+              selected={selected}
+              onToggle={toggle}
+              onMove={(userIds, lat, lon) =>
+                void run(() => godApi.bulk(key, { user_ids: userIds, move: { lat, lon } }))
+              }
+            />
+            {users.some((u) => u.lat === null) && (
+              <p className="muted">
+                {t("godOffMap")}: {users.filter((u) => u.lat === null).map((u) => u.display_name).join(", ")}
+              </p>
+            )}
+          </>
+        )}
+      </Panel>
 
-      <Panel tone="lav" title={t("godVitalsTitle")}>
-        <div className="god-fields">
-          {VITAL_FIELDS.map((f) => (
-            <label key={f.key} className="field">
-              <span>{t(f.label)}</span>
-              {f.bool ? (
-                <select
-                  value={fields[f.key] ?? ""}
-                  onChange={(e) => setFields({ ...fields, [f.key]: e.currentTarget.value })}
-                >
-                  <option value="">{t("godKeep")}</option>
-                  <option value="yes">{t("godYes")}</option>
-                  <option value="no">{t("godNo")}</option>
-                </select>
-              ) : (
-                <input
-                  type="number"
-                  min={0}
-                  step={f.step ?? 1}
-                  placeholder={t("godKeep")}
-                  value={fields[f.key] ?? ""}
-                  onChange={(e) => setFields({ ...fields, [f.key]: e.currentTarget.value })}
-                />
-              )}
-            </label>
+      <Panel tone="lav" title={`2 · ${t("godStepDo")}`}>
+        {none && <p className="god-needpick">{t("godNeedPick")}</p>}
+
+        <h3 className="god-h">{t("godScenariosTitle")}</h3>
+        <div className="god-scenarios">
+          {SCENARIOS.map((sc) => (
+            <button key={sc.id} type="button" disabled={none} onClick={() => onSelection({ override: sc.pins })}>
+              <strong>{t(sc.label)}</strong>
+              <small>{t(sc.hint)}</small>
+            </button>
           ))}
         </div>
+
+        <h3 className="god-h">{t("godBuyTitle")}</h3>
         <div className="btn-row">
-          <button
-            type="button"
-            disabled={ids.length === 0 || Object.keys(vitalsOverride()).length === 0}
-            onClick={() => void run(() => godApi.bulk(key, { user_ids: ids, override: vitalsOverride() }))}
-          >
-            {t("godApply")}
-          </button>
-          <button
-            type="button"
-            disabled={ids.length === 0}
-            onClick={() => void run(() => godApi.bulk(key, { user_ids: ids, clear_override: true }))}
-          >
-            {t("godClearPins")}
-          </button>
           {BUY.map((b) => (
             <button
               key={b.kind}
               type="button"
-              disabled={ids.length === 0}
-              onClick={() => void run(() => godApi.bulk(key, { user_ids: ids, purchase: { kind: b.kind } }))}
+              disabled={none}
+              onClick={() => onSelection({ purchase: { kind: b.kind } })}
             >
-              {t(b.label)}
+              + {t(b.label)}
             </button>
           ))}
+        </div>
+
+        <details className="god-more">
+          <summary>
+            {t("godFineTune")}
+            {fineTuneCount > 0 ? ` (${fineTuneCount})` : ""}
+          </summary>
+          <p className="muted">{t("godFineTuneHint")}</p>
+          <div className="god-fields">
+            {VITAL_FIELDS.map((f) => (
+              <label key={f.key} className="field">
+                <span>{t(f.label)}</span>
+                {f.bool ? (
+                  <select
+                    value={fields[f.key] ?? ""}
+                    onChange={(e) => setFields({ ...fields, [f.key]: e.currentTarget.value })}
+                  >
+                    <option value="">{t("godKeep")}</option>
+                    <option value="yes">{t("godYes")}</option>
+                    <option value="no">{t("godNo")}</option>
+                  </select>
+                ) : (
+                  <input
+                    type="number"
+                    min={0}
+                    step={f.step ?? 1}
+                    placeholder={t("godKeep")}
+                    value={fields[f.key] ?? ""}
+                    onChange={(e) => setFields({ ...fields, [f.key]: e.currentTarget.value })}
+                  />
+                )}
+              </label>
+            ))}
+          </div>
+          <div className="btn-row">
+            <button
+              type="button"
+              disabled={none || fineTuneCount === 0}
+              onClick={() => {
+                onSelection({ override: vitalsOverride() });
+                setFields({});
+              }}
+            >
+              {t("godApply")}
+            </button>
+            <button type="button" disabled={fineTuneCount === 0} onClick={() => setFields({})}>
+              {t("godResetForm")}
+            </button>
+          </div>
+        </details>
+
+        <h3 className="god-h">{t("godUndoTitle")}</h3>
+        <div className="btn-row">
+          <button type="button" disabled={none} onClick={() => onSelection({ clear_override: true })}>
+            {t("godClearPins")}
+          </button>
           <button
             type="button"
-            disabled={ids.length === 0}
-            onClick={() => void run(() => godApi.bulk(key, { user_ids: ids, delete_purchases: true }))}
+            className="god-danger"
+            disabled={none}
+            onClick={() => {
+              if (window.confirm(t("godConfirmDeletePurchases"))) onSelection({ delete_purchases: true });
+            }}
           >
             {t("godDeleteAllPurchases")}
           </button>
@@ -389,7 +487,7 @@ export function GodPage() {
   );
 }
 
-function UserRow({
+function UserCard({
   user,
   checked,
   onToggle,
@@ -408,50 +506,68 @@ function UserRow({
 }) {
   const pinCount = Object.keys(user.pins).length;
   return (
-    <tr>
-      <td>
-        <input type="checkbox" checked={checked} onChange={onToggle} aria-label={user.display_name} />
-      </td>
-      <td>
-        <strong>{user.display_name}</strong>
-        <br />
-        <small className="muted">@{user.username}</small>
-      </td>
-      <NumberCell value={user.steps} pinned={"steps" in user.pins} onCommit={(v) => onSet({ steps: v })} />
-      <NumberCell
-        value={user.sleep_hours}
-        step={0.5}
-        pinned={"sleep_hours" in user.pins}
-        onCommit={(v) => onSet({ sleep_hours: v })}
-      />
-      <NumberCell value={user.water_ml} pinned={"water_ml" in user.pins} onCommit={(v) => onSet({ water_ml: v })} />
-      <td>
-        {pinCount > 0 ? (
-          <button type="button" title={JSON.stringify(user.pins)} onClick={onClear}>
-            {pinCount} ✕
+    <li className={`god-user${checked ? " god-user-on" : ""}`}>
+      <label className="god-user-head">
+        <input type="checkbox" checked={checked} onChange={onToggle} />
+        <span className="god-user-name">
+          <strong>{user.display_name}</strong>
+          <small className="muted">@{user.username}</small>
+        </span>
+        {pinCount > 0 && (
+          <button
+            type="button"
+            className="god-pinbadge"
+            title={JSON.stringify(user.pins)}
+            onClick={(e) => {
+              e.preventDefault();
+              onClear();
+            }}
+          >
+            {pinCount} {t("godPinned")} ✕
           </button>
-        ) : (
-          <span className="muted">—</span>
         )}
-      </td>
-      <td className="god-buy">
+      </label>
+      <div className="god-user-nums">
+        <NumberField
+          label={t("godColSteps")}
+          value={user.steps}
+          pinned={"steps" in user.pins}
+          onCommit={(v) => onSet({ steps: v })}
+        />
+        <NumberField
+          label={t("godColSleep")}
+          value={user.sleep_hours}
+          step={0.5}
+          pinned={"sleep_hours" in user.pins}
+          onCommit={(v) => onSet({ sleep_hours: v })}
+        />
+        <NumberField
+          label={t("godColWater")}
+          value={user.water_ml}
+          pinned={"water_ml" in user.pins}
+          onCommit={(v) => onSet({ water_ml: v })}
+        />
+      </div>
+      <div className="god-buy">
         {BUY.map((b) => (
-          <button key={b.kind} type="button" title={t(b.label)} onClick={() => onBuy(b.kind)}>
-            {t(b.label)}
+          <button key={b.kind} type="button" onClick={() => onBuy(b.kind)}>
+            + {t(b.label)}
           </button>
         ))}
-      </td>
-    </tr>
+      </div>
+    </li>
   );
 }
 
 /** Edit-in-place number: commits on blur or Enter, so typing never fires a request per key. */
-function NumberCell({
+function NumberField({
+  label,
   value,
   pinned,
   step = 1,
   onCommit,
 }: {
+  label: string;
   value: number;
   pinned: boolean;
   step?: number;
@@ -465,7 +581,8 @@ function NumberCell({
     setDraft(null);
   };
   return (
-    <td>
+    <label className="god-numfield">
+      <span>{label}</span>
       <input
         className={`god-num${pinned ? " god-pinned" : ""}`}
         type="number"
@@ -476,6 +593,6 @@ function NumberCell({
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
-    </td>
+    </label>
   );
 }

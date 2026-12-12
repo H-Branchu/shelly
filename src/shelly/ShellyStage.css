@@ -52,10 +52,3 @@
   /* Stand on the sand just above the panel. */
   margin-bottom: 0.75rem;
 }
-
-.shelly-scene-fill .shelly-scene-over {
-  top: calc(10px + env(safe-area-inset-top, 0px));
-  /* Landscape cutouts sit on the sides too (the app runs edge to edge). */
-  left: calc(10px + env(safe-area-inset-left, 0px));
-  right: calc(10px + env(safe-area-inset-right, 0px));
-}

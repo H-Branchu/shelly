@@ -416,6 +416,9 @@ class AvatarVitals(SQLModel, table=True):
     # Festival-clock milliseconds, like the phone's own vitals.
     energy_at_ms: int | None = None
     alcohol_at_ms: int | None = None
+    # Alcohol in the last 2 hours, and last night's sleep (None: unknown).
+    alcohol_recent: int = 0
+    sleep_hours: float | None = None
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -446,6 +449,8 @@ class CrewShelly(SQLModel, table=True):
     crew_split_minutes: int = 0
     energy_at_ms: int | None = None
     alcohol_at_ms: int | None = None
+    alcohol_recent: int = 0
+    sleep_hours: float | None = None
     members_reporting: int = 0
     health_percent: int = 0
     base_state: str = "idle"
@@ -465,6 +470,9 @@ class AvatarVitalsUpdate(SQLModel):
     food_recent: int = Field(ge=0, le=1_000)
     energy_at_ms: int | None = Field(default=None, ge=0)
     alcohol_at_ms: int | None = Field(default=None, ge=0)
+    # Optional, so phones on an older build keep reporting without them.
+    alcohol_recent: int = Field(default=0, ge=0, le=100)
+    sleep_hours: float | None = Field(default=None, ge=0, le=24)
 
 
 class SharedVitalsOut(SQLModel):
@@ -476,6 +484,8 @@ class SharedVitalsOut(SQLModel):
     food_recent: int
     energy_at_ms: int | None
     alcohol_at_ms: int | None
+    alcohol_recent: int = 0
+    sleep_hours: float | None = None
 
 
 class CrewTotalsOut(SQLModel):

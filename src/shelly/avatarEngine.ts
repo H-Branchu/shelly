@@ -9,6 +9,8 @@ import type { ShellyBaseState } from "./types";
  * - Food reaction: >= 3 recent food purchases -> fat (triggers burp action).
  * - Crew separation: group split > 30 minutes -> sad.
  * - Energy drink / Alcohol: 60-minute buff/buzz followed by a 15-minute crash nerf.
+ * - Too drunk: a 3rd alcohol within 2 hours turns the buzz into a dizzy nerf.
+ * - No sleep: under 4 hours last night (screen-off estimate) -> sleepy.
  * - Survival threshold: Shelly can NEVER die (clamped to MIN_HEALTH_FLOOR = 5),
  *   but health must stay >= SURVIVAL_THRESHOLD (60%) for early ticket access.
  */
@@ -17,10 +19,20 @@ export const SURVIVAL_THRESHOLD = 60;
 export const MIN_HEALTH_FLOOR = 5;
 export const BUFF_DURATION_MS = 60 * 60 * 1000; // 1 hour
 export const CRASH_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+/** How far back alcohol counts towards "too drunk", and how many it takes. */
+export const ALCOHOL_WINDOW_MS = 2 * 60 * 60 * 1000;
+export const TOO_DRUNK_DRINKS = 3;
+/** Fewer hours than this last night and Shelly is running on fumes. */
+export const SLEEP_DEPRIVED_HOURS = 4;
 
 export type ActiveBuff = "energy_boost" | "alcohol_buzz";
-export type ActiveNerf = "energy_crash" | "alcohol_crash";
-export type ActiveCondition = "sunburnt" | "dehydrated" | "stuffed" | "crew_split";
+export type ActiveNerf = "energy_crash" | "alcohol_crash" | "too_drunk";
+export type ActiveCondition =
+  | "sunburnt"
+  | "dehydrated"
+  | "stuffed"
+  | "crew_split"
+  | "sleep_deprived";
 
 export interface FestivalVitalsInput {
   uvIndex: number;
@@ -32,6 +44,10 @@ export interface FestivalVitalsInput {
   crewSplitMinutes: number;
   energyDrinkAtMs: number | null;
   alcoholDrinkAtMs: number | null;
+  /** Alcohol bought in the last ALCOHOL_WINDOW_MS (the latest one included). */
+  alcoholDrinksRecent?: number;
+  /** Hours slept last night; null when the phone can't tell (no permission, desktop). */
+  sleepHours?: number | null;
   nowMs: number;
   everDroppedBelowThreshold?: boolean;
 }
@@ -53,12 +69,19 @@ export interface AvatarEvaluation {
     | "energy_crash"
     | "alcohol_buzz"
     | "alcohol_crash"
+    | "too_drunk"
+    | "sleep_deprived"
     | "low_health"
     | "sunburnt"
     | "dehydrated"
     | "crew_split"
     | "stuffed"
     | "thriving";
+}
+
+/** Drinks bought within ALCOHOL_WINDOW_MS before `nowMs` (the phone counts them). */
+export function recentDrinks(drinksAtMs: number[], nowMs: number): number {
+  return drinksAtMs.filter((at) => at <= nowMs && nowMs - at < ALCOHOL_WINDOW_MS).length;
 }
 
 function drinkPhase(
@@ -134,14 +157,29 @@ export function evaluateAvatarState(input: FestivalVitalsInput): AvatarEvaluatio
     health -= 18;
   }
 
-  // 6. Alcohol: 1h buzz, then 15m crash
+  // 6. Alcohol: 1h buzz, then 15m crash. One too many and the buzz is a spin.
   const alcohol = drinkPhase(input.alcoholDrinkAtMs, input.nowMs);
-  if (alcohol.phase === "buff") {
+  const isTooDrunk =
+    alcohol.phase === "buff" && (input.alcoholDrinksRecent ?? 0) >= TOO_DRUNK_DRINKS;
+  if (isTooDrunk) {
+    activeNerfs.push("too_drunk");
+    health -= 12;
+  } else if (alcohol.phase === "buff") {
     activeBuffs.push("alcohol_buzz");
     health += 6;
   } else if (alcohol.phase === "crash") {
     activeNerfs.push("alcohol_crash");
     health -= 15;
+  }
+
+  // 7. Sleep: a short night drains Shelly all day. Unknown sleep changes nothing.
+  const isSleepDeprived =
+    input.sleepHours !== undefined &&
+    input.sleepHours !== null &&
+    input.sleepHours < SLEEP_DEPRIVED_HOURS;
+  if (isSleepDeprived) {
+    conditions.push("sleep_deprived");
+    health -= 14;
   }
 
   // Survival floor: Shelly can NEVER die (clamped between 5% and 100%).
@@ -159,6 +197,9 @@ export function evaluateAvatarState(input: FestivalVitalsInput): AvatarEvaluatio
   } else if (energy.phase === "buff") {
     baseState = "hyper";
     statusCode = "hyper_wings";
+  } else if (isTooDrunk) {
+    baseState = "drunk";
+    statusCode = "too_drunk";
   } else if (alcohol.phase === "buff") {
     baseState = "drunk";
     statusCode = "alcohol_buzz";
@@ -174,6 +215,9 @@ export function evaluateAvatarState(input: FestivalVitalsInput): AvatarEvaluatio
   } else if (isDehydrated) {
     baseState = "dry";
     statusCode = "dehydrated";
+  } else if (isSleepDeprived) {
+    baseState = "sleepy";
+    statusCode = "sleep_deprived";
   } else if (isCrewSplit) {
     baseState = "sad";
     statusCode = "crew_split";
@@ -185,14 +229,14 @@ export function evaluateAvatarState(input: FestivalVitalsInput): AvatarEvaluatio
   const buffRemainingMin =
     energy.phase === "buff"
       ? energy.remainingMin
-      : alcohol.phase === "buff"
+      : alcohol.phase === "buff" && !isTooDrunk
         ? alcohol.remainingMin
         : null;
 
   const crashRemainingMin =
     energy.phase === "crash"
       ? energy.remainingMin
-      : alcohol.phase === "crash"
+      : alcohol.phase === "crash" || isTooDrunk
         ? alcohol.remainingMin
         : null;
 

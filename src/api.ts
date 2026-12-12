@@ -334,6 +334,10 @@ export type AvatarVitalsReport = {
   food_recent: number;
   energy_at_ms: number | null;
   alcohol_at_ms: number | null;
+  /** Alcohol in the last 2 hours. */
+  alcohol_recent: number;
+  /** Last night's sleep; null when the phone can't tell. */
+  sleep_hours: number | null;
 };
 
 /** The crew's Shelly as the server worked it out: what every phone draws. */

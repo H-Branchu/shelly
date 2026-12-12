@@ -29,7 +29,7 @@ interface ShellyStageProps {
   size?: number;
   /** Fill the parent edge to edge and scale Shelly to whatever space there is. */
   fill?: boolean;
-  /** Floats over the scene (status chips and the like). */
+  /** Floats over the scene (the login screen's language switcher, and the like). */
   children?: ReactNode;
   className?: string;
 }

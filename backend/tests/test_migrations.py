@@ -124,3 +124,47 @@ def test_backfill_keeps_chosen_avatars_and_is_stable(engine: Engine) -> None:
     with engine.connect() as conn:
         again = dict(conn.execute(text("SELECT username, avatar_url FROM user")).all())
     assert again == rows
+
+
+# avatarvitals as it was before Shelly knew about sleep and drink counts.
+OLD_AVATAR_VITALS_TABLE = """
+CREATE TABLE avatarvitals (
+    user_id INTEGER NOT NULL,
+    uv_index FLOAT NOT NULL,
+    uv_exposure_minutes INTEGER NOT NULL,
+    in_shade BOOLEAN NOT NULL,
+    water_purchases INTEGER NOT NULL,
+    minutes_since_last_water INTEGER NOT NULL,
+    food_recent INTEGER NOT NULL,
+    energy_at_ms INTEGER,
+    alcohol_at_ms INTEGER,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (user_id)
+)
+"""
+
+
+def test_crew_vitals_get_sleep_and_drink_count(engine: Engine) -> None:
+    make_old_database(engine)
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE user ADD COLUMN avatar_url VARCHAR"))
+        conn.execute(text(OLD_AVATAR_VITALS_TABLE))
+        conn.execute(
+            text(
+                "INSERT INTO avatarvitals VALUES "
+                "(1, 7, 20, 0, 3, 20, 1, NULL, NULL, '2026-01-01 00:00:00')"
+            )
+        )
+        conn.execute(text("PRAGMA user_version = 2"))
+
+    init_db(engine)
+
+    columns = {c["name"] for c in inspect(engine).get_columns("avatarvitals")}
+    assert {"alcohol_recent", "sleep_hours"} <= columns
+    shelly_columns = {c["name"] for c in inspect(engine).get_columns("crewshelly")}
+    assert {"alcohol_recent", "sleep_hours"} <= shelly_columns
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT water_purchases, alcohol_recent, sleep_hours FROM avatarvitals")).one()
+    # Existing reports keep their numbers; the new ones mean "nothing yet".
+    assert tuple(row) == (3, 0, None)
+    assert version(engine) == LATEST_VERSION

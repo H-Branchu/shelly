@@ -92,19 +92,13 @@ function Prop({ action }: { action: ShellyActionAnimation | null }) {
   if (action === "drink_water")
     return (
       <g transform={`translate(${x} ${y})`}>
-        <rect x="-10" y="-24" width="20" height="34" rx="6" fill="#bfe6ff" fillOpacity="0.85" stroke={LINE} strokeWidth="2" />
-        <rect x="-8" y="-10" width="16" height="18" rx="4" fill="#3aa0ff" />
-        <rect x="-6" y="-31" width="12" height="8" rx="2" fill="#2b3036" stroke={LINE} strokeWidth="1.5" />
-        <path d="M-5 -18v22" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
-      </g>
-    );
-  if (action === "eat_food")
-    return (
-      <g transform={`translate(${x} ${y})`} stroke={LINE} strokeWidth="2">
-        <path d="M-18 -4q0-17 18-17t18 17z" fill="#d9953f" />
-        <rect x="-19" y="-4" width="38" height="6" rx="3" fill="#5fbf3a" />
-        <rect x="-18" y="2" width="36" height="8" rx="4" fill="#6b3a22" />
-        <path d="M-17 10h34q0 8-8 8h-18q-8 0-8-8z" fill="#d9953f" />
+        <path d="M2 -12L-7 -40L-19 -47" fill="none" stroke={LINE} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M2 -12L-7 -40L-19 -47" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M-13 -30h28l-4 38q0 4-4 4h-12q-4 0-4-4z" fill="#dff2ff" fillOpacity="0.45" />
+        <path className="ar-water" d="M-11 -20h24l-3 27q0 3-3 3h-12q-3 0-3-3z" fill="#3aa0ff" />
+        <path d="M-13 -30h28l-4 38q0 4-4 4h-12q-4 0-4-4z" fill="none" stroke="#eaf7ff" strokeWidth="2.4" strokeLinejoin="round" />
+        <ellipse cx="1" cy="-30" rx="14" ry="3.5" fill="none" stroke="#fff" strokeWidth="2" />
+        <path d="M-8 -26l2 29" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
       </g>
     );
   if (action === "drink_potion")
@@ -116,6 +110,89 @@ function Prop({ action }: { action: ShellyActionAnimation | null }) {
       </g>
     );
   return null;
+}
+
+/** The crew walking off into the dark without him. */
+function CrewLeaving() {
+  return (
+    <g>
+      {[[-1, 44, 0], [1, 262, 1.1], [1, 296, 2.3]].map(([side, x, delay]) => (
+        <g key={x} className="ar-leave" style={{ animationDelay: `${delay}s`, "--walk": `${side * 46}px` } as CSSProperties}>
+          <g transform={`translate(${x} 250)`} fill="#8cc8ff">
+            <circle cx="0" cy="-34" r="17" />
+            <rect x="-11" y="-19" width="22" height="30" rx="9" />
+            <rect x="-11" y="6" width="9" height="20" rx="4.5" />
+            <rect x="2" y="6" width="9" height="20" rx="4.5" />
+            <rect x="-9" y="-40" width="18" height="11" rx="5.5" fill="#06121f" />
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** A visor full of cracks, with a piece missing. */
+function BrokenGlass() {
+  return (
+    <g>
+      <rect className="ar-alarm" x="112" y="48" width="96" height="94" fill="#ff2e45" />
+      <path d="M184 76l15 3 4 15-12-4-9 5 1-12z" fill="#000" stroke="#fff" strokeWidth="1.2" />
+      <g fill="none" stroke="#fff" strokeLinejoin="round">
+        <path strokeWidth="2.2" d="M184 80l-19-9-9-19M184 80l-23 9-17-2-22 9M184 80l-9 20 4 17-9 22M184 80l13-22 2-12M191 94l12 14 3 18M165 71l-24-3-15-12" />
+        <path strokeWidth="1" opacity="0.85" d="M171 74l1 12 11 12M161 89l6 13 12 15M157 63l15-4 20 6M144 87l3-18 17-11M175 100l16 8 12 0M141 68l-4 20 9 22 24 7" />
+      </g>
+    </g>
+  );
+}
+
+/** Smoke, sparks, scorch marks and a patch: the suit has had enough. */
+function Wreckage() {
+  return (
+    <g>
+      <g fill="#0a0c0e" opacity="0.55">
+        <path d="M126 160q14-6 17 6t-9 14q-12-2-8-20z" />
+        <path d="M178 204q17-3 14 12t-17 9q-9-13 3-21z" />
+        <circle cx="152" cy="212" r="5" />
+      </g>
+      <path d="M128 190l9 7-5 6 10 8M186 158l-8 11 7 4-6 10" fill="none" stroke="#14171b" strokeWidth="2" strokeLinejoin="round" />
+      <g transform="rotate(-24 176 196)">
+        <rect x="163" y="190" width="26" height="12" rx="2" fill="#8d959e" stroke="#07090b" strokeWidth="1.5" />
+        <path d="M167 190v12M185 190v12" stroke="#07090b" />
+      </g>
+      {[[106, 150, 0], [214, 156, 0.9], [112, 140, 1.7]].map(([x, y, delay]) => (
+        <circle key={x} className="ar-smoke" cx={x} cy={y} r="11" fill="#7b838c" style={{ animationDelay: `${delay}s` }} />
+      ))}
+      {[[132, 204, 0], [199, 150, 0.55]].map(([x, y, delay]) => (
+        <path key={x} className="ar-spark" style={{ animationDelay: `${delay}s` }} d={`M${x} ${y}l-9-7M${x} ${y}l11-4M${x} ${y}l-3 12M${x} ${y}l8 8M${x} ${y}l1-12`} stroke="#ffd34d" strokeWidth="2.4" strokeLinecap="round" />
+      ))}
+    </g>
+  );
+}
+
+/** Big side thrusters and the fire coming out of them. */
+function Boosters() {
+  return (
+    <g>
+      <ellipse className="ar-jets" cx="160" cy="348" rx="126" ry="17" fill="var(--tint)" opacity="0.4" />
+      {[1, -1].map((side) => (
+        <g key={side} transform={side === 1 ? undefined : "translate(320 0) scale(-1 1)"}>
+          <g transform="rotate(20 90 214)">
+            <g className="ar-flame">
+              <path d="M68 214q-24 62 22 150 46-88 22-150z" fill="var(--tint)" opacity="0.45" />
+              <path d="M75 214q-12 50 15 116 27-66 15-116z" fill="var(--tint)" />
+              <path d="M82 214q-4 34 8 72 12-38 8-72z" fill="#fff" />
+            </g>
+            <rect x="72" y="160" width="36" height="46" rx="12" fill="url(#ar-metal)" stroke="#07090b" strokeWidth="2" />
+            <path d="M70 204h40l5 14h-50z" fill="url(#ar-dark)" stroke="#07090b" strokeWidth="2" />
+            <rect x="74" y="178" width="32" height="5" fill="var(--tint)" />
+          </g>
+          {[[44, 262, 0], [62, 300, 0.25], [30, 226, 0.4]].map(([x, y, delay]) => (
+            <circle key={y} className="ar-ember" cx={x} cy={y} r="4" fill="var(--tint)" style={{ animationDelay: `${delay}s` }} />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
 }
 
 /** Effects round the helmet, one set per mood or action. */
@@ -137,17 +214,19 @@ function Effects({ state, action }: { state: ShellyBaseState; action: ShellyActi
           ))}
         </g>
       )}
-      {(state === "dry" || state === "low_health") && (
+      {state === "dry" && (
         <g fill={GLOW} stroke={LINE} strokeWidth="2" className="ar-blink">
           <path d="M252 52l20 35h-40z" strokeLinejoin="round" />
           <path d="M252 65v10M252 80v1" strokeWidth="3.5" strokeLinecap="round" />
         </g>
       )}
       {state === "sad" && (
-        <g fill="none" stroke={GLOW} strokeWidth="3.5" strokeLinecap="round">
-          {[10, 20, 30].map((r, i) => (
-            <path key={r} d={`M236 ${58 - r}q${r} 0 ${r} ${r}`} className="ar-blink" style={{ animationDelay: `${i * 0.25}s` }} />
-          ))}
+        <g>
+          <g fill="none" stroke={GLOW} strokeWidth="3.5" strokeLinecap="round" className="ar-blink">
+            <path d="M248 40q14-12 28 0M254 49q8-7 16 0" />
+            <path d="M246 58l32-30" stroke="#ff2e45" />
+          </g>
+          <circle cx="262" cy="56" r="3.5" fill={GLOW} />
         </g>
       )}
       {(state === "drunk" || action === "get_dizzy") && (
@@ -184,8 +263,9 @@ type Props = {
 
 /** A detailed 2D astronaut built as a jointed puppet, so every part can move. */
 export function AstroRig({ state, action, style }: Props) {
-  const { bone, prop } = useAstroMotion(state, action);
+  const { bone, prop, torso, belly } = useAstroMotion(state, action);
   const jets = state === "hyper" || action === "energy_boost";
+  const broken = state === "low_health";
 
   return (
     <svg
@@ -233,6 +313,8 @@ export function AstroRig({ state, action, style }: Props) {
         <ellipse cx="160" cy="321" rx="72" ry="10" fill="#000" opacity="0.7" />
       </g>
 
+      {state === "sad" && <CrewLeaving />}
+
       <g ref={bone("root")}>
         <g ref={bone("legL")}>
           <Leg x={141} out={-1} />
@@ -242,12 +324,7 @@ export function AstroRig({ state, action, style }: Props) {
         </g>
 
         <g ref={bone("body")}>
-          {jets && (
-            <g className="ar-jets" fill={GLOW}>
-              <path d="M108 232q10 36 4 62-18-26-15-62z" />
-              <path d="M212 232q-10 36-4 62 18-26 15-62z" />
-            </g>
-          )}
+          {jets && <Boosters />}
 
           {/* backpack, tanks and antenna */}
           <rect x="100" y="142" width="120" height="92" rx="22" fill="url(#ar-shell)" stroke={LINE} strokeWidth="2" />
@@ -258,11 +335,17 @@ export function AstroRig({ state, action, style }: Props) {
               <rect x={x + 3} y="229" width="12" height="9" rx="2" fill="url(#ar-dark)" />
             </g>
           ))}
-          <path d="M212 146l18-44 10-24" fill="none" stroke="#aeb6bf" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="241" cy="75" r="5" fill={GLOW} className="ar-blink" />
+          <path d={broken ? "M212 146l18-44 24 12" : "M212 146l18-44 10-24"} fill="none" stroke="#aeb6bf" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          {!broken && <circle cx="241" cy="75" r="5" fill={GLOW} className="ar-blink" />}
 
+          <g ref={torso}>
           {/* torso */}
           <path d="M122 152q38-18 76 0l2 46-6 34q-34 12-68 0l-6-34z" fill="url(#ar-suit)" stroke={LINE} strokeWidth="2" />
+          <g ref={belly} opacity="0">
+            <ellipse cx="160" cy="197" rx="41" ry="44" fill="url(#ar-helmet)" stroke={LINE} strokeWidth="2" />
+            <path d="M126 184q-5 16 3 30M194 184q5 16-3 30M140 236q20 8 40 0" fill="none" stroke="#6d7680" strokeWidth="1.5" strokeDasharray="4 3" />
+            <ellipse cx="141" cy="174" rx="9" ry="5" fill="#fff" transform="rotate(-35 141 174)" />
+          </g>
           <path d="M130 196q8 6 4 20M190 196q-8 6-4 20M146 214q14 5 28 0" fill="none" stroke="#8d959e" strokeWidth="1.5" strokeLinecap="round" />
           {/* straps and hoses */}
           <path d="M133 148l6 78M187 148l-6 78" stroke="#171b20" strokeWidth="8" fill="none" />
@@ -272,7 +355,7 @@ export function AstroRig({ state, action, style }: Props) {
           {/* chest unit */}
           <rect x="138" y="168" width="44" height="34" rx="7" fill="url(#ar-dark)" stroke="#6d7680" strokeWidth="1.5" />
           <rect x="143" y="173" width="24" height="12" rx="2.5" fill="#04140a" />
-          <path className="ar-pulse" d="M144 179h5l2-4 4 8 3-6 2 2h6" fill="none" stroke={GLOW} strokeWidth="1.6" strokeLinejoin="round" />
+          <path className="ar-pulse" d={broken ? "M144 179h22" : "M144 179h5l2-4 4 8 3-6 2 2h6"} fill="none" stroke={GLOW} strokeWidth="1.6" strokeLinejoin="round" />
           <circle cx="174" cy="179" r="5" fill="url(#ar-metal)" stroke={LINE} />
           {["#ff2e45", "#ffc21a", "#eef2f5"].map((c, i) => (
             <circle key={c} cx={146 + i * 9} cy="194" r="2.6" fill={c} />
@@ -291,6 +374,8 @@ export function AstroRig({ state, action, style }: Props) {
               <path d={`M${x + 2} 230h11`} stroke="#59626c" strokeWidth="1.5" />
             </g>
           ))}
+
+          </g>
 
           {/* neck ring */}
           <ellipse cx="160" cy="150" rx="39" ry="11" fill="url(#ar-metal)" stroke={LINE} strokeWidth="2" />
@@ -322,8 +407,9 @@ export function AstroRig({ state, action, style }: Props) {
                 <circle cx="129" cy="96" r="3" fill="#fff" opacity="0.7" />
                 <circle cx="186" cy="74" r="2" fill="#fff" opacity="0.5" />
                 <rect className="ar-glint" x="70" y="40" width="16" height="120" fill="#fff" opacity="0.2" />
-                {state === "low_health" && (
-                  <path d="M192 62l-15 22 8 7-17 27M177 84l-15-3M185 91l13 9" fill="none" stroke="#fff" strokeWidth="1.6" />
+                {broken && <BrokenGlass />}
+                {state === "sad" && (
+                  <path className="ar-tear" d="M141 100q-6 10 0 13t0-13z" fill="#7cc4ff" />
                 )}
                 {state === "sleepy" && <rect x="112" y="48" width="96" height="44" fill="#000" opacity="0.6" />}
               </g>
@@ -363,6 +449,7 @@ export function AstroRig({ state, action, style }: Props) {
             <path d="M217 176q-14 9-27-1" fill="none" stroke="#1c2127" strokeWidth="3.5" />
           </g>
 
+          {broken && <Wreckage />}
           <Effects state={state} action={action} />
         </g>
       </g>

@@ -34,8 +34,9 @@ function beam(radius: number) {
       uniform vec3 uColor; uniform float uPower; uniform float uTime;
       varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
       void main() {
-        float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 2.2);
-        float fall = pow(vUv.y, 1.35);
+        // Never hand pow() a negative: one bad pixel is smeared by the glow into a black screen.
+        float edge = pow(max(abs(dot(normalize(vNormal), normalize(vView))), 0.0001), 2.2);
+        float fall = pow(max(vUv.y, 0.0001), 1.35);
         float haze = 0.82 + 0.18 * sin(vUv.y * 17.0 - uTime * 0.8 + sin(vUv.x * 25.0 + uTime * 0.3) * 2.0);
         gl_FragColor = vec4(uColor * edge * fall * haze * uPower * 0.55, 1.0);
       }`,
@@ -61,10 +62,10 @@ function ledWall() {
         vec2 cells = vec2(110.0, 62.0);
         vec2 id = floor(vUv * cells);
         vec2 p = fract(vUv * cells) - 0.5;
-        float dot_ = smoothstep(0.34, 0.2, length(p));
+        float dot_ = 1.0 - smoothstep(0.2, 0.34, length(p));
         vec2 c = (id / cells - 0.5) * vec2(1.78, 1.0);
-        float ring = pow(0.5 + 0.5 * sin(length(c) * 16.0 - uTime * 1.5), 6.0);
-        float vignette = smoothstep(1.0, 0.25, length(c));
+        float ring = pow(max(0.5 + 0.5 * sin(length(c) * 16.0 - uTime * 1.5), 0.0001), 6.0);
+        float vignette = 1.0 - smoothstep(0.25, 1.0, length(c));
         gl_FragColor = vec4(uColor * dot_ * (0.008 + ring * 0.09) * vignette, 1.0);
       }`,
   });
@@ -116,12 +117,11 @@ export function createAstroScene(host: HTMLElement, onFit: (fit: StageFit) => vo
 
   // light on the floor
   scene.add(new THREE.HemisphereLight(0xdfffe0, 0x060a06, 0.35));
-  const rims = [-1, 1].map((side) => {
+  for (const side of [-1, 1]) {
     const rim = new THREE.DirectionalLight(0x39ff14, 2.4);
     rim.position.set(4 * side, 3, -2.5);
     scene.add(rim);
-    return rim;
-  });
+  }
 
   // back of the stage
   const wall = ledWall();
@@ -231,7 +231,11 @@ export function createAstroScene(host: HTMLElement, onFit: (fit: StageFit) => vo
     const y = (height: number) => ((1 - new THREE.Vector3(0, height, 0).project(camera).y) / 2) * h;
     onFit({ floor: h - y(0), unit: (y(0) - y(2.95)) / 2.95 });
   };
-  const observer = new ResizeObserver(resize);
+  // Resizing clears the canvas, so paint again straight away instead of flashing black.
+  const observer = new ResizeObserver(() => {
+    resize();
+    composer.render();
+  });
   observer.observe(host);
   resize();
 
@@ -245,16 +249,10 @@ export function createAstroScene(host: HTMLElement, onFit: (fit: StageFit) => vo
     if (now - last < 31) return;
     last = now;
     const t = clock.getElapsedTime();
-    // One shared, gentle dip in the lights now and then (never fast enough to hurt).
-    const cycle = t % 6;
-    const dip = still ? 1 : cycle > 5.1 && cycle < 5.3 ? 0.55 : cycle > 5.55 && cycle < 5.75 ? 0.7 : 1;
     for (const b of beams) {
       b.cone.rotation.z = b.aim + b.side * (still ? 0 : Math.sin(t * 0.5) * 0.11);
-      b.material.uniforms.uPower.value = dip;
       b.material.uniforms.uTime.value = t;
     }
-    for (const rim of rims) rim.intensity = 2.4 * dip;
-    halo.emissiveIntensity = 0.9 * dip;
     wall.material.uniforms.uTime.value = t;
     dust.rotation.y = Math.sin(t * 0.06) * 0.2;
     dust.position.y = Math.sin(t * 0.25) * 0.15;

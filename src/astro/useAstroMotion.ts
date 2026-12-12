@@ -1,15 +1,7 @@
 import { useEffect, useRef } from "react";
-import {
-  BONE_KEYS,
-  boneToSvgTransform,
-  clamp01,
-  dampBone,
-  evaluateActionPose,
-  evaluateStatePose,
-  neutralPose,
-  type RigPose,
-} from "../shelly/poseEngine";
+import { BONE_KEYS, boneToSvgTransform, dampBone, lerp, neutralPose, type RigPose } from "../shelly/poseEngine";
 import { SHELLY_ACTIONS, type ShellyActionAnimation, type ShellyBaseState } from "../shelly/types";
+import { astroActionPose, astroStatePose } from "./astroPoses";
 
 /**
  * The astronaut moves with the same poses as the shell (poseEngine.ts); only the
@@ -28,19 +20,14 @@ const PIVOTS: Record<keyof RigPose, [number, number]> = {
   shadow: [160, 321],
 };
 
-/** The visor sits higher than the shell's mouth, so hands have further to travel. */
-const REACH: Partial<Record<ShellyActionAnimation, [arm: number, forearm: number]>> = {
-  drink_water: [1.7, 1.6],
-  eat_food: [1.22, 1.1],
-  drink_potion: [1.65, 1.2],
-  become_sleepy: [1.2, 1],
-};
-
 export const HAND: [number, number] = [230, 244];
 
 export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnimation | null) {
   const bones = useRef<Partial<Record<keyof RigPose, SVGGElement | null>>>({});
   const prop = useRef<SVGGElement | null>(null);
+  const torso = useRef<SVGGElement | null>(null);
+  const belly = useRef<SVGGElement | null>(null);
+  const puff = useRef(0);
   const current = useRef<RigPose>(neutralPose());
   const stateRef = useRef(state);
   const actionRef = useRef(action);
@@ -60,28 +47,38 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       const doing = actionRef.current;
-      let target: RigPose;
+      let next;
       if (doing) {
         const duration = SHELLY_ACTIONS.find((a) => a.id === doing)?.durationMs ?? 1800;
-        target = evaluateActionPose(doing, clamp01((now - actionStart.current) / duration));
-        const [arm, forearm] = REACH[doing] ?? [1, 1];
-        target.armR.rot *= arm;
-        target.forearmR.rot *= forearm;
-        target.armR.sx = 1 + (target.armR.sx - 1) * 0.4;
-        target.armR.sy = 1 + (target.armR.sy - 1) * 0.4;
+        next = astroActionPose(doing, (now - actionStart.current) / duration);
       } else {
-        target = evaluateStatePose(stateRef.current, (now - began) / 1000);
+        next = astroStatePose(stateRef.current, (now - began) / 1000);
       }
+      const target = next.pose;
       const alpha = 1 - Math.exp(-(doing ? 14 : 9.5) * dt);
       const pose = current.current;
+      puff.current = lerp(puff.current, next.puff, alpha);
+      const p = puff.current;
       for (const key of BONE_KEYS) {
         dampBone(pose[key], target[key], alpha);
-        bones.current[key]?.setAttribute("transform", boneToSvgTransform(pose[key], PIVOTS[key]));
+        // A rounder belly pushes the arms, legs and helmet out of its way.
+        const bone = { ...pose[key] };
+        if (key === "armL") bone.x -= 30 * p;
+        if (key === "armR") bone.x += 30 * p;
+        if (key === "legL") bone.x -= 7 * p;
+        if (key === "legR") bone.x += 7 * p;
+        if (key === "hat") bone.y -= 16 * p;
+        bones.current[key]?.setAttribute("transform", boneToSvgTransform(bone, PIVOTS[key]));
       }
+      torso.current?.setAttribute(
+        "transform",
+        boneToSvgTransform({ x: 0, y: 0, rot: 0, sx: 1 + 0.75 * p, sy: 1 + 0.32 * p }, [160, 194]),
+      );
+      belly.current?.setAttribute("opacity", Math.min(1, p * 2.5).toFixed(2));
       // Whatever is in the hand stays upright while the arm swings.
       prop.current?.setAttribute(
         "transform",
-        `rotate(${(-(pose.armR.rot + pose.forearmR.rot)).toFixed(2)} ${HAND[0]} ${HAND[1]})`,
+        `rotate(${(-(pose.armR.rot + pose.forearmR.rot) - pose.forearmR.rot * 0.09).toFixed(2)} ${HAND[0]} ${HAND[1]})`,
       );
       frame = requestAnimationFrame(tick);
     };
@@ -92,5 +89,5 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
   const bone = (key: keyof RigPose) => (el: SVGGElement | null) => {
     bones.current[key] = el;
   };
-  return { bone, prop };
+  return { bone, prop, torso, belly };
 }

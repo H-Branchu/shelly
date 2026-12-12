@@ -78,3 +78,87 @@
   from { transform: rotate(-9deg); }
   to { transform: rotate(9deg); }
 }
+
+/* --- the glass, the lonely crew, the damage and the boost ------------------ */
+
+.ar-water {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: ar-drain 1.8s ease-in forwards;
+}
+
+@keyframes ar-drain {
+  0%, 30% { transform: scaleY(1); }
+  80%, 100% { transform: scaleY(0.2); }
+}
+
+.ar-leave {
+  animation: ar-leave 4.5s ease-in infinite both;
+}
+
+@keyframes ar-leave {
+  0% { opacity: 0; translate: 0 0; scale: 1; }
+  20% { opacity: 0.85; }
+  100% { opacity: 0; translate: var(--walk) -18px; scale: 1; }
+}
+
+.ar-tear {
+  animation: ar-tear 2.4s ease-in infinite;
+}
+
+@keyframes ar-tear {
+  0% { opacity: 0; translate: 0 -4px; }
+  25% { opacity: 1; }
+  100% { opacity: 0; translate: 0 22px; }
+}
+
+/* a slow red warning, not a strobe */
+.ar-alarm {
+  animation: ar-alarm 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes ar-alarm {
+  from { opacity: 0.04; }
+  to { opacity: 0.3; }
+}
+
+.ar-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ar-smoke 2.6s ease-out infinite both;
+}
+
+@keyframes ar-smoke {
+  0% { opacity: 0; translate: 0 0; scale: 0.4; }
+  25% { opacity: 0.6; }
+  100% { opacity: 0; translate: 10px -70px; scale: 1.8; }
+}
+
+.ar-spark {
+  animation: ar-spark 1.3s linear infinite both;
+}
+
+@keyframes ar-spark {
+  0%, 100% { opacity: 0; }
+  8%, 22% { opacity: 1; }
+  30% { opacity: 0; }
+}
+
+.ar-flame {
+  transform-origin: 90px 214px;
+  animation: ar-flame 0.16s ease-in-out infinite alternate;
+}
+
+@keyframes ar-flame {
+  from { transform: scale(0.92, 0.86); }
+  to { transform: scale(1.06, 1.1); }
+}
+
+.ar-ember {
+  animation: ar-ember 0.6s ease-in infinite both;
+}
+
+@keyframes ar-ember {
+  from { opacity: 1; translate: 0 0; }
+  to { opacity: 0; translate: -14px 52px; }
+}

@@ -30,6 +30,17 @@ def test_signup_returns_token_and_user(client):
     assert "password_hash" not in body["user"]
 
 
+def test_signup_gives_a_random_default_avatar(client):
+    first = signup(client, username="ana").json()["user"]["avatar_url"]
+    second = signup(client, username="vlad").json()["user"]["avatar_url"]
+    assert first.startswith("https://api.dicebear.com/")
+    assert second.startswith("https://api.dicebear.com/")
+    assert first != second
+    token = signup(client, username="eve").json()["token"]
+    me = client.get("/api/auth/me", headers=auth(token)).json()
+    assert me["avatar_url"].startswith("https://api.dicebear.com/")
+
+
 def test_username_is_trimmed_and_lowercased(client):
     assert signup(client, username="  Shelly ").json()["user"]["username"] == "shelly"
     assert signup(client, username="SHELLY").status_code == 409

@@ -249,6 +249,7 @@ export type CrewMember = {
   id: number;
   username: string;
   display_name: string;
+  avatar_url?: string | null;
   is_owner: boolean;
   joined_at: string;
 };

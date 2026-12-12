@@ -207,6 +207,7 @@ class CrewMemberOut(SQLModel):
     id: int
     username: str
     display_name: str
+    avatar_url: str | None = None
     is_owner: bool
     joined_at: datetime
 

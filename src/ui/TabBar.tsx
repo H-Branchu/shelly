@@ -1,0 +1,86 @@
+import type { ReactNode } from "react";
+import "./tabbar.css";
+
+export interface TabItem<T extends string> {
+  id: T;
+  label: string;
+  icon: ReactNode;
+  /** Each tab borrows one of the panel tones when selected. */
+  tone: "peach" | "lav" | "mint";
+  badge?: number;
+}
+
+interface TabBarProps<T extends string> {
+  tabs: TabItem<T>[];
+  active: T;
+  onChange: (id: T) => void;
+}
+
+/** The app's bottom navigation: always one tap from home, crew or settings. */
+export function TabBar<T extends string>({ tabs, active, onChange }: TabBarProps<T>) {
+  return (
+    <nav className="tabbar" aria-label="Main">
+      <div className="tabbar-inner">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`tab tab-${tab.tone}`}
+            aria-current={tab.id === active ? "page" : undefined}
+            onClick={() => onChange(tab.id)}
+          >
+            <span className="tab-icon">
+              {tab.icon}
+              {tab.badge !== undefined && <span className="tab-badge">{tab.badge}</span>}
+            </span>
+            <span className="tab-label">{tab.label}</span>
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+const ICON_PROPS = {
+  width: 28,
+  height: 28,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "#2b1d2e",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
+
+export function ShellIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M3 16C2 9 7 4 12 4s10 5 9 12q-9 4-18 0z" fill="#fff" />
+      <path d="M12 5v11M7.5 7.5 9 15M16.5 7.5 15 15" opacity=".55" />
+      <path d="M7 19.5q5 2 10 0" />
+    </svg>
+  );
+}
+
+export function CrewIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <circle cx="9" cy="8" r="3.2" fill="#fff" />
+      <path d="M3 19.5c0-3.6 2.6-5.7 6-5.7s6 2.1 6 5.7z" fill="#fff" />
+      <circle cx="17" cy="9" r="2.5" fill="#fff" />
+      <path d="M16.2 14c3 0 4.8 1.7 4.8 4.6h-3.6" />
+    </svg>
+  );
+}
+
+export function SettingsIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+      <circle cx="8" cy="7" r="2.4" fill="#fff" />
+      <circle cx="16" cy="12" r="2.4" fill="#fff" />
+      <circle cx="10" cy="17" r="2.4" fill="#fff" />
+    </svg>
+  );
+}

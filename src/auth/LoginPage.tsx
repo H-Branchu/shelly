@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type User } from "../api";
+import { ShellyStage } from "../shelly/ShellyStage";
 import { useAuth } from "./AuthContext";
 import { authErrorKey, useLang, type StringKey } from "./i18n";
 import "./auth.css";
@@ -62,27 +63,28 @@ export function LoginPage() {
   return (
     <main className="auth">
       <div className="auth-card">
-        <div className="auth-lang">
-          <button
-            type="button"
-            className={lang === "en" ? "active" : ""}
-            onClick={() => setLang("en")}
-          >
-            EN
-          </button>
-          <button
-            type="button"
-            className={lang === "ro" ? "active" : ""}
-            onClick={() => setLang("ro")}
-          >
-            RO
-          </button>
-        </div>
+        <ShellyStage size={210}>
+          <span />
+          <div className="auth-lang">
+            <button
+              type="button"
+              className={lang === "en" ? "active" : ""}
+              onClick={() => setLang("en")}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              className={lang === "ro" ? "active" : ""}
+              onClick={() => setLang("ro")}
+            >
+              RO
+            </button>
+          </div>
+        </ShellyStage>
 
-        <div className="auth-shell" aria-hidden>
-          🐚
-        </div>
-        <h1 className="auth-title">Shelly</h1>
+        <div className="auth-body">
+        <h1 className="auth-title wordmark">Shelly</h1>
         <p className="auth-tagline">{mode === "login" ? t("taglineLogin") : t("taglineSignup")}</p>
 
         <div className="auth-tabs" role="tablist">
@@ -190,6 +192,7 @@ export function LoginPage() {
             </div>
           </div>
         )}
+        </div>
       </div>
     </main>
   );

@@ -8,13 +8,18 @@ import {
   stopTracking,
   type StepsReading,
 } from "tauri-plugin-steps-api";
-import reactLogo from "./assets/react.svg";
 import { api, type BatteryReading, type Greeting, type NotificationItem } from "./api";
 import { useAuth } from "./auth/AuthContext";
-import { useLang } from "./auth/i18n";
+import { useLang, type StringKey } from "./auth/i18n";
 import { batterySupported, batteryTone, watchBattery, type BatterySnapshot } from "./battery";
 import { ensureNotificationPermission, startNotificationPolling } from "./notifications";
+import { CrewPage } from "./crew/CrewPage";
+import { useCrew } from "./crew/CrewContext";
+import { AccountPanel } from "./auth/AccountPanel";
 import { ShellyStudio } from "./pages/ShellyStudio";
+import { ShellyStage } from "./shelly/ShellyStage";
+import { Panel } from "./ui/Panel";
+import { CrewIcon, SettingsIcon, ShellIcon, TabBar, type TabItem } from "./ui/TabBar";
 import {
   checkPhoneActivityAccess,
   openPhoneActivityAccessSettings,
@@ -43,16 +48,18 @@ function formatTimestamp(iso: string): string {
   });
 }
 
-function describeAccess(status: AccessStatus): string {
+type Translate = (key: StringKey) => string;
+
+function describeAccess(status: AccessStatus, t: Translate): string {
   switch (status) {
     case "granted":
-      return "granted";
+      return t("phoneAccessGranted");
     case "denied":
-      return "denied — open Android Settings to grant it";
+      return t("phoneAccessDenied");
     case "unsupported":
-      return "unsupported on this device (Android 9 or newer is required)";
+      return t("phoneAccessUnsupported");
     case "unavailable":
-      return "unavailable";
+      return t("phoneAccessUnavailable");
     default: {
       const exhaustive: never = status;
       return exhaustive;
@@ -60,20 +67,20 @@ function describeAccess(status: AccessStatus): string {
   }
 }
 
-function describeActivity(result: ActivityResult): string {
+function describeActivity(result: ActivityResult, t: Translate): string {
   switch (result.status) {
     case "available":
-      return "Screen activity history is available for today.";
+      return t("phoneAvailable");
     case "partial":
-      return "Screen activity history is partial for today (some intervals are unknown).";
+      return t("phonePartial");
     case "permission_denied":
-      return "Usage Access is denied. Open Android Settings and grant Shelly Usage Access.";
+      return t("phoneDenied");
     case "history_unavailable":
-      return "No usable screen activity history for today. Android may have purged it, the profile may be locked, or the device rebooted.";
+      return t("phoneNoHistory");
     case "unsupported":
-      return "Phone activity is not supported on this device (Android 9 or newer is required).";
+      return t("phoneUnsupported");
     case "unavailable":
-      return "Phone activity is unavailable right now.";
+      return t("phoneUnavailable");
     default: {
       const exhaustive: never = result;
       return exhaustive;
@@ -81,12 +88,16 @@ function describeActivity(result: ActivityResult): string {
   }
 }
 
+type Tab = "home" | "crew" | "settings";
+
 function App() {
   const { user } = useAuth();
   const { t } = useLang();
   // Notifications are private to the logged-in account (AuthGate guarantees a user).
   const clientId = user?.username ?? "";
-  const [page, setPage] = useState<"home" | "shelly">("home");
+  const { crew } = useCrew();
+  const [tab, setTab] = useState<Tab>("home");
+  const [studioOpen, setStudioOpen] = useState(false);
   const [name, setName] = useState("");
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [readings, setReadings] = useState<BatteryReading[]>([]);
@@ -315,7 +326,7 @@ function App() {
       } else if (status === "unsupported") {
         setPhoneAccess("unsupported");
       } else {
-        setPhoneError("Could not open Android's Usage Access settings.");
+        setPhoneError(t("phoneOpenFail"));
       }
     } catch (e) {
       setPhoneError(e instanceof Error ? e.message : String(e));
@@ -399,88 +410,112 @@ function App() {
     }
   }
 
-  if (page === "shelly") {
-    return <ShellyStudio onBack={() => setPage("home")} />;
+  if (studioOpen) {
+    return <ShellyStudio onBack={() => setStudioOpen(false)} />;
   }
 
+  const tabs: TabItem<Tab>[] = [
+    { id: "home", label: t("navHome"), icon: <ShellIcon />, tone: "peach" },
+    {
+      id: "crew",
+      label: t("navCrew"),
+      icon: <CrewIcon />,
+      tone: "lav",
+      badge: crew?.members.length,
+    },
+    { id: "settings", label: t("navSettings"), icon: <SettingsIcon />, tone: "mint" },
+  ];
+
+  const tabBar = <TabBar tabs={tabs} active={tab} onChange={setTab} />;
+
+  if (tab === "home") {
+    return (
+      <>
+        <main className="home-full">
+          <ShellyStage fill>
+            <span className={`chip ${online === false ? "chip-bad" : online ? "chip-good" : ""}`}>
+              <i className="chip-dot" aria-hidden />
+              {t("serverLabel")}{" "}
+              {online === null
+                ? t("serverChecking")
+                : online
+                  ? t("serverOnline")
+                  : t("serverOffline")}
+            </span>
+            <span className="home-chips">
+              {liveBattery && (
+                <span className={`chip chip-${batteryTone(liveBattery.level)}`}>
+                  {liveBattery.charging ? "⚡" : "🔋"} {liveBattery.level}%
+                </span>
+              )}
+              {reading && <span className="chip">👟 {reading.steps.toLocaleString()}</span>}
+            </span>
+          </ShellyStage>
+          <button type="button" className="auth-submit home-studio" onClick={() => setStudioOpen(true)}>
+            🐚 {t("openStudio")}
+          </button>
+        </main>
+        {tabBar}
+      </>
+    );
+  }
+
+  if (tab === "crew") {
+    return (
+      <>
+        <CrewPage />
+        {tabBar}
+      </>
+    );
+  }
+
+  const locStatusLabel: Record<typeof locationStatus, string> = {
+    idle: t("locIdle"),
+    requesting: t("locRequesting"),
+    watching: t("locWatching"),
+    error: t("locError"),
+  };
+
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    <>
+    <main className="home settings">
+      <h1 className="page-title">{t("navSettings")}</h1>
 
-      <div className="row" style={{ marginBottom: "1rem" }}>
-        <a
-          href="#shelly"
-          onClick={(e) => {
-            e.preventDefault();
-            setPage("shelly");
-          }}
-        >
-          {t("studioLink")}
-        </a>
-      </div>
+      <AccountPanel />
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
+      {error && (
+        <p className="auth-error" role="alert">
+          {error}
+        </p>
+      )}
 
-      <p>
-        Backend:{" "}
-        {online === null ? "checking…" : online ? "connected ✅" : "offline ❌"}
-      </p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
+      <Panel
+        tone="mint"
+        icon="🔋"
+        title={t("battery")}
+        action={
+          liveBattery && (
+            <button
+              type="button"
+              className="panel-action"
+              onClick={() => void logLiveDevice()}
+              disabled={!online}
+            >
+              {t("batteryLogThisDevice")}
+            </button>
+          )
+        }
       >
-        <input
-          id="greet-input"
-          value={name}
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit" disabled={!online}>
-          Greet
-        </button>
-      </form>
-
-      {error && <p role="alert">{error}</p>}
-
-      <ul className="greetings">
-        {greetings.map((g) => (
-          <li key={g.id}>{g.message}</li>
-        ))}
-      </ul>
-
-      <section className="card" aria-label={t("battery")}>
-        <div className="section-header">
-          <h2>{t("battery")}</h2>
-          {liveBattery && (
-            <div className="live-pill">
-              <span>
-                {t("batteryLive")} <strong>{liveBattery.level}%</strong>{" "}
-                {liveBattery.charging ? t("batteryCharging") : t("batteryOnBattery")}
-              </span>
-              <button type="button" onClick={() => void logLiveDevice()} disabled={!online}>
-                {t("batteryLogThisDevice")}
-              </button>
-            </div>
-          )}
-        </div>
+        {liveBattery && (
+          <p className="home-live">
+            {t("batteryLive")} <strong>{liveBattery.level}%</strong>{" "}
+            {liveBattery.charging ? t("batteryCharging") : t("batteryOnBattery")}
+          </p>
+        )}
 
         {!batterySupported() && <p className="muted">{t("batteryUnsupported")}</p>}
         {batteryError && (
-          <p className="error-banner" role="alert">
+          <p className="auth-error" role="alert">
             {batteryError}
           </p>
         )}
@@ -540,15 +575,18 @@ function App() {
             />
           </label>
 
-          <button type="submit" disabled={!online || !deviceName.trim()}>
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={!online || !deviceName.trim()}
+          >
             {t("batteryLogReading")}
           </button>
         </form>
-      </section>
+      </Panel>
 
       {devices.length > 0 && (
-        <section className="card" aria-label={t("batteryDevices")}>
-          <h2>{t("batteryDevices")}</h2>
+        <Panel tone="sky" icon="📱" title={t("batteryDevices")}>
           <div className="device-grid">
             {devices.map((d) => (
               <div key={d.device_name} className="device-card">
@@ -570,13 +608,15 @@ function App() {
               </div>
             ))}
           </div>
-        </section>
+        </Panel>
       )}
 
-      <section className="card" aria-label={t("batteryHistory")}>
-        <div className="section-header">
-          <h2>{t("batteryHistory")}</h2>
-          {devices.length > 0 && (
+      <Panel
+        tone="lav"
+        icon="🕒"
+        title={t("batteryHistory")}
+        action={
+          devices.length > 0 && (
             <select
               aria-label={t("batteryFilter")}
               value={deviceFilter}
@@ -589,9 +629,9 @@ function App() {
                 </option>
               ))}
             </select>
-          )}
-        </div>
-
+          )
+        }
+      >
         {filteredReadings.length === 0 ? (
           <p className="muted">{t("batteryEmpty")}</p>
         ) : (
@@ -621,71 +661,106 @@ function App() {
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
 
-      <section className="card" aria-label="Live Location">
-        <h2>Live Location</h2>
-        <div className="row" style={{ gap: "0.5rem" }}>
+      <Panel tone="peach" icon="📍" title={t("locTitle")}>
+        <div className="btn-row">
           <button
             type="button"
             onClick={() => void (isWatching ? stopWatching() : startWatching())}
             disabled={locationStatus === "requesting"}
           >
-            {isWatching ? "Stop Tracking" : "Start Live Tracking"}
+            {isWatching ? t("locStop") : t("locStart")}
           </button>
           <button
             type="button"
             onClick={() => void refreshOnce()}
             disabled={locationStatus === "requesting"}
           >
-            Get Current Location
+            {t("locOnce")}
           </button>
         </div>
 
-        <p>Status: {locationStatus}</p>
+        <p className="stat-line">
+          {t("locStatus")}: <strong>{locStatusLabel[locationStatus]}</strong>
+        </p>
 
-        {locationError && <p role="alert">{locationError}</p>}
+        {locationError && (
+          <p className="auth-error" role="alert">
+            {locationError}
+          </p>
+        )}
 
         {location && (
-          <div>
-            <p>
-              Source: {location.source} | Lat: {location.latitude.toFixed(6)}, Lon:{" "}
-              {location.longitude.toFixed(6)}
-            </p>
-            <p>
-              Accuracy: {Math.round(location.accuracy)} m
-              {location.altitude !== null ? ` | Altitude: ${location.altitude.toFixed(1)} m` : ""}
-              {location.speed !== null ? ` | Speed: ${location.speed.toFixed(1)} m/s` : ""}
-            </p>
-            <p>Updated: {new Date(location.timestamp).toLocaleTimeString()}</p>
-          </div>
+          <dl className="facts">
+            <div>
+              <dt>{t("locSource")}</dt>
+              <dd>{location.source}</dd>
+            </div>
+            <div>
+              <dt>{t("locLat")}</dt>
+              <dd>{location.latitude.toFixed(6)}</dd>
+            </div>
+            <div>
+              <dt>{t("locLon")}</dt>
+              <dd>{location.longitude.toFixed(6)}</dd>
+            </div>
+            <div>
+              <dt>{t("locAccuracy")}</dt>
+              <dd>{Math.round(location.accuracy)} m</dd>
+            </div>
+            {location.altitude !== null && (
+              <div>
+                <dt>{t("locAltitude")}</dt>
+                <dd>{location.altitude.toFixed(1)} m</dd>
+              </div>
+            )}
+            {location.speed !== null && (
+              <div>
+                <dt>{t("locSpeed")}</dt>
+                <dd>{location.speed.toFixed(1)} m/s</dd>
+              </div>
+            )}
+            <div>
+              <dt>{t("locUpdated")}</dt>
+              <dd>{new Date(location.timestamp).toLocaleTimeString()}</dd>
+            </div>
+          </dl>
         )}
-      </section>
+      </Panel>
 
       {inTauri && (
-        <section className="card" aria-label="Steps">
-          <h2>Steps today</h2>
-          <p>
-            {reading
-              ? `${reading.steps} (updated ${new Date(reading.end).toLocaleTimeString()})`
-              : "—"}
+        <Panel tone="sun" icon="👟" title={t("stepsTitle")}>
+          <p className="stat-big">
+            {reading ? reading.steps.toLocaleString() : "—"}
+            {reading && (
+              <small>
+                {t("stepsUpdated")} {new Date(reading.end).toLocaleTimeString()}
+              </small>
+            )}
           </p>
-          <div className="row" style={{ gap: "0.5rem" }}>
-            <button onClick={startSteps}>Start tracking (every 5 min)</button>
-            <button onClick={stopSteps}>Stop tracking</button>
+          <div className="btn-row">
+            <button type="button" onClick={startSteps}>
+              {t("stepsStart")}
+            </button>
+            <button type="button" onClick={stopSteps}>
+              {t("stepsStop")}
+            </button>
           </div>
-          {stepsError && <p>{stepsError}</p>}
-        </section>
+          {stepsError && (
+            <p className="auth-error" role="alert">
+              {stepsError}
+            </p>
+          )}
+        </Panel>
       )}
 
-      <section className="card" aria-label="Notifications">
-        <h2>Notifications</h2>
-        <p>
-          Receiving as <strong>{clientId}</strong>
+      <Panel tone="pink" icon="🔔" title={t("notifTitle")}>
+        <p className="muted">
+          {t("notifReceivingAs")} <strong>{clientId}</strong>
         </p>
         <form
-          className="row"
-          style={{ gap: "0.5rem", flexWrap: "wrap" }}
+          className="notif-form"
           onSubmit={(e) => {
             e.preventDefault();
             void sendTestNotification();
@@ -694,47 +769,48 @@ function App() {
           <input
             value={notifTitle}
             onChange={(e) => setNotifTitle(e.currentTarget.value)}
-            placeholder="Title..."
-            aria-label="Notification title"
+            placeholder={t("notifTitlePlaceholder")}
+            aria-label={t("notifTitlePlaceholder")}
           />
           <input
             value={notifBody}
             onChange={(e) => setNotifBody(e.currentTarget.value)}
-            placeholder="Message..."
-            aria-label="Notification message"
+            placeholder={t("notifBodyPlaceholder")}
+            aria-label={t("notifBodyPlaceholder")}
           />
           <button type="submit" disabled={!online}>
-            Send Notification
+            {t("notifSend")}
           </button>
         </form>
 
-        {notifError && <p role="alert">{notifError}</p>}
+        {notifError && (
+          <p className="auth-error" role="alert">
+            {notifError}
+          </p>
+        )}
 
         {notifications.length > 0 && (
-          <ul className="greetings">
+          <ul className="bubbles">
             {notifications.map((n) => (
               <li key={n.id}>
-                <strong>{n.title}</strong>: {n.body}
+                <strong>{n.title}</strong>
+                {n.body}
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
 
       {inTauri && (
-        <section className="card" aria-label="Phone Activity">
-          <h2>Phone Activity</h2>
-          <p>
-            Screen on/off time from Android Usage Access. No app names or identifiers are
-            read.
-          </p>
-          <div className="row" style={{ gap: "0.5rem" }}>
+        <Panel tone="lav" icon="📵" title={t("phoneTitle")}>
+          <p className="muted">{t("phoneIntro")}</p>
+          <div className="btn-row">
             <button
               type="button"
               onClick={() => void checkPhoneAccess()}
               disabled={phoneBusy !== null}
             >
-              {phoneBusy === "checking" ? "Checking…" : "Check Usage Access"}
+              {phoneBusy === "checking" ? t("phoneChecking") : t("phoneCheck")}
             </button>
             {phoneAccess !== "granted" && phoneAccess !== "unsupported" && (
               <button
@@ -742,7 +818,7 @@ function App() {
                 onClick={() => void openPhoneAccessSettings()}
                 disabled={phoneBusy !== null}
               >
-                {phoneBusy === "opening" ? "Opening…" : "Open Usage Access settings"}
+                {phoneBusy === "opening" ? t("phoneOpening") : t("phoneOpen")}
               </button>
             )}
             <button
@@ -750,34 +826,46 @@ function App() {
               onClick={() => void queryTodayPhoneActivity()}
               disabled={phoneBusy !== null || phoneAccess !== "granted"}
             >
-              {phoneBusy === "querying" ? "Querying…" : "Query today's usage"}
+              {phoneBusy === "querying" ? t("phoneQuerying") : t("phoneQuery")}
             </button>
           </div>
 
-          {phoneAccess !== null && <p>Usage Access: {describeAccess(phoneAccess)}</p>}
-          {phoneAccess === "denied" && (
-            <p>
-              After enabling Shelly in Usage Access, return here and press “Check Usage
-              Access” again.
+          {phoneAccess !== null && (
+            <p className="stat-line">
+              {t("phoneAccessLabel")}: <strong>{describeAccess(phoneAccess, t)}</strong>
+            </p>
+          )}
+          {phoneAccess === "denied" && <p className="muted">{t("phoneAfterEnable")}</p>}
+
+          {phoneError && (
+            <p className="auth-error" role="alert">
+              {phoneError}
             </p>
           )}
 
-          {phoneError && <p role="alert">{phoneError}</p>}
-
           {phoneActivity && (
-            <div>
-              <p>{describeActivity(phoneActivity)}</p>
+            <>
+              <p>{describeActivity(phoneActivity, t)}</p>
               {(phoneActivity.status === "available" ||
                 phoneActivity.status === "partial") && (
                 <>
-                  <p>
-                    Screen-on: {formatDuration(phoneActivity.interactiveMs)} | Screen-off:{" "}
-                    {formatDuration(phoneActivity.nonInteractiveMs)} | Unknown:{" "}
-                    {formatDuration(phoneActivity.unknownMs)}
-                  </p>
+                  <dl className="facts">
+                    <div>
+                      <dt>{t("phoneScreenOn")}</dt>
+                      <dd>{formatDuration(phoneActivity.interactiveMs)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("phoneScreenOff")}</dt>
+                      <dd>{formatDuration(phoneActivity.nonInteractiveMs)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("phoneUnknown")}</dt>
+                      <dd>{formatDuration(phoneActivity.unknownMs)}</dd>
+                    </div>
+                  </dl>
                   {phoneActivity.intervals.length > 0 && (
-                    <p>
-                      {phoneActivity.intervals.length} intervals, last ending at{" "}
+                    <p className="muted">
+                      {phoneActivity.intervals.length} {t("phoneIntervals")}{" "}
                       {new Date(
                         phoneActivity.intervals[phoneActivity.intervals.length - 1].endMs,
                       ).toLocaleTimeString()}
@@ -785,11 +873,42 @@ function App() {
                   )}
                 </>
               )}
-            </div>
+            </>
           )}
-        </section>
+        </Panel>
       )}
+
+      <details className="devtools">
+        <summary>{t("devTools")}</summary>
+        <form
+          className="notif-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            greet();
+          }}
+        >
+          <input
+            id="greet-input"
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+            placeholder={t("greetPlaceholder")}
+            aria-label={t("greetTitle")}
+          />
+          <button type="submit" disabled={!online}>
+            {t("greetButton")}
+          </button>
+        </form>
+        {greetings.length > 0 && (
+          <ul className="bubbles">
+            {greetings.map((g) => (
+              <li key={g.id}>{g.message}</li>
+            ))}
+          </ul>
+        )}
+      </details>
     </main>
+    {tabBar}
+    </>
   );
 }
 

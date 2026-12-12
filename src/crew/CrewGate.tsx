@@ -1,28 +1,24 @@
 import { useState, type ReactNode } from "react";
 import { useLang } from "../auth/i18n";
 import { useCrew } from "./CrewContext";
-import { CrewPage } from "./CrewPage";
 import { CrewSetup } from "./CrewSetup";
 import { clearCodeFromLink, codeFromLink } from "./invite";
 import "./crew.css";
 
-type View = "home" | "crew";
-
 /**
  * After login: if you're not in a crew yet, shows the create/join screen
  * (an invite link pre-fills the code, even if you had to log in first).
- * Once you're in one, shows the app with a Home / My crew switch.
+ * Once you're in one, shows the app; the Home / My crew / Settings tabs live in App.
  */
 export function CrewGate({ children }: { children: ReactNode }) {
   const { crew, loaded } = useCrew();
   const { t } = useLang();
-  const [view, setView] = useState<View>("home");
   const [pendingCode, setPendingCode] = useState(codeFromLink);
 
   if (!loaded) {
     return (
       <main className="auth">
-        <div className="auth-shell auth-loading" aria-label={t("loadingCrew")}>
+        <div className="auth-shell auth-loading" role="status" aria-label={t("loadingCrew")}>
           🐚
         </div>
       </main>
@@ -38,24 +34,8 @@ export function CrewGate({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <nav className="crew-nav">
-        <button
-          type="button"
-          className={view === "home" ? "active" : ""}
-          onClick={() => setView("home")}
-        >
-          {t("navHome")}
-        </button>
-        <button
-          type="button"
-          className={view === "crew" ? "active" : ""}
-          onClick={() => setView("crew")}
-        >
-          {t("navCrew")} · {crew.members.length}
-        </button>
-      </nav>
       {showPending && (
-        <div className="crew-banner" role="status">
+        <div className="crew-banner crew-banner-top" role="status">
           <span>
             {t("pendingInvite")} <strong>{crew.name}</strong>. {t("pendingInviteAction")}
           </span>
@@ -70,7 +50,7 @@ export function CrewGate({ children }: { children: ReactNode }) {
           </button>
         </div>
       )}
-      {view === "crew" ? <CrewPage /> : children}
+      {children}
     </>
   );
 }

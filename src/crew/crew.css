@@ -1,23 +1,35 @@
 .crew-setup {
-  min-height: calc(100vh - 3rem);
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
+  padding: 1rem;
   box-sizing: border-box;
 }
 
 .crew-card,
 .crew-page {
   width: 100%;
-  max-width: 400px;
+  max-width: var(--page-w);
   margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.crew-card {
+  max-width: 420px;
+  background: var(--white);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--lift);
+  padding: 1.25rem;
   text-align: center;
 }
 
 .crew-page {
-  padding: 1rem 1.25rem 2rem;
-  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1rem 1rem calc(var(--tabbar-h) + 1.5rem);
 }
 
 .crew-emoji {
@@ -25,21 +37,21 @@
   line-height: 1;
 }
 
-.crew-card h1,
-.crew-header h1 {
-  margin: 0.4rem 0 0.25rem;
+.crew-card h1 {
+  margin: 0.5rem 0 0.35rem;
+  font-size: 1.7rem;
 }
 
 .crew-muted {
-  margin: 0 0 1rem;
-  color: #6a7a83;
+  margin-bottom: 1rem;
+  color: var(--ink-soft);
   font-size: 0.95rem;
 }
 
 .crew-small {
-  margin: 0.5rem 0 0;
-  color: #6a7a83;
-  font-size: 0.8rem;
+  margin-top: 0.6rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
 }
 
 .crew-form {
@@ -49,10 +61,8 @@
   text-align: left;
 }
 
-.crew-form h2,
-.crew-section h2 {
-  margin: 0;
-  font-size: 1.05rem;
+.crew-form h2 {
+  font-size: 1.1rem;
 }
 
 .crew-form label {
@@ -65,14 +75,20 @@
 
 .crew-code-input {
   font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
 .crew-secondary {
-  background: #eef2f4 !important;
-  color: #1b2a33 !important;
+  background: var(--lav);
   font-weight: 700;
+  font-size: 1.05rem;
+  padding: 0.7em 1.2em;
+}
+
+.crew-secondary:hover:not(:disabled) {
+  background: #d6c4ff;
 }
 
 .crew-or {
@@ -80,46 +96,62 @@
   align-items: center;
   gap: 0.75rem;
   margin: 1.25rem 0;
-  color: #9aa8b0;
+  color: var(--ink-soft);
   font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .crew-or::before,
 .crew-or::after {
   content: "";
   flex: 1;
-  border-top: 1px solid #d5dde2;
+  border-top: 2.5px dashed var(--ink-faint);
 }
 
-.crew-nav {
+/* ---------- Crew page ---------- */
+
+.crew-header {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.crew-header .shelly-scene {
+  align-self: stretch;
+}
+
+.crew-header h1 {
+  font-size: 2rem;
+}
+
+.crew-header .crew-muted {
+  margin: 0;
+}
+
+.crew-rename {
+  display: flex;
+  gap: 0.4rem;
   justify-content: center;
-  gap: 4px;
-  margin: 0 auto 0.5rem;
-  padding: 4px;
-  width: fit-content;
-  border-radius: 12px;
-  background: rgba(127, 127, 127, 0.15);
+  width: 100%;
 }
 
-.crew-nav button {
-  box-shadow: none;
-  background: transparent;
-  padding: 0.4em 1em;
-}
-
-.crew-nav button.active {
-  background: #ff7a45;
-  color: #fff;
+.crew-rename input {
+  flex: 1;
 }
 
 .crew-section {
-  margin-top: 1.5rem;
-  text-align: left;
+  padding: 1rem;
+  background: var(--white);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--lift);
 }
 
 .crew-section h2 {
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.15rem;
 }
 
 .crew-members {
@@ -128,69 +160,115 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
 .crew-members li {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
-  border-radius: 12px;
-  background: rgba(127, 127, 127, 0.08);
+  gap: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
+  background: var(--paper);
 }
 
 .crew-avatar {
   flex: none;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: var(--stroke-ctl) solid var(--ink);
   border-radius: 50%;
   display: grid;
   place-items: center;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #ff9f6b, #3fb8c9);
+  font-size: 1.1rem;
+  background: var(--peach);
+}
+
+.crew-members li:nth-child(4n + 2) .crew-avatar {
+  background: var(--lav);
+}
+.crew-members li:nth-child(4n + 3) .crew-avatar {
+  background: var(--mint);
+}
+.crew-members li:nth-child(4n + 4) .crew-avatar {
+  background: var(--sky);
 }
 
 .crew-member-name {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   line-height: 1.2;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .crew-member-name small {
-  font-weight: 400;
-  color: #8a98a0;
+  font-weight: 450;
+  color: var(--ink-soft);
 }
 
 .crew-tag {
-  padding: 0.1em 0.55em;
+  padding: 0.05em 0.6em;
+  border: 2px solid var(--ink);
   border-radius: 999px;
-  font-size: 0.72rem;
-  background: #ffe2d4;
-  color: #a1461b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--sun);
 }
 
 .crew-tag-you {
-  background: #d7f1f5;
-  color: #1b6a77;
+  background: var(--mint);
 }
 
 .crew-remove {
-  padding: 0.25em 0.7em;
+  padding: 0.3em 0.8em;
   font-size: 0.8rem;
-  box-shadow: none;
+}
+
+.crew-invite-hero {
+  background: var(--sun-soft);
+}
+
+.crew-invite {
+  text-align: center;
+}
+
+.crew-invite h2 {
+  text-align: center;
+}
+
+.crew-qr {
+  display: block;
+  width: 190px;
+  height: 190px;
+  margin: 0.25rem auto;
+  padding: 6px;
+  box-sizing: border-box;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-inner);
+  background: var(--white);
+  image-rendering: pixelated;
+}
+
+.crew-center {
+  text-align: center;
+  margin-top: 0 !important;
+  margin-bottom: 0.6rem !important;
 }
 
 .crew-code {
-  padding: 0.75rem;
-  border-radius: 12px;
-  border: 2px dashed #ff9f6b;
+  margin-top: 0.4rem;
+  padding: 0.7rem;
+  border: var(--stroke) dashed var(--ink);
+  border-radius: var(--r-inner);
+  background: var(--white);
   text-align: center;
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 1.8rem;
+  font-size: 1.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   user-select: all;
@@ -198,8 +276,8 @@
 
 .crew-actions {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
 }
 
 .crew-actions .auth-submit {
@@ -208,64 +286,46 @@
 }
 
 .crew-leave {
-  text-align: center;
-}
-
-.crew-qr {
-  display: block;
-  width: 180px;
-  height: 180px;
-  margin: 0.25rem auto 0.25rem;
-  border-radius: 12px;
-  background: #fff;
-  image-rendering: pixelated;
-}
-
-.crew-center {
-  text-align: center;
-  margin-top: 0 !important;
-  margin-bottom: 0.5rem !important;
-}
-
-.crew-invite-hero {
-  padding: 1rem;
-  border-radius: 16px;
-  background: rgba(255, 159, 107, 0.12);
-}
-
-.crew-rename {
-  display: flex;
-  gap: 0.4rem;
-  justify-content: center;
-  margin: 0.4rem 0;
-}
-
-.crew-rename input {
-  min-width: 0;
-  flex: 1;
-}
-
-.crew-leave {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* Floats above the screen so it works over the fullscreen home scene too. */
+.crew-banner-top {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  width: calc(100% - 20px);
+  box-sizing: border-box;
+  box-shadow: var(--lift-sm);
 }
 
 .crew-banner {
-  max-width: 400px;
-  margin: 0 auto 0.75rem;
-  padding: 0.6rem 0.8rem;
-  border-radius: 12px;
-  background: #fff4d6;
-  color: #7a5a00;
-  font-size: 0.85rem;
+  max-width: calc(var(--page-w) - 2rem);
+  margin: 0.9rem auto 0;
+  padding: 0.7rem 0.9rem;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: var(--r-inner);
+  background: var(--sun-soft);
+  font-size: 0.88rem;
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.7rem;
+}
+
+.crew-banner span {
+  flex: 1;
 }
 
 .crew-banner button {
   padding: 0.25em 0.8em;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }

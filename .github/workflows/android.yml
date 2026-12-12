@@ -42,9 +42,37 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools"
+      # Install the command-line tools ourselves: setup-android needs the
+      # `unzip` binary, which the lean self-hosted runners don't have.
+      - name: Set up the Android SDK
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/.android/sdk}"
+          mkdir -p "$sdk/cmdline-tools"
+          if [ ! -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]; then
+            zip="$RUNNER_TEMP/commandlinetools.zip"
+            curl -fsSL -o "$zip" \
+              https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
+            tmp="$RUNNER_TEMP/commandlinetools"
+            rm -rf "$tmp"
+            mkdir -p "$tmp"
+            if command -v unzip >/dev/null 2>&1; then
+              unzip -q "$zip" -d "$tmp"
+            else
+              python3 -m zipfile -e "$zip" "$tmp"
+            fi
+            rm -rf "$sdk/cmdline-tools/latest"
+            mv "$tmp/cmdline-tools" "$sdk/cmdline-tools/latest"
+          fi
+          export ANDROID_HOME="$sdk"
+          export ANDROID_SDK_ROOT="$sdk"
+          export PATH="$sdk/cmdline-tools/latest/bin:$sdk/platform-tools:$PATH"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platform-tools"
 
       - uses: dtolnay/rust-toolchain@stable
         with:

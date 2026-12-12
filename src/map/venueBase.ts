@@ -89,7 +89,7 @@ const STYLE_CFG: Record<string, [fill: string, stroke: string, width: number]> =
   beach: ["#f4e3bc", "#e2cfa1", 0.9],
   camping_reference: ["#e1e8ce", "#9bb488", 1.1],
   candidate_venue: ["#c6e0b8", "#6b9d74", 1.6],
-  building: ["#c2d2c1", "#b0c4b1", 0.6],
+  building: ["#cfdcd0", "#8da48f", 1.0],
   coastline: ["none", "#5ba8b8", 2.4],
   railway: ["none", "#6e8578", 2],
   road: ["none", "#ffffff", 3],

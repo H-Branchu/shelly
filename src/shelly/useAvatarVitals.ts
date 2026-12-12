@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { STORAGE_PREFIX } from "../api";
+import { festivalNow } from "../clock";
+import { useClockOffset } from "../god/useClock";
+import { applyPins } from "../god/pins";
+import { registerPurchaseHandlers } from "../god/purchases";
+import { usePins } from "../god/usePins";
 import {
   evaluateAvatarState,
   SURVIVAL_THRESHOLD,
@@ -44,6 +49,8 @@ export function useAvatarVitals() {
   const [clockMs, setClockMs] = useState(() => Date.now());
   const [activeAction, setActiveAction] = useState<ShellyActionAnimation | null>(null);
   const timerRef = useRef<number | null>(null);
+  const clockOffsetMs = useClockOffset();
+  const pins = usePins();
 
   useEffect(() => {
     localStorage.setItem(VITALS_KEY, JSON.stringify(vitals));
@@ -66,12 +73,18 @@ export function useAvatarVitals() {
     }, durationMs);
   }, []);
 
-  const nowMs = clockMs + vitals.simOffsetMs;
+  // The festival clock (set for everyone) plus this phone's own "skip an hour".
+  const nowMs = clockMs + clockOffsetMs + vitals.simOffsetMs;
+
+  // Pinned values win over what the phone computed, until they are cleared.
+  const effective = useMemo(() => applyPins(vitals, pins), [vitals, pins]);
 
   const evaluation = useMemo(
-    () => evaluateAvatarState({ ...vitals, nowMs }),
-    [vitals, nowMs],
+    () => evaluateAvatarState({ ...effective, nowMs }),
+    [effective, nowMs],
   );
+
+  useEffect(() => setClockMs(Date.now()), [clockOffsetMs]);
 
   // Persist if health ever dropped below threshold so early-ticket tracking stays honest.
   useEffect(() => {
@@ -101,7 +114,7 @@ export function useAvatarVitals() {
     triggerAction("energy_boost", 1900);
     setVitals((prev) => ({
       ...prev,
-      energyDrinkAtMs: Date.now() + prev.simOffsetMs,
+      energyDrinkAtMs: festivalNow() + prev.simOffsetMs,
     }));
   }, [triggerAction]);
 
@@ -109,7 +122,7 @@ export function useAvatarVitals() {
     triggerAction("drink_potion", 2000);
     setVitals((prev) => ({
       ...prev,
-      alcoholDrinkAtMs: Date.now() + prev.simOffsetMs,
+      alcoholDrinkAtMs: festivalNow() + prev.simOffsetMs,
     }));
   }, [triggerAction]);
 
@@ -162,8 +175,29 @@ export function useAvatarVitals() {
     setVitals(defaultVitals());
   }, []);
 
+  const drinkWaterRef = useRef(drinkWater);
+  const eatFoodRef = useRef(eatFood);
+  const drinkEnergyRef = useRef(drinkEnergy);
+  const drinkAlcoholRef = useRef(drinkAlcohol);
+  drinkWaterRef.current = drinkWater;
+  eatFoodRef.current = eatFood;
+  drinkEnergyRef.current = drinkEnergy;
+  drinkAlcoholRef.current = drinkAlcohol;
+
+  // Purchases the server hands over play exactly like a button press here.
+  useEffect(
+    () =>
+      registerPurchaseHandlers({
+        water: () => drinkWaterRef.current(),
+        food: () => eatFoodRef.current(),
+        energy: () => drinkEnergyRef.current(),
+        alcohol: () => drinkAlcoholRef.current(),
+      }),
+    [],
+  );
+
   return {
-    vitals,
+    vitals: effective,
     evaluation,
     activeAction,
     threshold: SURVIVAL_THRESHOLD,

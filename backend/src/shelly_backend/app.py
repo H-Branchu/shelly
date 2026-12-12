@@ -15,6 +15,7 @@ from .auth import demo_enabled, router as auth_router, seed_demo_accounts
 from .battery import router as battery_router
 from .crews import cleanup_orphans, router as crew_router, seed_demo_crew
 from .db import engine, get_session, init_db
+from .god import router as god_router
 from .locations import router as locations_router, seed_demo_locations
 from .models import Greeting, GreetingCreate
 from .notifications import router as notifications_router
@@ -91,6 +92,7 @@ api.include_router(alerts_router)
 api.include_router(rewards_router)
 api.include_router(wristband_router)
 api.include_router(sim_router)  # 404 unless SHELLY_SIM=1 or SHELLY_DEMO=1
+api.include_router(god_router)  # 404 unless SHELLY_GOD_KEY is set
 app.include_router(api)
 
 STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))

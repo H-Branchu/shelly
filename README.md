@@ -62,6 +62,17 @@ VITE_DEMO_LOGIN=1 bun run dev        # shows the demo buttons on the login page
 ```
 Demo accounts have random passwords: they can only be used through demo login, and demo login only works for them.
 
+## God mode (demo / judging control panel)
+A standalone page at `/#/god` (or `/?god=1`) where the operator controls the whole festival during judging. It has no user account: it is locked by a secret key, so it is safe to leave deployed.
+
+- **Enable it:** set `SHELLY_GOD_KEY` on the backend (a long random string; in production it is the `SHELLY_GOD_KEY` GitHub secret, passed through `compose.yaml`). Unset, every `/api/god/panel/*` route is a 404. The page asks for the key and keeps it in `sessionStorage` only; the server compares it in constant time and rate-limits wrong keys. Unset the secret and redeploy after judging.
+- **Users table and map:** every user, with steps, sleep and water editable in place; select any subset (or all) and apply to the selection. Drag a dot on the map to move a user (drag a selected dot to move the whole selection, or click the map to send the selection there).
+- **Pins:** vitals (UV, sun minutes, shade, waters, minutes since water, food, crew apart) and stats can be *pinned*. A pin stays until you clear it; the phone's own values for that field are ignored in the meantime (including its GPS if you moved it).
+- **Purchases:** simulate water, food, energy and drink buys per user or in bulk. The phone plays them like a real wristband purchase (avatar reaction, `water_ml` updates). Deleting a water purchase takes its millilitres back.
+- **Festival clock:** one offset for everyone ("+1h", "set to…", back to real time). It drives avatar decay and drink timers, the time-of-day backdrop, the Wrapped unlock and the clock labels. Server timestamps stay in real time, so "last seen" freshness is unaffected.
+- **Invisible to users:** phones pull their pins, purchases and the clock silently from `GET /api/god/sync` every 5 s (normal user token, only the caller's own data). Nothing in the UI says anything changed.
+- Pins, purchases and the clock offset are deleted with the account (`delete_god_data` hook).
+
 ## Crews
 A crew is a group of friends who look after one shared Shelly (`src/crew/`, `backend/src/shelly_backend/crews.py`).
 

@@ -63,6 +63,14 @@ export function computeScaleBar(viewWidth: number): ScaleBarMetrics {
   return { meters, svgUnits, widthPct };
 }
 
+/** Inverse of projectCoords: an SVG point back to [lon, lat]. */
+export function unprojectPoint(x: number, y: number): [number, number] {
+  return [
+    MAP_BBOX.west + (x - X0) / (COS_LAT * SCALE),
+    MAP_BBOX.north - (y - Y0) / SCALE,
+  ];
+}
+
 export type OsmBasePath = {
   key: string;
   category: string;

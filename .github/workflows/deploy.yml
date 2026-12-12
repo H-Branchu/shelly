@@ -13,6 +13,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --remove-orphans
+        env:
+          SHELLY_GOD_KEY: ${{ secrets.SHELLY_GOD_KEY }}
       - run: |
           for i in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8000/api/health && exit 0

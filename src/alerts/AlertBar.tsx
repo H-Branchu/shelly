@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, alertsApi, type AlertKind } from "../api";
 import { useLang, type StringKey } from "../auth/i18n";
+import { shiftToFestival } from "../clock";
 import { ensureNotificationPermission } from "../notifications";
 import { SosIcon, SpotIcon, StageIcon, WaterIcon } from "./icons";
 import { createOutbox, type OutboxEvent } from "./outbox";
@@ -170,7 +171,7 @@ export function AlertBar() {
     let text = t(sms);
     if (where) {
       const stale = Date.now() - where.at > STALE_LOCATION_MS;
-      const when = new Date(where.at).toLocaleTimeString([], {
+      const when = shiftToFestival(where.at).toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
       });

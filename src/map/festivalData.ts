@@ -1,6 +1,6 @@
 import { SERVICE_POIS, type ServiceCategory, type ServicePoi } from "./data/festivalServices";
 import { EDITION_PLACES, type EditionCategory, type EditionPlace } from "./editionPlaces";
-import { MAP_BBOX, MAP_SIZE, projectCoords } from "./venueBase";
+import { MAP_BBOX, MAP_SIZE, projectCoords, unprojectPoint } from "./venueBase";
 
 export { MAP_BBOX as FESTIVAL_BOUNDS, MAP_SIZE };
 export { EDITION_PLACES, SERVICE_POIS };
@@ -28,6 +28,12 @@ export function gpsToMapPoint(lat: number, lon: number): MapPoint {
     y: Math.max(20, Math.min(MAP_SIZE - 20, Math.round(rawY * 100) / 100)),
     insideBounds,
   };
+}
+
+/** Inverse of gpsToMapPoint (before its edge clamping): an SVG point to GPS. */
+export function mapPointToGps(x: number, y: number): { lat: number; lon: number } {
+  const [lon, lat] = unprojectPoint(x, y);
+  return { lat, lon };
 }
 
 /** Haversine distance in meters between two GPS coordinates. */

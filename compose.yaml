@@ -5,6 +5,9 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    environment:
+      # God mode (demo control panel). Unset = the panel does not exist (404).
+      SHELLY_GOD_KEY: ${SHELLY_GOD_KEY:-}
     volumes:
       - shelly-data:/data
 

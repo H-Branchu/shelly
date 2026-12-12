@@ -8,9 +8,12 @@ import {
   stopTracking,
   type StepsReading,
 } from "tauri-plugin-steps-api";
-import { api, rewardsApi, type BatteryReading, type Greeting, type NotificationItem } from "./api";
+import { api, rewardsApi, type BatteryReading, type NotificationItem } from "./api";
 import { AlertBar } from "./alerts/AlertBar";
 import { useAuth } from "./auth/AuthContext";
+import { festivalDate, shiftToFestival } from "./clock";
+import { useClockOffset } from "./god/useClock";
+import { usePins } from "./god/usePins";
 import { useLang, type StringKey } from "./auth/i18n";
 import { batterySupported, batteryTone, watchBattery, type BatterySnapshot } from "./battery";
 import { ensureNotificationPermission, startNotificationPolling } from "./notifications";
@@ -66,7 +69,7 @@ function formatDuration(ms: number): string {
 }
 
 function formatTimestamp(iso: string): string {
-  const date = new Date(iso);
+  const date = shiftToFestival(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleString(undefined, {
     month: "short",
@@ -125,11 +128,11 @@ function App() {
   // Notifications are private to the logged-in account (AuthGate guarantees a user).
   const clientId = user?.username ?? "";
   const { crew } = useCrew();
+  const pins = usePins();
+  useClockOffset(); // re-render time-based UI (Wrapped unlock, timestamps) when the clock moves
   const [tab, setTab] = useState<Tab>("home");
   const [studioOpen, setStudioOpen] = useState(false);
   const [wrappedOpen, setWrappedOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [readings, setReadings] = useState<BatteryReading[]>([]);
   const [deviceFilter, setDeviceFilter] = useState("");
   const [deviceName, setDeviceName] = useState("");
@@ -204,7 +207,6 @@ function App() {
   const refresh = useCallback(async () => {
     try {
       await api.health();
-      setGreetings(await api.listGreetings());
       setOnline(true);
       setError("");
       // Battery is a separate card: if only its endpoint fails, the rest of the
@@ -339,7 +341,11 @@ function App() {
 
   async function startSteps() {
     try {
-      await requestPermission();
+      if (!(await requestPermission())) {
+        setStepsError(t("stepsDenied"));
+        return;
+      }
+      setStepsError("");
       await startTracking();
     } catch (e) {
       setStepsError(String(e));
@@ -468,17 +474,6 @@ function App() {
     }
   }
 
-  async function greet() {
-    if (!name.trim()) return;
-    try {
-      await api.createGreeting(name.trim());
-      setName("");
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }
-
   if (studioOpen) {
     return <ShellyStudio onBack={() => setStudioOpen(false)} />;
   }
@@ -489,7 +484,7 @@ function App() {
   // those slides stay honest "no data yet".
   const wrappedStats = buildWrappedStats({
     displayName: user?.display_name ?? null,
-    liveSteps: reading?.steps ?? null,
+    liveSteps: pins.steps ?? reading?.steps ?? null,
     synced: syncedStats,
   });
   // The status story is the crew's Shelly exactly as the avatar engine has it.
@@ -589,7 +584,9 @@ function App() {
                   {liveBattery.charging ? "⚡" : "🔋"} {liveBattery.level}%
                 </span>
               )}
-              {reading && <span className="chip">👟 {reading.steps.toLocaleString()}</span>}
+              {(pins.steps ?? reading?.steps) !== undefined && (
+                <span className="chip">👟 {(pins.steps ?? reading?.steps ?? 0).toLocaleString()}</span>
+              )}
             </span>
           </ShellyStage>
           <div className="home-bottom">
@@ -597,7 +594,7 @@ function App() {
               <AlertBar />
             </div>
             <div className="home-dock">
-              {isWrappedUnlocked(new Date(), undefined, WRAPPED_PREVIEW) && (
+              {isWrappedUnlocked(festivalDate(), undefined, WRAPPED_PREVIEW) && (
                 <button
                   type="button"
                   className="home-pill"
@@ -1019,7 +1016,7 @@ function App() {
             )}
             <div>
               <dt>{t("locUpdated")}</dt>
-              <dd>{new Date(location.timestamp).toLocaleTimeString()}</dd>
+              <dd>{shiftToFestival(location.timestamp).toLocaleTimeString()}</dd>
             </div>
           </dl>
         )}
@@ -1031,7 +1028,7 @@ function App() {
             {reading ? reading.steps.toLocaleString() : "—"}
             {reading && (
               <small>
-                {t("stepsUpdated")} {new Date(reading.end).toLocaleTimeString()}
+                {t("stepsUpdated")} {shiftToFestival(reading.end).toLocaleTimeString()}
               </small>
             )}
           </p>
@@ -1162,7 +1159,7 @@ function App() {
                   {phoneActivity.intervals.length > 0 && (
                     <p className="muted">
                       {phoneActivity.intervals.length} {t("phoneIntervals")}{" "}
-                      {new Date(
+                      {shiftToFestival(
                         phoneActivity.intervals[phoneActivity.intervals.length - 1].endMs,
                       ).toLocaleTimeString()}
                     </p>
@@ -1173,32 +1170,6 @@ function App() {
           )}
         </Panel>
       )}
-
-        <form
-          className="notif-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            greet();
-          }}
-        >
-          <input
-            id="greet-input"
-            value={name}
-            onChange={(e) => setName(e.currentTarget.value)}
-            placeholder={t("greetPlaceholder")}
-            aria-label={t("greetTitle")}
-          />
-          <button type="submit" disabled={!online}>
-            {t("greetButton")}
-          </button>
-        </form>
-        {greetings.length > 0 && (
-          <ul className="bubbles">
-            {greetings.map((g) => (
-              <li key={g.id}>{g.message}</li>
-            ))}
-          </ul>
-        )}
       </details>
     </main>
     {tabBar}

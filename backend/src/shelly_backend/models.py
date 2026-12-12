@@ -587,3 +587,153 @@ class RewardsOut(SQLModel):
     # giveaway for next year's tickets.
     giveaway_entered: bool
     demo: bool
+
+# --- god mode (demo / judging control panel) -------------------------------------
+
+PURCHASE_KINDS = ("water", "food", "energy", "alcohol")
+
+
+class UserOverride(SQLModel, table=True):
+    """Values the god panel pins on one user. A null column means "not pinned".
+
+    Pins stay until the operator clears them: the phone applies them on every
+    sync and the server ignores the phone's own stats/location for pinned fields.
+    `version` goes up on every change so a phone can tell something moved.
+    """
+
+    user_id: int = Field(primary_key=True, foreign_key="user.id")
+    uv_index: float | None = None
+    uv_exposure_minutes: int | None = None
+    in_shade: bool | None = None
+    water_purchases: int | None = None
+    minutes_since_last_water: int | None = None
+    food_recent: int | None = None
+    crew_split_minutes: int | None = None
+    steps: int | None = None
+    sleep_hours: float | None = None
+    water_ml: int | None = None
+    lat: float | None = None
+    lon: float | None = None
+    version: int = 0
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class Purchase(SQLModel, table=True):
+    """A simulated (or, later, real wristband) purchase. Phones pick up the
+    undelivered ones and play the same avatar reaction as a real purchase."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    kind: str
+    amount_ml: int | None = None
+    source: str = "god"
+    delivered: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class GlobalClock(SQLModel, table=True):
+    """One row (id=1): how far the festival clock is ahead of the real one."""
+
+    id: int = Field(default=1, primary_key=True)
+    offset_ms: int = 0
+    version: int = 0
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class OverrideUpdate(SQLModel):
+    """Partial update: only fields present in the body change, and an explicit
+    null un-pins that field."""
+
+    uv_index: float | None = Field(default=None, ge=0, le=15)
+    uv_exposure_minutes: int | None = Field(default=None, ge=0, le=100_000)
+    in_shade: bool | None = None
+    water_purchases: int | None = Field(default=None, ge=0, le=1_000)
+    minutes_since_last_water: int | None = Field(default=None, ge=0, le=100_000)
+    food_recent: int | None = Field(default=None, ge=0, le=1_000)
+    crew_split_minutes: int | None = Field(default=None, ge=0, le=100_000)
+    steps: int | None = Field(default=None, ge=0, le=1_000_000)
+    sleep_hours: float | None = Field(default=None, ge=0, le=24)
+    water_ml: int | None = Field(default=None, ge=0, le=1_000_000)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+
+
+class PurchaseCreate(SQLModel):
+    kind: str
+    amount_ml: int | None = Field(default=None, ge=0, le=10_000)
+
+    @field_validator("kind")
+    @classmethod
+    def check_kind(cls, v: str) -> str:
+        if v not in PURCHASE_KINDS:
+            raise ValueError(f"kind must be one of {', '.join(PURCHASE_KINDS)}")
+        return v
+
+
+class PurchaseOut(SQLModel):
+    id: int
+    user_id: int
+    username: str
+    kind: str
+    amount_ml: int | None
+    source: str
+    delivered: bool
+    created_at: datetime
+
+
+class ClockUpdate(SQLModel):
+    """Either an explicit offset, or "make it this moment now" (`set_to`)."""
+
+    offset_ms: int | None = Field(default=None, ge=-30 * 86_400_000, le=30 * 86_400_000)
+    set_to: datetime | None = None
+
+
+class ClockOut(SQLModel):
+    offset_ms: int
+    version: int
+
+
+class MovePoint(SQLModel):
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
+class BulkRequest(SQLModel):
+    """One request, many users. Every present part is applied to each user."""
+
+    user_ids: list[int] = Field(min_length=1, max_length=500)
+    override: OverrideUpdate | None = None
+    clear_override: bool = False
+    purchase: PurchaseCreate | None = None
+    move: MovePoint | None = None
+    delete_purchases: bool = False
+
+
+class GodUserOut(SQLModel):
+    user_id: int
+    username: str
+    display_name: str
+    is_demo: bool
+    shared: bool
+    steps: int
+    sleep_hours: float
+    water_ml: int
+    pins: dict[str, float | int | bool]
+    lat: float | None
+    lon: float | None
+    location_at: datetime | None
+
+
+class SyncPurchase(SQLModel):
+    id: int
+    kind: str
+
+
+class SyncOut(SQLModel):
+    clock_offset_ms: int
+    pins: dict[str, float | int | bool]
+    purchases: list[SyncPurchase]
+
+
+class AckRequest(SQLModel):
+    ids: list[int] = Field(max_length=200)

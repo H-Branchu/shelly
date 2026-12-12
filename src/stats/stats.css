@@ -1,0 +1,60 @@
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.75rem;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.stats-table thead th {
+  border-bottom: 2px solid var(--ink, #1b2a33);
+  font-weight: 600;
+}
+
+.stats-table tbody tr:nth-child(even) {
+  background: rgba(0, 0, 0, 0.045);
+}
+
+.stats-you {
+  outline: 2px solid var(--sun, #ff7a45);
+  outline-offset: -2px;
+}
+
+.stats-badge {
+  margin-left: 0.5rem;
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: var(--sun, #ff7a45);
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.stats-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.stats-consent-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.stats-consent-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+.stats-consent-hint {
+  margin: 0;
+  color: var(--muted, #4a5a63);
+  font-size: 0.85rem;
+}

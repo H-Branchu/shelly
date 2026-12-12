@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, type StatsRow } from "../api";
+import { useAuth } from "../auth/AuthContext";
+import { authErrorKey, useLang, type StringKey } from "../auth/i18n";
+import { Panel } from "../ui/Panel";
+import { StatsConsent } from "./StatsConsent";
+import "./stats.css";
+
+const POLL_MS = 5_000;
+
+/**
+ * The realtime stats table: every user who opted in, most steps first.
+ *
+ * Polls while the panel is mounted. Network errors keep the last known rows on
+ * screen (festival wifi), and a real 401 is handled globally by the api layer.
+ */
+export function StatsPanel() {
+  const { user } = useAuth();
+  const { t } = useLang();
+  const [rows, setRows] = useState<StatsRow[]>([]);
+  const [error, setError] = useState<StringKey | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const poll = useCallback(async () => {
+    try {
+      const next = await api.statsTable();
+      setRows(next);
+      setError(null);
+    } catch (err) {
+      setError(authErrorKey(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void poll();
+    const id = setInterval(() => void poll(), POLL_MS);
+    return () => clearInterval(id);
+  }, [poll]);
+
+  return (
+    <Panel tone="sun" icon="📊" title={t("statsTitle")}>
+      <StatsConsent />
+      {error && (
+        <p className="auth-error" role="alert">
+          {t(error)}
+        </p>
+      )}
+      {rows.length === 0 && !error && (
+        <p className="muted">{loading ? t("busy") : t("noStatsYet")}</p>
+      )}
+      {rows.length > 0 && (
+        <table className="stats-table">
+          <thead>
+            <tr>
+              <th>{t("username")}</th>
+              <th>{t("steps")}</th>
+              <th>{t("sleepHours")}</th>
+              <th>{t("waterMl")}</th>
+              <th>{t("updated")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const isYou = row.user_id === user?.id;
+              return (
+                <tr key={row.user_id} className={isYou ? "stats-you" : undefined}>
+                  <td>
+                    {row.display_name}
+                    {isYou && <span className="stats-badge">{t("you")}</span>}
+                  </td>
+                  <td>{row.steps.toLocaleString()}</td>
+                  <td>{row.sleep_hours}</td>
+                  <td>{row.water_ml.toLocaleString()}</td>
+                  <td>{new Date(row.updated_at).toLocaleTimeString()}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </Panel>
+  );
+}

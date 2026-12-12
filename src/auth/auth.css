@@ -201,6 +201,11 @@
   gap: 0.75rem;
 }
 
+.auth-bar .auth-link.active {
+  opacity: 1;
+  text-decoration: underline;
+}
+
 .auth-badge {
   padding: 0.05em 0.6em;
   border: 2px solid var(--ink);

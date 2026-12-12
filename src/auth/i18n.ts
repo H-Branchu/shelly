@@ -146,6 +146,16 @@ const strings = {
     wrappedNext: "Next",
     wrappedBack: "Back",
     wrappedClose: "Close",
+    // realtime stats
+    statsTitle: "Realtime stats",
+    steps: "Steps",
+    sleepHours: "Sleep (h)",
+    waterMl: "Water (ml)",
+    updated: "Updated",
+    noStatsYet: "Nobody has shared their stats yet. Be the first 🐚",
+    shareStats: "Share my stats in the realtime table",
+    shareStatsHint:
+      "Only you see your stats until you opt in. Turn it on to join the table; turn it off anytime.",
     // settings & pfp
     settings: "Settings",
     profilePicture: "Profile picture",
@@ -438,6 +448,16 @@ const strings = {
     wrappedNext: "Următorul",
     wrappedBack: "Înapoi",
     wrappedClose: "Închide",
+    // realtime stats
+    statsTitle: "Statistici în timp real",
+    steps: "Pași",
+    sleepHours: "Somn (ore)",
+    waterMl: "Apă (ml)",
+    updated: "Actualizat",
+    noStatsYet: "Nimeni nu și-a împărtășit încă statisticile. Fii primul 🐚",
+    shareStats: "Împărtășesc statisticile mele în tabelul în timp real",
+    shareStatsHint:
+      "Doar tu îți vezi statisticile până când dai acordul. Activează ca să apări în tabel sau dezactivează oricând.",
     // settings & pfp
     settings: "Setări",
     profilePicture: "Poză de profil",

@@ -244,3 +244,57 @@ class CrewMemberLocationOut(SQLModel):
     lon: float
     accuracy: float | None = None
     updated_at: datetime
+
+
+# --- realtime stats --------------------------------------------------------------
+
+
+class UserStats(SQLModel, table=True):
+    """Latest synced stats for one user, upserted by POST /api/stats.
+
+    One row per user: the phone pushes whatever native features it has
+    (steps, sleep, water) and the server keeps the newest values.
+    """
+
+    user_id: int = Field(primary_key=True, foreign_key="user.id")
+    steps: int = 0
+    sleep_hours: float = 0.0
+    water_ml: int = 0
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class StatsConsent(SQLModel, table=True):
+    """Explicit opt-in for the realtime stats table. No row = not sharing.
+
+    Privacy by default: a user's stats stay invisible to everyone else until
+    they flip the switch on the settings page.
+    """
+
+    user_id: int = Field(primary_key=True, foreign_key="user.id")
+    shared: bool = False
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class StatsUpdate(SQLModel):
+    """A stats sync. `None` means "this client has no new value", so a phone
+    that only knows its steps never zeroes out the user's sleep."""
+
+    steps: int | None = Field(default=None, ge=0)
+    sleep_hours: float | None = Field(default=None, ge=0, le=24)
+    water_ml: int | None = Field(default=None, ge=0)
+
+
+class ConsentUpdate(SQLModel):
+    shared: bool
+
+
+class StatsRow(SQLModel):
+    """One row of the realtime table (only users who opted in)."""
+
+    user_id: int
+    username: str
+    display_name: str
+    steps: int
+    sleep_hours: float
+    water_ml: int
+    updated_at: datetime

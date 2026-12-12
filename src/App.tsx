@@ -17,6 +17,7 @@ import { CrewPage } from "./crew/CrewPage";
 import { CrewSetup } from "./crew/CrewSetup";
 import { useCrew } from "./crew/CrewContext";
 import { AccountPanel } from "./auth/AccountPanel";
+import { StatsPanel } from "./stats/StatsPanel";
 import { ShareStoryButton } from "./share/ShareStoryButton";
 import { WrappedPage } from "./share/WrappedPage";
 import { buildStatusSlide } from "./share/wrappedSlides";
@@ -645,6 +646,8 @@ function App() {
       <h1 className="page-title">{t("navSettings")}</h1>
 
       <AccountPanel />
+
+      <StatsPanel />
 
       {error && (
         <p className="auth-error" role="alert">

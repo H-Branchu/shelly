@@ -162,24 +162,20 @@
 
 .pearl-next-btn {
   margin-top: 8px;
-  background: #2b1d2e;
-  color: #ffffff;
-  border: 3px solid #2b1d2e;
-  border-radius: 16px;
-  padding: 12px 32px;
+  background: var(--neon);
+  color: var(--on-tone);
+  border: 0;
+  border-radius: 999px;
+  padding: 16px 40px;
   font-size: 1.05rem;
   font-weight: 800;
-  box-shadow: 0 5px 0 #7048e8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 28px var(--neon-glow);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-.pearl-next-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 7px 0 #7048e8;
-}
-
 .pearl-next-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 #7048e8;
+  transform: scale(0.97);
 }

@@ -491,3 +491,11 @@
   display: flex;
   flex-direction: column;
 }
+
+/* Phone: the festival crowd taps with one thumb, often with sunscreen on, so
+   the dock's action buttons get at least a 40px touch target (the global
+   button padding alone leaves them around 30px). */
+.home-vitals-dock button,
+.home-dock button {
+  min-height: 40px;
+}

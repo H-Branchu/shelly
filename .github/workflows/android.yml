@@ -31,8 +31,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The PR's own build scripts run later and must not be able to push.
+          # The build scripts execute later and must not be able to push.
           persist-credentials: false
+
+      # Some self-hosted runners are minimal and don't ship `unzip`, which
+      # the bun action needs to extract its release zip.
+      - name: Provide unzip if missing
+        run: |
+          if command -v unzip >/dev/null 2>&1; then
+            exit 0
+          fi
+          mkdir -p "$HOME/.local/bin"
+          printf '%s\n' \
+            '#!/bin/bash' \
+            'dest=.' \
+            'while [ $# -gt 0 ]; do' \
+            '  case "$1" in' \
+            '    -d) dest="$2"; shift 2 ;;' \
+            '    -*) shift ;;' \
+            '    *) zip="$1"; shift ;;' \
+            '  esac' \
+            'done' \
+            'python3 -m zipfile -e "$zip" "$dest"' \
+            'find "$dest" -type f -exec chmod +x {} \;' \
+            > "$HOME/.local/bin/unzip"
+          chmod +x "$HOME/.local/bin/unzip"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - uses: actions/setup-java@v5
         with:

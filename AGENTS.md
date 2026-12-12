@@ -71,10 +71,14 @@ Environment overrides:
   on mobile, `navigator.geolocation` fallback elsewhere.
 - `src/notifications.ts` — polls the logged-in user's notification queue (5 s)
   and shows system notifications (Tauri plugin, Web Notification API in browsers).
+- `src/stats/` — `StatsPanel.tsx` (realtime stats table, polls `GET /api/stats`)
+  and `StatsConsent.tsx` (the opt-in switch; privacy by default). Both render
+  inside a Panel on the Settings tab.
 - `backend/src/shelly_backend/` — `app.py` (FastAPI app, `/api` router, CORS,
   static serving), `auth.py` (signup/login/tokens/rate limiting/demo mode),
   `db.py` (engine), `models.py` (SQLModel tables and request/response models),
-  `notifications.py` (per-user notification queue, keyed by username).
+  `notifications.py` (per-user notification queue, keyed by username),
+  `stats.py` (realtime stats sync + consent).
 - `src-tauri/` — Rust shell. Capabilities: `capabilities/default.json`
   (desktop), `capabilities/mobile.json` (geolocation, android/iOS only).
   `src-tauri/plugins/steps/` is a local plugin exposing the phone's step count

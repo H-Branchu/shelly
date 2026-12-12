@@ -28,3 +28,8 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# macOS + iCloud Documents sync sets the UF_HIDDEN flag on venv .pth files, and
+# Python's site.py silently skips hidden .pth files (gh-113659), which breaks
+# the editable install. Putting src on the pytest path here keeps `uv run pytest`
+# working everywhere regardless. See uv#16977.
+pythonpath = ["src"]

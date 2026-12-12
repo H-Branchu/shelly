@@ -47,6 +47,25 @@ export type User = {
 
 export type AuthResponse = { token: string; user: User };
 
+export type UserStats = {
+  user_id: number;
+  steps: number;
+  sleep_hours: number;
+  water_ml: number;
+  updated_at: string;
+};
+
+export type StatsUpdate = {
+  steps?: number;
+  sleep_hours?: number;
+  water_ml?: number;
+};
+
+export type StatsRow = UserStats & {
+  username: string;
+  display_name: string;
+};
+
 /**
  * Everything the app saves on the device uses keys starting with "shelly.".
  * Logout wipes all of them, so put cached personal data (health, location, crew)
@@ -202,6 +221,18 @@ export const api = {
     }),
   pollNotifications: (client_id: string) =>
     request<NotificationItem[]>(`/notifications/${encodeURIComponent(client_id)}/pending`),
+
+  /** Push this user's stats. Send only what a native feature actually has. */
+  pushStats: (update: StatsUpdate) =>
+    request<UserStats>("/stats", { method: "POST", body: JSON.stringify(update) }),
+  myStats: () => request<UserStats>("/stats/me"),
+  statsTable: () => request<StatsRow[]>("/stats"),
+  statsConsent: () => request<{ shared: boolean }>("/stats/consent"),
+  setStatsConsent: (shared: boolean) =>
+    request<{ shared: boolean }>("/stats/consent", {
+      method: "POST",
+      body: JSON.stringify({ shared }),
+    }),
 };
 
 // --- crews -------------------------------------------------------------------

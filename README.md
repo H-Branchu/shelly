@@ -44,6 +44,15 @@ and the backend marks each notification delivered exactly once.
   in the browser it falls back to the Web Notification API (permission is asked
   on the "Send Notification" click).
 
+## Realtime stats
+Every client syncs its personal stats (steps, sleep, water) to the server; the festival sees a table of everyone who opted in (`src/stats/StatsPanel.tsx`, `src/stats/StatsConsent.tsx`, `backend/src/shelly_backend/stats.py`).
+
+- API: `POST /api/stats` (sync your stats), `GET /api/stats/me`, `GET /api/stats` (the table, most steps first), `GET`/`POST /api/stats/consent`.
+- **Privacy by default:** a user's stats are invisible to everyone else until they flip the consent switch in Settings.
+- Clients send only the fields they have; the server upserts one row per user and never trusts a `user_id` from the request.
+- Stats and consent are deleted with the account (`delete_stats_data` account-deletion hook).
+- `SHELLY_DEMO=1` seeds demo stats too, so the table is alive on stage.
+
 ### Demo mode (for the pitch)
 One-tap login for seeded demo accounts, so nobody types a password on stage. **Off by default.**
 

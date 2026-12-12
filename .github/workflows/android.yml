@@ -139,9 +139,15 @@ jobs:
           compile_sdk=$(sed -n 's/^[[:space:]]*compileSdk = \([0-9][0-9]*\).*/\1/p' \
             src-tauri/gen/android/app/build.gradle.kts | head -n1)
           compile_sdk=${compile_sdk:-37}
-          if [ ! -d "$ANDROID_HOME/platforms/android-$compile_sdk" ]; then
+          # API 37+ ships minor-versioned platform packages (android-37.0).
+          platform_pkg="platforms;android-$compile_sdk"
+          if [ "$compile_sdk" -ge 37 ]; then
+            platform_pkg="platforms;android-$compile_sdk.0"
+          fi
+          if [ ! -d "$ANDROID_HOME/platforms/android-$compile_sdk" ] \
+            && [ ! -d "$ANDROID_HOME/platforms/android-$compile_sdk.0" ]; then
             yes | sdkmanager --licenses >/dev/null || true
-            sdkmanager --install "platforms;android-$compile_sdk"
+            sdkmanager --install "$platform_pkg"
           fi
           # apksigner (used below) comes from build-tools; let AGP pick its
           # preferred version, but make sure at least one is installed.

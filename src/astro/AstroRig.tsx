@@ -273,7 +273,7 @@ export function AstroRig({ state, action, style }: Props) {
   const { bone, prop, torso, belly, foreL } = useAstroMotion(state, action);
   const jets = state === "hyper" || action === "energy_boost";
   const broken = state === "low_health";
-  const sad = state === "sad";
+  const sad = state === "sad" && !action; // no tears while he is busy drinking or eating
   const holding = action === "drink_water" || action === "drink_potion";
 
   return (

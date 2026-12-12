@@ -304,3 +304,9 @@
   font-size: 0.78rem;
   color: var(--ink-soft);
 }
+
+/* Test design: the astronaut on its stage. */
+.studio-astro-stage {
+  display: flex;
+  height: 440px;
+}

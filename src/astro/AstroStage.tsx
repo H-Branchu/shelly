@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useLang } from "../auth/i18n";
-import { SHELLY_ACTIONS, type ShellyActionAnimation, type ShellyBaseState } from "../shelly/types";
+import type { ShellyActionAnimation, ShellyBaseState } from "../shelly/types";
 import { AstroRig } from "./AstroRig";
-import { previewName, setAvatarPreview, useAvatarPreview } from "./preview";
 import type { StageFit } from "./scene";
 import "../shelly/ShellyStage.css";
 import "./astro.css";
@@ -13,34 +11,8 @@ type Props = {
   children?: ReactNode;
 };
 
-/** Replays the action being tested over and over, with a short rest between. */
-function useLoopedAction(id: ShellyActionAnimation | null): ShellyActionAnimation | null {
-  const [playing, setPlaying] = useState<ShellyActionAnimation | null>(null);
-  useEffect(() => {
-    const meta = SHELLY_ACTIONS.find((a) => a.id === id);
-    if (!meta) {
-      setPlaying(null);
-      return;
-    }
-    let timer = 0;
-    const run = (on: boolean) => {
-      setPlaying(on ? meta.id : null);
-      timer = window.setTimeout(() => run(!on), on ? meta.durationMs : 900);
-    };
-    run(true);
-    return () => window.clearTimeout(timer);
-  }, [id]);
-  return playing;
-}
-
 /** The astronaut on the Beach Please main stage. Fills its parent. */
 export function AstroStage({ state = "idle", action = null, children }: Props) {
-  const { t } = useLang();
-  // Picked in Settings > Dev tools (or with ?look= / ?act= in the address).
-  const preview = useAvatarPreview();
-  const shown = preview?.kind === "state" ? preview.id : state;
-  const looped = useLoopedAction(preview?.kind === "action" ? preview.id : null);
-
   const host = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<StageFit | null>(null);
   const [failed, setFailed] = useState(false);
@@ -48,7 +20,7 @@ export function AstroStage({ state = "idle", action = null, children }: Props) {
   useEffect(() => {
     let cancelled = false;
     let dispose = () => {};
-    // The 3D library (for the lights) is loaded only when Home is shown.
+    // The 3D library (for the lights) is loaded only when the stage is shown.
     void import("./scene").then(({ createAstroScene }) => {
       if (cancelled || !host.current) return;
       try {
@@ -77,15 +49,8 @@ export function AstroStage({ state = "idle", action = null, children }: Props) {
   return (
     <div ref={host} className="shelly-scene shelly-scene-fill astro-scene">
       {failed && <img className="astro-fallback" src="/bplogo-text.svg" alt="" />}
-      {(fit || failed) && (
-        <AstroRig state={shown} action={preview?.kind === "action" ? looped : action} style={place} />
-      )}
+      {(fit || failed) && <AstroRig state={state} action={action} style={place} />}
       {children && <div className="shelly-scene-over">{children}</div>}
-      {preview && (
-        <button type="button" className="astro-preview-chip" onClick={() => setAvatarPreview(null)}>
-          {t("avatarTestStop")}: {previewName(preview)} ✕
-        </button>
-      )}
     </div>
   );
 }

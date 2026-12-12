@@ -48,7 +48,7 @@ and the backend marks each notification delivered exactly once.
 One-tap login for seeded demo accounts, so nobody types a password on stage. **Off by default.**
 
 ```sh
-SHELLY_DEMO=1 bun run backend        # seeds demo_shelly, demo_ana, demo_vlad
+SHELLY_DEMO=1 bun run backend        # seeds demo_shelly, demo_ana, demo_ioana, demo_radu, demo_vlad
 VITE_DEMO_LOGIN=1 bun run dev        # shows the demo buttons on the login page
 ```
 Demo accounts have random passwords: they can only be used through demo login, and demo login only works for them.

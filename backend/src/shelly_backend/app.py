@@ -13,6 +13,7 @@ from sqlmodel import Session, col, select
 from .auth import demo_enabled, router as auth_router, seed_demo_accounts
 from .db import engine, get_session, init_db
 from .models import Greeting, GreetingCreate
+from .notifications import router as notifications_router
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -63,6 +64,7 @@ def list_greetings(session: SessionDep, limit: int = 50) -> list[Greeting]:
 
 
 api.include_router(auth_router)
+api.include_router(notifications_router)
 app.include_router(api)
 
 STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))

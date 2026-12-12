@@ -9,7 +9,8 @@ import {
   type StepsReading,
 } from "tauri-plugin-steps-api";
 import reactLogo from "./assets/react.svg";
-import { api, type Greeting } from "./api";
+import { api, session, type Greeting, type NotificationItem } from "./api";
+import { startNotificationPolling } from "./notifications";
 import { useLiveLocation } from "./useLiveLocation";
 import "./App.css";
 
@@ -18,6 +19,13 @@ function App() {
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [online, setOnline] = useState<boolean | null>(null);
   const [error, setError] = useState("");
+  const [clientId, setClientId] = useState(
+    () => session.cachedUser()?.username ?? "demo-client",
+  );
+  const [notifTitle, setNotifTitle] = useState("Shelly Alert");
+  const [notifBody, setNotifBody] = useState("Hello from the server!");
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifError, setNotifError] = useState("");
   const {
     location,
     status: locationStatus,
@@ -80,6 +88,13 @@ function App() {
     };
   }, [inTauri]);
 
+  useEffect(() => {
+    if (!online || !clientId.trim()) return;
+    return startNotificationPolling(clientId.trim(), (item) => {
+      setNotifications((prev) => [item, ...prev]);
+    });
+  }, [online, clientId]);
+
   async function startSteps() {
     try {
       await requestPermission();
@@ -95,6 +110,16 @@ function App() {
       setStepsError("");
     } catch (e) {
       setStepsError(String(e));
+    }
+  }
+
+  async function sendTestNotification() {
+    if (!clientId.trim() || !notifTitle.trim() || !notifBody.trim()) return;
+    try {
+      setNotifError("");
+      await api.sendNotification(clientId.trim(), notifTitle.trim(), notifBody.trim());
+    } catch (e) {
+      setNotifError(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -208,6 +233,52 @@ function App() {
           {stepsError && <p>{stepsError}</p>}
         </>
       )}
+
+      <section aria-label="Notifications" style={{ marginTop: "2rem" }}>
+        <h2>Notifications</h2>
+        <form
+          className="row"
+          style={{ gap: "0.5rem", flexWrap: "wrap" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendTestNotification();
+          }}
+        >
+          <input
+            value={clientId}
+            onChange={(e) => setClientId(e.currentTarget.value)}
+            placeholder="Client ID..."
+            aria-label="Client ID"
+          />
+          <input
+            value={notifTitle}
+            onChange={(e) => setNotifTitle(e.currentTarget.value)}
+            placeholder="Title..."
+            aria-label="Notification title"
+          />
+          <input
+            value={notifBody}
+            onChange={(e) => setNotifBody(e.currentTarget.value)}
+            placeholder="Message..."
+            aria-label="Notification message"
+          />
+          <button type="submit" disabled={!online}>
+            Send Notification
+          </button>
+        </form>
+
+        {notifError && <p role="alert">{notifError}</p>}
+
+        {notifications.length > 0 && (
+          <ul className="greetings">
+            {notifications.map((n) => (
+              <li key={n.id}>
+                <strong>{n.title}</strong>: {n.body}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

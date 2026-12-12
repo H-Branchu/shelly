@@ -15,6 +15,7 @@ from .crews import cleanup_orphans, router as crew_router, seed_demo_crew
 from .db import engine, get_session, init_db
 from .models import Greeting, GreetingCreate
 from .notifications import router as notifications_router
+from .weather import router as weather_router
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -69,6 +70,7 @@ def list_greetings(session: SessionDep, limit: int = 50) -> list[Greeting]:
 api.include_router(auth_router)
 api.include_router(notifications_router)
 api.include_router(crew_router)
+api.include_router(weather_router)
 app.include_router(api)
 
 STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))

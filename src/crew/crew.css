@@ -276,8 +276,9 @@
   padding: 10px;
   box-sizing: border-box;
   border-radius: var(--r-inner);
-  /* Same green as the code's light modules so the quiet zone blends in. */
-  background: var(--neon);
+  /* Same white as the code's light modules so the quiet zone blends in
+     (a literal: --white is dark on the dark theme). */
+  background: #ffffff;
   box-shadow: 0 0 36px var(--neon-glow);
   image-rendering: pixelated;
 }

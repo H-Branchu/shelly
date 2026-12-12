@@ -2,7 +2,6 @@ import pytest
 from sqlmodel import select
 
 from shelly_backend import auth as auth_module
-from shelly_backend import god as god_module
 from shelly_backend.db import get_session
 from shelly_backend.models import Purchase, UserOverride
 
@@ -12,12 +11,10 @@ KEY = {"X-God-Key": "sesame"}
 @pytest.fixture(autouse=True)
 def god_key(monkeypatch):
     monkeypatch.setenv("SHELLY_GOD_KEY", "sesame")
-    god_module.failed_god_keys.reset()
     auth_module.signups.reset()
     yield
     # Other test modules sign up too and do not reset this budget themselves.
     auth_module.signups.reset()
-    god_module.failed_god_keys.reset()
 
 
 def signup(client, username="shelly"):
@@ -40,10 +37,10 @@ def test_panel_needs_the_right_key(client):
     assert client.get("/api/god/panel/users", headers=KEY).status_code == 200
 
 
-def test_wrong_keys_are_rate_limited(client):
-    for _ in range(10):
+def test_wrong_keys_never_lock_out_the_right_one(client):
+    for _ in range(50):
         client.get("/api/god/panel/users", headers={"X-God-Key": "nope"})
-    assert client.get("/api/god/panel/users", headers=KEY).status_code == 429
+    assert client.get("/api/god/panel/users", headers=KEY).status_code == 200
 
 
 def test_users_table_lists_everyone(client):

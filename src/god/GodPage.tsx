@@ -47,7 +47,6 @@ function errorKey(err: unknown): StringKey {
   if (err instanceof NetworkError) return "godNetwork";
   if (err instanceof ApiError) {
     if (err.status === 404) return "godDisabled";
-    if (err.status === 429) return "godTooMany";
     if (err.status === 401) return "godWrongKey";
   }
   return "errGeneric";

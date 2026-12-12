@@ -47,7 +47,10 @@ jobs:
       - name: Set up the Android SDK
         run: |
           set -euo pipefail
-          sdk="${ANDROID_HOME:-$HOME/.android/sdk}"
+          # Dedicated, per-runner SDK under $HOME. Never reuse a system
+          # ANDROID_HOME: it may be root-owned (and unwritable) on dev boxes.
+          sdk="$HOME/.cache/shelly/android-sdk"
+          echo "Using Android SDK at $sdk"
           mkdir -p "$sdk/cmdline-tools"
           if [ ! -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]; then
             zip="$RUNNER_TEMP/commandlinetools.zip"

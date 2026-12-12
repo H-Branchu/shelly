@@ -87,6 +87,13 @@ Environment overrides:
 - Every new per-user table must be deleted in `delete_account`
   (`backend/src/shelly_backend/auth.py`). GDPR.
 - Passwords: PBKDF2-SHA256 via the helpers in `auth.py` only.
+- **Changing a table needs a migration.** `create_all` only creates missing
+  tables, never columns, so a new model column breaks every existing database
+  (dev and production) with "no such column". After editing `models.py`, append
+  a `Migration` to `MIGRATIONS` in `backend/src/shelly_backend/migrations.py`
+  (next version number, idempotent, never edit a shipped one) and add a test in
+  `backend/tests/test_migrations.py`. Migrations run at startup; the version
+  lives in SQLite's `PRAGMA user_version`. New tables need no migration.
 - Rate limiting is in-memory per process (fine for one backend on one VM):
   failed logins 10 per 5 min per username, sign-ups 30 per 10 min per IP.
 - Tokens are opaque random strings stored in the DB, valid 30 days, one per

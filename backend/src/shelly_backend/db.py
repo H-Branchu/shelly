@@ -3,9 +3,11 @@ import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
 
-from sqlalchemy import event
+from sqlalchemy import event, inspect
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
+
+from .migrations import migrate
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "shelly.db"
 DB_PATH = Path(os.environ.get("SHELLY_DB_PATH", DEFAULT_DB_PATH))
@@ -27,8 +29,11 @@ def _sqlite_foreign_keys(dbapi_connection: object, _: object) -> None:
         cursor.close()
 
 
-def init_db() -> None:
-    SQLModel.metadata.create_all(engine)
+def init_db(target: Engine = engine) -> None:
+    """Create missing tables, then migrate older databases to the current schema."""
+    fresh = not inspect(target).get_table_names()
+    SQLModel.metadata.create_all(target)
+    migrate(target, fresh=fresh)
 
 
 def get_session() -> Iterator[Session]:

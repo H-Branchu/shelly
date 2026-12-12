@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, col, select
 
+from .auth import router as auth_router
 from .db import get_session, init_db
 from .models import Greeting, GreetingCreate
 
@@ -58,6 +59,7 @@ def list_greetings(session: SessionDep, limit: int = 50) -> list[Greeting]:
     return list(session.exec(statement))
 
 
+api.include_router(auth_router)
 app.include_router(api)
 
 STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))

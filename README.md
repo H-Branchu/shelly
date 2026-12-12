@@ -121,13 +121,13 @@ Windows use Unix epoch milliseconds, must end no later than now, and may span up
 
 ## Crew alerts
 
-Four buttons on every screen notify everyone else in your crew. They're one-way: no replies.
+Four buttons on Home and at the top of My crew notify everyone else in your crew. They're one-way: no replies.
 - 🆘 **SOS** (hold for 1.5 s so it can't go off by accident; afterwards it offers "Call 112")
 - 💧 **Bring me water**
 - 🎤 **Artist on stage!**
 - 📍 **Meet at our spot**
 
-Only SOS attaches your location (a maps link). It tries a fresh GPS fix for 4 s; if that fails (dense crowd, weak phone), it sends your **last known location**, labelled with how old it is. While the app is open it quietly keeps that up to date every 5 minutes, only if location is already allowed (no prompts). The last known location stays on the phone (logout wipes it) and the server doesn't store it; it only goes out inside the SOS notification. The other buttons don't use location at all. You need an account and a crew: an SOS goes to the people who can come and help you.
+Only SOS attaches your location (a maps link). It tries a fresh GPS fix for 4 s; if that fails (dense crowd, weak phone), it sends your **last known location**, labelled with how old it is. While the app is open it quietly keeps that up to date every 5 minutes, only if location is already allowed (no prompts). The last known location stays on the phone (logout wipes it). The server stores it only in the queued notification each crew member receives, never on the alert row itself. The other buttons don't use location at all. You need an account and a crew: an SOS goes to the people who can come and help you.
 
 **Delivery:** `POST /api/alerts` puts a notification in each crew member's queue (the same queue `notifications.py` uses). Phones pick it up within 5 s. Messages are in English and Romanian, since recipients may use either.
 

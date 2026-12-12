@@ -74,11 +74,16 @@ Environment overrides:
 - `src/stats/` — `StatsPanel.tsx` (realtime stats table, polls `GET /api/stats`)
   and `StatsConsent.tsx` (the opt-in switch; privacy by default). Both render
   inside a Panel on the Settings tab.
+- `src/alerts/` — crew alert buttons (SOS, water, artist on stage, meet at our
+  spot). `outbox.ts` keeps unsent alerts in localStorage with backoff, and
+  `lastLocation.ts` keeps the SOS fallback fix on the phone only.
 - `backend/src/shelly_backend/` — `app.py` (FastAPI app, `/api` router, CORS,
   static serving), `auth.py` (signup/login/tokens/rate limiting/demo mode),
   `db.py` (engine), `models.py` (SQLModel tables and request/response models),
   `notifications.py` (per-user notification queue, keyed by username),
-  `stats.py` (realtime stats sync + consent).
+  `stats.py` (realtime stats sync + consent),
+  `alerts.py` (crew alerts: one notification per other crew member, rate
+  limited, ids picked by the phone so retries never send twice).
 - `src-tauri/` — Rust shell. Capabilities: `capabilities/default.json`
   (desktop), `capabilities/mobile.json` (geolocation, android/iOS only).
   `src-tauri/plugins/steps/` is a local plugin exposing the phone's step count

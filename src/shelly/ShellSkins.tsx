@@ -2,6 +2,7 @@ import type { ShellSkinId } from "./types";
 
 interface ShellPartsProps {
   skin: ShellSkinId;
+  fat?: boolean;
 }
 
 const OUTLINE = "#2b1d2e";
@@ -91,8 +92,119 @@ export function ShellDefs() {
 
 /**
  * Top half of each shell (hinges open for the pearl reveal).
+ * When `fat` is true, renders a dedicated chubby/plump bulbous shell silhouette
+ * that preserves each skin's signature gradient & texture without distorting strokes.
  */
-export function ShellTop({ skin }: ShellPartsProps) {
+export function ShellTop({ skin, fat = false }: ShellPartsProps) {
+  if (fat) {
+    const fatFill: Record<ShellSkinId, string> = {
+      scallop: "url(#grad-scallop-top)",
+      clam: "url(#grad-clam-top)",
+      conch: "url(#grad-conch-top)",
+      nautilus: "url(#grad-nautilus-top)",
+      cowrie: "url(#grad-cowrie-top)",
+      oyster: "url(#grad-oyster-top)",
+    };
+    const fatAccent: Record<ShellSkinId, string> = {
+      scallop: "#d96543",
+      clam: "#7d5bc7",
+      conch: "#c74366",
+      nautilus: "#b8642c",
+      cowrie: "#3da882",
+      oyster: "#5a88bf",
+    };
+
+    return (
+      <g className={`shell-part shell-${skin}-top shell-fat-top`}>
+        {/* Extra-round chubby bulbous dome */}
+        <path
+          d="M 54 166
+             C 42 126, 62 72, 114 58
+             C 134 52, 148 48, 160 48
+             C 172 48, 186 52, 206 58
+             C 258 72, 278 126, 266 166
+             Q 214 184, 160 184
+             Q 106 184, 54 166 Z"
+          fill={fatFill[skin]}
+          stroke={OUTLINE}
+          strokeWidth={STROKE_W}
+          strokeLinejoin="round"
+        />
+
+        {/* Skin-specific texture on the chubby dome */}
+        {skin === "scallop" && (
+          <path
+            d="M 104 66 Q 116 116, 124 176 M 160 52 L 160 178 M 216 66 Q 204 116, 196 176 M 74 102 Q 90 138, 98 172 M 246 102 Q 230 138, 222 172"
+            fill="none"
+            stroke={fatAccent[skin]}
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            opacity="0.5"
+          />
+        )}
+        {skin === "clam" && (
+          <path
+            d="M 102 80 Q 160 62, 218 80 M 76 106 Q 160 82, 244 106"
+            fill="none"
+            stroke={fatAccent[skin]}
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            opacity="0.45"
+          />
+        )}
+        {skin === "conch" && (
+          <path
+            d="M 118 72 Q 160 86, 202 72 M 84 104 Q 160 120, 236 104"
+            fill="none"
+            stroke={fatAccent[skin]}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+        )}
+        {skin === "nautilus" && (
+          <path
+            d="M 96 74 C 110 88, 106 106, 92 120 M 136 56 C 148 74, 142 96, 130 114 M 184 56 C 192 74, 186 96, 178 114 M 224 74 C 230 92, 222 108, 214 124"
+            fill="none"
+            stroke={fatAccent[skin]}
+            strokeWidth="6"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+        )}
+        {skin === "cowrie" && (
+          <g fill={fatAccent[skin]} opacity="0.6">
+            <circle cx="96" cy="94" r="9.5" />
+            <circle cx="224" cy="94" r="10" />
+            <circle cx="160" cy="70" r="7.5" />
+            <circle cx="78" cy="126" r="6.5" />
+            <circle cx="242" cy="126" r="6.5" />
+          </g>
+        )}
+        {skin === "oyster" && (
+          <path
+            d="M 88 84 Q 124 70, 160 82 Q 196 70, 232 84 M 70 112 Q 114 96, 160 108 Q 206 96, 250 112"
+            fill="none"
+            stroke={fatAccent[skin]}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+        )}
+
+        {/* Chubby glossy highlight */}
+        <path
+          d="M 106 72 C 132 58, 164 56, 192 64"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="6.5"
+          strokeLinecap="round"
+          opacity="0.72"
+        />
+      </g>
+    );
+  }
+
   switch (skin) {
     case "scallop":
       return (
@@ -553,7 +665,7 @@ export function ShellTop({ skin }: ShellPartsProps) {
   }
 }
 
-export function ShellBottom({ skin }: ShellPartsProps) {
+export function ShellBottom({ skin, fat = false }: ShellPartsProps) {
   const styles: Record<
     ShellSkinId,
     { fill: string; ridge: string; highlight: string }
@@ -591,6 +703,41 @@ export function ShellBottom({ skin }: ShellPartsProps) {
   };
 
   const { fill, ridge, highlight } = styles[skin];
+
+  if (fat) {
+    return (
+      <g className="shell-part shell-bottom shell-fat-bottom">
+        {/* Big round chubby lower shell belly */}
+        <path
+          d="M 58 164
+             Q 160 186, 262 164
+             C 268 214, 224 236, 160 236
+             C 96 236, 52 214, 58 164 Z"
+          fill={fill}
+          stroke={OUTLINE}
+          strokeWidth={STROKE_W}
+          strokeLinejoin="round"
+        />
+        {/* Cute chubby belly highlight & ribs */}
+        <path
+          d="M 96 184 Q 112 214, 126 228 M 160 186 L 160 232 M 224 184 Q 208 214, 194 228"
+          fill="none"
+          stroke={ridge}
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          opacity="0.4"
+        />
+        <ellipse
+          cx="160"
+          cy="208"
+          rx="36"
+          ry="12"
+          fill={highlight}
+          opacity="0.45"
+        />
+      </g>
+    );
+  }
 
   return (
     <g className="shell-part shell-bottom">

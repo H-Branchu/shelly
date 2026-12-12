@@ -329,17 +329,24 @@ export function ShellyGlasses({ glasses }: { glasses: GlassesId }) {
 
 /* ============================================================================
    SHIRTS (mounted on .shelly-shirt over the lower shell belly)
-   Follows the exact outer contour of ShellBottom (x: 74..246, y: 163..212)
-   so no stray shell peeks out the sides.
+   Follows the exact outer contour of ShellBottom (normal or fat chubby variant)
+   with stretched creases / popped-button details when `fat` is true.
    ============================================================================ */
-export function ShellyShirt({ shirt }: { shirt: ShirtId }) {
+export function ShellyShirt({
+  shirt,
+  fat = false,
+}: {
+  shirt: ShirtId;
+  fat?: boolean;
+}) {
   if (shirt === "none") return null;
 
-  const SHIRT_BASE =
-    "M 74 163 Q 160 183, 246 163 C 243 198, 214 212, 160 212 C 106 212, 77 198, 74 163 Z";
+  const SHIRT_BASE = fat
+    ? "M 56 164 Q 160 186, 264 164 C 266 202, 230 218, 160 218 C 90 218, 54 202, 56 164 Z"
+    : "M 74 163 Q 160 183, 246 163 C 243 198, 214 212, 160 212 C 106 212, 77 198, 74 163 Z";
 
   return (
-    <g className={`shelly-shirt shelly-shirt-${shirt}`}>
+    <g className={`shelly-shirt shelly-shirt-${shirt} ${fat ? "is-fat" : ""}`}>
       {shirt === "hawaiian" && (
         <g>
           <path
@@ -479,20 +486,38 @@ export function ShellyShirt({ shirt }: { shirt: ShirtId }) {
           />
         </g>
       )}
+
+      {/* Stretched fabric creases when Shelly is Too Full */}
+      {fat && (
+        <g stroke={OUTLINE} strokeWidth="2.4" strokeLinecap="round" opacity="0.35">
+          <path d="M 76 186 Q 94 192, 108 188" fill="none" />
+          <path d="M 244 186 Q 226 192, 212 188" fill="none" />
+        </g>
+      )}
     </g>
   );
 }
 
 /* ============================================================================
    PANTS (mounted on .shelly-pants at the base of the shell / top of legs)
-   Wraps the full lower curve of ShellBottom (x: 80..240, y: 192..226+)
-   so no stray shell cheeks stick out behind the pants.
+   Wraps the full lower curve of ShellBottom (normal or fat chubby variant).
    ============================================================================ */
-export function ShellyPants({ pants }: { pants: PantsId }) {
+export function ShellyPants({
+  pants,
+  fat = false,
+}: {
+  pants: PantsId;
+  fat?: boolean;
+}) {
   if (pants === "none") return null;
 
   return (
-    <g className={`shelly-pants shelly-pants-${pants}`}>
+    <g
+      className={`shelly-pants shelly-pants-${pants} ${fat ? "is-fat" : ""}`}
+      transform={
+        fat ? "translate(160 206) scale(1.18 1.06) translate(-160 -206)" : undefined
+      }
+    >
       {pants === "shorts" && (
         <g>
           <path

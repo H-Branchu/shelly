@@ -185,13 +185,13 @@ export function evaluateStatePose(state: ShellyBaseState, t: number): RigPose {
 
     case "fat": {
       const s = (Math.sin(t * 2.5) + 1) * 0.5;
-      pose.body.y = 5 - s * 3;
-      pose.body.sx = 1.26 + s * 0.06;
-      pose.body.sy = 1.04 + s * 0.05;
-      pose.armL.x = -4 + s * 2;
-      pose.armL.rot = -22 - s * 10;
-      pose.armR.x = 4 - s * 2;
-      pose.armR.rot = 22 + s * 10;
+      pose.body.y = 4 - s * 3;
+      pose.body.sx = 1.0 + s * 0.035;
+      pose.body.sy = 1.0 + s * 0.03;
+      pose.armL.x = -18 + s * 2;
+      pose.armL.rot = -18 - s * 10;
+      pose.armR.x = 18 - s * 2;
+      pose.armR.rot = 18 + s * 10;
       pose.shadow.sx = 1.32;
       break;
     }

@@ -868,17 +868,17 @@ export function ShellyRig({
             </g>
 
             {/* Bottom shell */}
-            <ShellBottom skin={skin} />
+            <ShellBottom skin={skin} fat={state === "fat"} />
 
             {/* Pants */}
-            <ShellyPants pants={wardrobe.pants} />
+            <ShellyPants pants={wardrobe.pants} fat={state === "fat"} />
 
             {/* Shirt */}
-            <ShellyShirt shirt={wardrobe.shirt} />
+            <ShellyShirt shirt={wardrobe.shirt} fat={state === "fat"} />
 
             {/* Top shell */}
             <g className="shelly-shell-top">
-              <ShellTop skin={skin} />
+              <ShellTop skin={skin} fat={state === "fat"} />
 
               {/* Face mounted on shell front */}
               <g className="shelly-face">

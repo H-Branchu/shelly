@@ -18,7 +18,7 @@
 .crew-card {
   max-width: 420px;
   background: var(--white);
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--hairline);
   border-radius: var(--r-card);
   box-shadow: var(--lift);
   overflow: hidden;
@@ -31,7 +31,7 @@
 
 .crew-card .shelly-scene {
   border: 0;
-  border-bottom: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--hairline);
   border-radius: 0;
   box-shadow: none;
 }
@@ -155,7 +155,7 @@
 .crew-section {
   padding: 1rem;
   background: var(--white);
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--hairline);
   border-radius: var(--r-card);
   box-shadow: var(--lift);
 }
@@ -177,9 +177,10 @@
 .crew-members li {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.7rem;
   padding: 0.5rem 0.7rem;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
   background: var(--paper);
 }
@@ -188,7 +189,7 @@
   flex: none;
   width: 2.5rem;
   height: 2.5rem;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -208,23 +209,33 @@
 }
 
 .crew-member-name {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   line-height: 1.2;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  /* break-word (not anywhere) so the row's min-content is the longest word:
+     the owner/you tags wrap to a second line instead of crushing the handle. */
+  overflow-wrap: break-word;
 }
 
 .crew-member-name small {
   font-weight: 450;
   color: var(--ink-soft);
+  /* The handle is one token: never split it mid-word, ellipsize if the row
+     is tighter still. */
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .crew-tag {
+  /* A tag that has to wrap onto its own line stays flush right, under the
+     tags above, instead of dangling under the avatar. */
+  margin-left: auto;
   padding: 0.05em 0.6em;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--hairline);
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
@@ -240,8 +251,13 @@
   font-size: 0.8rem;
 }
 
+/* Near-black with a faint green glow behind the QR, instead of the old
+   yellow tint, which turned a muddy brown on the dark theme. */
 .crew-invite-hero {
-  background: var(--sun-soft);
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(0, 255, 0, 0.14), transparent 62%),
+    var(--white);
+  border-color: var(--hairline);
 }
 
 .crew-invite {
@@ -257,11 +273,12 @@
   width: 190px;
   height: 190px;
   margin: 0.25rem auto;
-  padding: 6px;
+  padding: 10px;
   box-sizing: border-box;
-  border: var(--stroke) solid var(--ink);
   border-radius: var(--r-inner);
-  background: var(--white);
+  /* Same green as the code's light modules so the quiet zone blends in. */
+  background: var(--neon);
+  box-shadow: 0 0 36px var(--neon-glow);
   image-rendering: pixelated;
 }
 
@@ -274,7 +291,7 @@
 .crew-code {
   margin-top: 0.4rem;
   padding: 0.7rem;
-  border: var(--stroke) dashed var(--ink);
+  border: var(--stroke) dashed var(--ink-faint);
   border-radius: var(--r-inner);
   background: var(--white);
   text-align: center;
@@ -323,7 +340,7 @@
   max-width: calc(var(--page-w) - 2rem);
   margin: 0.9rem auto 0;
   padding: 0.7rem 0.9rem;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
   background: var(--sun-soft);
   font-size: 0.88rem;

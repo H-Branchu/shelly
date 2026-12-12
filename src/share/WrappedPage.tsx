@@ -47,9 +47,12 @@ export function WrappedPage({
   const slide = slides[index];
   const card = slideToCard(slide, t);
   const last = index === slides.length - 1;
+  // The slide accent is darkened toward the app's near-black so the neon
+  // headline keeps its contrast (the raw pastel accents washed it out).
+  const background = `linear-gradient(color-mix(in srgb, ${slide.accent} 45%, #050509), #050509)`;
 
   return (
-    <main className="wrapped" style={{ background: `linear-gradient(${slide.accent}, #14142b)` }}>
+    <main className="wrapped" style={{ background }}>
       <div className="wrapped-topbar">
         <div className="wrapped-progress" aria-hidden>
           {slides.map((s, i) => (

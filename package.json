@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/montserrat": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-geolocation": "^2.5.0",
     "@tauri-apps/plugin-notification": "^2.8.1",

@@ -26,7 +26,7 @@
   margin: 0;
   padding: 0.6rem 0.8rem;
   background: var(--sky-soft);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
   font-weight: 600;
 }
@@ -38,7 +38,7 @@
   gap: 0.5rem;
   padding: 0.8rem;
   background: var(--sun-soft);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
 }
 
@@ -52,7 +52,7 @@
 .rw-badge {
   min-width: 3.2rem;
   padding: 0.15rem 0.55rem;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   background: var(--white);
   font-weight: 700;
@@ -61,6 +61,7 @@
 
 .rw-badge.rw-good {
   background: var(--mint);
+  color: var(--on-tone);
 }
 
 .rw-badge.rw-bad {
@@ -71,7 +72,7 @@
   position: relative;
   height: 14px;
   background: var(--white);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -113,7 +114,7 @@
   flex: none;
   object-fit: contain;
   background: var(--white);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 12px;
   padding: 3px;
 }
@@ -164,12 +165,12 @@
 
 .rw-day.rw-s-today {
   background: var(--sun-soft);
-  border-color: var(--ink);
+  border-color: var(--hairline);
 }
 
 .rw-day.rw-s-won {
   background: var(--mint-soft);
-  border-color: var(--ink);
+  border-color: var(--hairline);
 }
 
 .rw-day.rw-s-won .rw-day-status {
@@ -207,7 +208,7 @@
   gap: 0.6rem;
   padding: 0.5rem;
   background: var(--mint-soft);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
 }
 
@@ -233,7 +234,7 @@
   flex: none;
   padding: 0.35rem 0.7rem;
   background: var(--white);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   box-shadow: var(--lift-sm);
   color: var(--ink);
@@ -297,7 +298,8 @@
 
 .rw-dot-done {
   background: var(--mint);
-  border-color: var(--ink);
+  border-color: var(--hairline);
+  color: var(--on-tone);
 }
 
 .rw-dot-missed {
@@ -313,7 +315,7 @@
 .rw-entered {
   padding: 0.6rem 0.8rem;
   background: var(--lav-soft);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
 }
 
@@ -326,7 +328,7 @@
   gap: 0.3rem;
   padding: 0.45rem 0.55rem;
   background: var(--lav-soft);
-  border: var(--stroke-ctl) dashed var(--ink);
+  border: var(--stroke-ctl) dashed var(--hairline);
   border-radius: var(--r-inner);
   font-size: 0.75rem;
   font-weight: 700;
@@ -340,7 +342,7 @@
   min-width: 2rem;
   padding: 0.2rem 0.45rem;
   background: var(--white);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   color: var(--ink);
   font: inherit;
@@ -349,6 +351,7 @@
 
 .rw-demo button[aria-pressed="true"] {
   background: var(--lav);
+  color: var(--on-tone);
 }
 
 /* --- Home chip ------------------------------------------------------------ */

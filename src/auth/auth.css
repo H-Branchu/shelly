@@ -3,7 +3,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem 1rem;
+  /* The last row (demo logins) has to scroll clear of the fixed offline-map
+     button in the corner: without the extra bottom room it stays half hidden
+     on a 360x800 phone. */
+  padding: 1.5rem 1rem calc(1.5rem + 4.75rem);
   box-sizing: border-box;
 }
 
@@ -11,7 +14,7 @@
   width: 100%;
   max-width: 400px;
   background: var(--white);
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--hairline);
   border-radius: var(--r-card);
   box-shadow: var(--lift);
   overflow: hidden;
@@ -20,7 +23,7 @@
 
 .auth-card .shelly-scene {
   border: 0;
-  border-bottom: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--hairline);
   border-radius: 0;
   box-shadow: none;
 }
@@ -45,7 +48,7 @@
   gap: 4px;
   padding: 4px;
   margin-bottom: 1.1rem;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   background: var(--lav-soft);
 }
@@ -59,7 +62,7 @@
 }
 
 .auth-tabs button:hover:not(:disabled):not(.active) {
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .auth-tabs button.active {
@@ -111,7 +114,7 @@
   display: flex;
   padding: 3px;
   gap: 2px;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   background: var(--white);
 }
@@ -167,7 +170,7 @@
   flex: none;
   width: 3rem;
   height: 3rem;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 50%;
   object-fit: cover;
   background: var(--peach);
@@ -203,7 +206,7 @@
 
 .auth-badge {
   padding: 0.05em 0.6em;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--hairline);
   border-radius: 999px;
   background: var(--sun);
   font-size: 0.72rem;
@@ -212,7 +215,7 @@
 
 .auth-delete {
   padding: 1rem;
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--hairline);
   border-radius: var(--r-inner);
   background: var(--pink-soft);
   box-shadow: var(--lift-sm);
@@ -250,7 +253,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.8rem;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-inner);
   background: var(--paper);
 }
@@ -259,7 +262,7 @@
   flex: none;
   width: 84px;
   height: 84px;
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--hairline);
   border-radius: 50%;
   object-fit: cover;
   background: var(--lav-soft);

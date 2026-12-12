@@ -1,62 +1,79 @@
 /*
  * Shelly design tokens + base element styles.
  *
- * The look is lifted from the mascot itself: a chunky plum outline, hard
- * offset shadows (like a sticker sitting on the page) and the pastel shell
- * gradients. Everything bundled locally (font included): the app has to look
- * right with no signal.
+ * The look follows the official Beach Please! app so Shelly feels like part of
+ * the festival: near-black canvas, neon green (#00ff00) as the one loud
+ * colour, magenta as the accent, heavy uppercase Montserrat, hairline green
+ * borders and glowing pill buttons. Shelly herself keeps her pastel shell
+ * colours, which pop against the dark canvas. Everything bundled locally (font
+ * included): the app has to look right with no signal.
+ *
+ * Token names are kept from the old light theme so existing component CSS
+ * still resolves, but their meaning is now dark-mode: `--ink` is the text
+ * colour (light), `--white` is a card surface (dark), the solid tones
+ * (--peach, --lav, ...) are neon fills that need `--on-tone` text, and the
+ * `-soft` variants are dark tinted surfaces that take light text.
  *
  * Base element rules use :where() so they carry zero specificity and any
  * component class can override them without a fight.
  */
-@import "@fontsource-variable/fredoka";
+@import "@fontsource-variable/montserrat";
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  --ink: #2b1d2e;
-  --ink-soft: #6b5b70;
-  --ink-faint: rgba(43, 29, 46, 0.14);
+  /* Text, on the dark canvas. */
+  --ink: #f5f5f7;
+  --ink-soft: #a3a3ad;
+  --ink-faint: rgba(255, 255, 255, 0.12);
+  /* Text/icons that sit on a solid neon fill. */
+  --on-tone: #050509;
 
-  --sea: #d4efec;
-  --paper: #fffaf5;
-  --white: #ffffff;
+  /* Canvas + surfaces, darkest to lightest. */
+  --sea: #050509;
+  --paper: #14141b;
+  --white: #0d0d13;
 
-  --peach: #ffaa8a;
-  --peach-soft: #ffe1d6;
-  --coral: #f28460;
-  --lav: #c7afff;
-  --lav-soft: #ece4ff;
-  --pink: #ff94ae;
-  --pink-soft: #ffdfe7;
-  --mint: #9ce8c9;
-  --mint-soft: #dcf6ea;
-  --sky: #b4d6fa;
-  --sky-soft: #e1effe;
-  --sun: #ffe066;
-  --sun-soft: #fff3c4;
-  --danger: #ff6b7d;
-  --focus: #7048e8;
+  /* Brand: neon green is the primary, magenta the accent. The old pastel
+     names are remapped onto the Beach Please palette. */
+  --neon: #00ff00;
+  --neon-glow: rgba(0, 255, 0, 0.35);
+  --magenta: #e100ff;
+  --hairline: rgba(0, 255, 0, 0.22);
 
-  --r-card: 24px;
-  --r-inner: 16px;
-  --r-ctl: 14px;
+  --peach: #00ff00;
+  --peach-soft: rgba(0, 255, 0, 0.14);
+  --coral: #ff5a3c;
+  --lav: #e100ff;
+  --lav-soft: rgba(225, 0, 255, 0.16);
+  --pink: #ff2bd6;
+  --pink-soft: rgba(255, 43, 214, 0.16);
+  --mint: #3dff8f;
+  --mint-soft: rgba(61, 255, 143, 0.14);
+  --sky: #19e3ff;
+  --sky-soft: rgba(25, 227, 255, 0.14);
+  --sun: #ffe600;
+  --sun-soft: rgba(255, 230, 0, 0.14);
+  --danger: #ff4d6a;
+  --focus: #00ff00;
 
-  --stroke: 3px;
-  --stroke-ctl: 2.5px;
-  --lift: 0 6px 0 var(--ink);
-  --lift-sm: 0 3px 0 var(--ink);
+  --r-card: 28px;
+  --r-inner: 20px;
+  --r-ctl: 999px;
+
+  --stroke: 1px;
+  --stroke-ctl: 1.5px;
+  /* The sticker "lift" is gone: depth is now a soft neon glow. */
+  --lift: 0 0 24px rgba(0, 255, 0, 0.08);
+  --lift-sm: 0 0 14px rgba(0, 255, 0, 0.12);
 
   --page-w: 640px;
-  --tabbar-h: calc(72px + env(safe-area-inset-bottom, 0px));
+  --tabbar-h: calc(96px + env(safe-area-inset-bottom, 0px));
 
-  /* Two staggered rows of ripples, tiled across the page background. */
-  --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='32' viewBox='0 0 44 32'%3E%3Cg fill='none' stroke='%232b1d2e' stroke-opacity='.07' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M0 8q11-9 22 0t22 0'/%3E%3Cpath d='M-22 24q11-9 22 0t22 0t22 0'/%3E%3C/g%3E%3C/svg%3E");
-
-  font-family: "Fredoka Variable", ui-rounded, "Nunito", system-ui, sans-serif;
+  font-family: "Montserrat Variable", system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.45;
-  font-weight: 450;
+  font-weight: 500;
   color: var(--ink);
   background-color: var(--sea);
 
@@ -70,14 +87,15 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--waves) var(--sea);
+  background: var(--sea);
 }
 
 :where(h1, h2, h3) {
   margin: 0;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   line-height: 1.15;
+  text-transform: uppercase;
 }
 
 :where(p) {
@@ -85,7 +103,7 @@ body {
 }
 
 :where(a) {
-  color: #5b3fd0;
+  color: var(--neon);
   font-weight: 600;
   text-underline-offset: 3px;
 }
@@ -103,45 +121,64 @@ body {
 
 :where(button) {
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
+  letter-spacing: 0.04em;
   color: var(--ink);
-  background: var(--white);
-  border: var(--stroke-ctl) solid var(--ink);
+  background: var(--paper);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-ctl);
-  padding: 0.55em 1.05em;
-  box-shadow: var(--lift-sm);
+  padding: 0.6em 1.15em;
+  box-shadow: none;
   cursor: pointer;
   transition:
     transform 0.08s ease,
-    box-shadow 0.08s ease,
+    box-shadow 0.12s ease,
     background-color 0.12s ease;
 }
 
 :where(button:hover:not(:disabled)) {
-  background: var(--peach-soft);
+  /* A solid, slightly lighter surface: a translucent tint let the bright
+     Shelly scene through and the light label vanished on hover. */
+  background: #1f1f2a;
 }
 
 :where(button:active:not(:disabled)) {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--ink);
+  transform: scale(0.97);
 }
 
 :where(button:disabled) {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
 }
 
+/* Primary action: the glowing neon-green pill, like "Get tickets". */
 .auth-submit {
-  background: var(--peach);
-  font-weight: 700;
+  background: var(--neon);
+  color: var(--on-tone);
+  border-color: var(--neon);
+  font-weight: 800;
   font-size: 1.05rem;
-  padding: 0.7em 1.2em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.8em 1.4em;
+  box-shadow: 0 8px 28px var(--neon-glow);
 }
 
 .auth-submit:hover:not(:disabled) {
-  background: #ffb99e;
+  background: #5cff5c;
+}
+
+/* A disabled neon pill is 45%-opacity neon: dark green with black text, i.e.
+   unreadable. Show a muted dark pill with a legible label instead. */
+.auth-submit:disabled,
+.auth-danger:disabled {
+  opacity: 1;
+  background: var(--ink-faint);
+  color: var(--ink-soft);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .auth-link {
@@ -160,11 +197,13 @@ body {
 
 .auth-danger {
   background: var(--danger);
-  font-weight: 700;
+  border-color: var(--danger);
+  color: var(--on-tone);
+  font-weight: 800;
 }
 
 .auth-danger:hover:not(:disabled) {
-  background: #ff8493;
+  background: #ff7088;
 }
 
 /* ---------- Fields ---------- */
@@ -177,19 +216,20 @@ body {
   font-weight: 500;
   color: var(--ink);
   background: var(--white);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: var(--r-ctl);
-  padding: 0.55em 0.85em;
+  padding: 0.65em 1.1em;
   min-width: 0;
   box-sizing: border-box;
 }
 
 :where(input)::placeholder {
-  color: rgba(43, 29, 46, 0.42);
+  color: rgba(255, 255, 255, 0.38);
 }
 
 :where(input:not([type="checkbox"]):not([type="range"]):focus, select:focus) {
-  box-shadow: 0 0 0 4px var(--lav);
+  border-color: var(--neon);
+  box-shadow: 0 0 0 4px var(--neon-glow);
 }
 
 :where(select) {
@@ -202,7 +242,7 @@ body {
   width: 1.4rem;
   height: 1.4rem;
   margin: 0;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 8px;
   background: var(--white) center / 80% no-repeat;
   cursor: pointer;
@@ -210,7 +250,7 @@ body {
 
 :where(input[type="checkbox"]:checked) {
   background-color: var(--peach);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.6 3.6 7.4-8' fill='none' stroke='%232b1d2e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.6 3.6 7.4-8' fill='none' stroke='%23050509' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 :where(input[type="range"]) {
@@ -224,14 +264,14 @@ body {
 :where(input[type="range"])::-webkit-slider-runnable-track {
   height: 0.8rem;
   background: var(--white);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
 }
 
 :where(input[type="range"])::-moz-range-track {
   height: 0.8rem;
   background: var(--white);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 999px;
   box-sizing: border-box;
 }
@@ -241,19 +281,19 @@ body {
   width: 1.5rem;
   height: 1.5rem;
   margin-top: calc((0.8rem - 1.5rem) / 2 - 1px);
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 50%;
   background: var(--peach);
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 0 10px var(--neon-glow);
 }
 
 :where(input[type="range"])::-moz-range-thumb {
   width: 1.2rem;
   height: 1.2rem;
-  border: var(--stroke-ctl) solid var(--ink);
+  border: var(--stroke-ctl) solid var(--hairline);
   border-radius: 50%;
   background: var(--peach);
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 0 10px var(--neon-glow);
 }
 
 /* ---------- Shared bits ---------- */
@@ -263,24 +303,25 @@ body {
   font-size: 2.75rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--peach);
+  color: var(--neon);
   text-shadow:
-    -3px -3px 0 var(--ink),
-    0 -3px 0 var(--ink),
-    3px -3px 0 var(--ink),
-    -3px 0 0 var(--ink),
-    3px 0 0 var(--ink),
-    -3px 3px 0 var(--ink),
-    0 3px 0 var(--ink),
-    3px 3px 0 var(--ink),
-    0 7px 0 var(--ink);
+    -3px -3px 0 var(--on-tone),
+    0 -3px 0 var(--on-tone),
+    3px -3px 0 var(--on-tone),
+    -3px 0 0 var(--on-tone),
+    3px 0 0 var(--on-tone),
+    -3px 3px 0 var(--on-tone),
+    0 3px 0 var(--on-tone),
+    3px 3px 0 var(--on-tone),
+    0 7px 0 var(--on-tone),
+    0 0 28px var(--neon-glow);
 }
 
 .auth-offline,
 .auth-error {
   padding: 0.6rem 0.85rem;
-  border: var(--stroke-ctl) solid var(--ink);
-  border-radius: var(--r-ctl);
+  border: var(--stroke-ctl) solid var(--hairline);
+  border-radius: var(--r-inner);
   background: var(--sun-soft);
   font-size: 0.9rem;
   font-weight: 500;
@@ -298,3 +339,35 @@ body {
 /* No prefers-reduced-motion fallback on purpose: Shelly's reactions are the
    product. A frozen avatar reads as a broken/dead pet, so the festival look
    always animates regardless of the OS setting. */
+
+/* Solid neon fills (chips, badges, active pills, avatars) need dark text:
+   the global text colour is light. Kept in one place so a new fill class only
+   has to be listed here. */
+.vitals-ticket.ok,
+.vitals-ticket.warn,
+.vitals-pill.buff,
+.vitals-pill.nerf,
+.chip-high,
+.chip-low,
+.chip-medium,
+.badge.high,
+.badge.medium,
+.badge.low,
+.auth-tabs button.active,
+.auth-badge,
+.crew-secondary,
+.crew-avatar,
+.crew-tag,
+.crew-tag-you,
+.fmap-offline-fab,
+.stats-badge {
+  color: var(--on-tone);
+  border-color: transparent;
+}
+
+/* Active language chip: a soft neon tint rather than a solid yellow block. */
+.auth-lang button.active {
+  background: var(--peach-soft);
+  color: var(--neon);
+  border-color: transparent;
+}

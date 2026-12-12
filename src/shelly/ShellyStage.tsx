@@ -51,7 +51,7 @@ export function ShellyStage({
     if (!fill || !el) return;
     const measure = () => {
       const { width, height } = el.getBoundingClientRect();
-      setFitted(Math.round(Math.max(200, Math.min(width * 0.92, height * 0.5, 460))));
+      setFitted(Math.round(Math.max(140, Math.min(width * 0.7, height * 0.62, 420))));
     };
     measure();
     const observer = new ResizeObserver(measure);

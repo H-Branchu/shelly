@@ -6,6 +6,7 @@
       "name": "shelly",
       "dependencies": {
         "@fontsource-variable/fredoka": "^5.3.1",
+        "@fontsource-variable/montserrat": "^5.3.1",
         "@tauri-apps/api": "^2.13.0",
         "@tauri-apps/plugin-geolocation": "^2.5.0",
         "@tauri-apps/plugin-notification": "^2.8.1",
@@ -28,6 +29,8 @@
   },
   "packages": {
     "@fontsource-variable/fredoka": ["@fontsource-variable/fredoka@5.3.1", "", {}, "sha512-3LRAz0YVjTw/B4oa9T3J0uN/cuEbrGYXEeWHRvAkqLuhYwgAnLRJA7aeTBC0K2VezY+wXSfYRbhgVLVvJtbr9w=="],
+
+    "@fontsource-variable/montserrat": ["@fontsource-variable/montserrat@5.3.1", "", {}, "sha512-KlgXE1upHkZ4oVuzjI1RgIvHweICnltgti0Z5UA+Yq9bUuHb/1KL9NSeQlqNWLFNmvyfoeffak00DBmW1XfQRg=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.161.0", "", {}, "sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg=="],
 

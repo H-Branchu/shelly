@@ -56,7 +56,7 @@ const ICON_PROPS = {
   height: 28,
   viewBox: "0 0 24 24",
   fill: "none",
-  stroke: "#2b1d2e",
+  stroke: "currentColor",
   strokeWidth: 2,
   strokeLinecap: "round",
   strokeLinejoin: "round",
@@ -66,7 +66,7 @@ const ICON_PROPS = {
 export function ShellIcon() {
   return (
     <svg {...ICON_PROPS}>
-      <path d="M3 16C2 9 7 4 12 4s10 5 9 12q-9 4-18 0z" fill="#fff" />
+      <path d="M3 16C2 9 7 4 12 4s10 5 9 12q-9 4-18 0z" fill="none" />
       <path d="M12 5v11M7.5 7.5 9 15M16.5 7.5 15 15" opacity=".55" />
       <path d="M7 19.5q5 2 10 0" />
     </svg>
@@ -76,9 +76,9 @@ export function ShellIcon() {
 export function CrewIcon() {
   return (
     <svg {...ICON_PROPS}>
-      <circle cx="9" cy="8" r="3.2" fill="#fff" />
-      <path d="M3 19.5c0-3.6 2.6-5.7 6-5.7s6 2.1 6 5.7z" fill="#fff" />
-      <circle cx="17" cy="9" r="2.5" fill="#fff" />
+      <circle cx="9" cy="8" r="3.2" fill="none" />
+      <path d="M3 19.5c0-3.6 2.6-5.7 6-5.7s6 2.1 6 5.7z" fill="none" />
+      <circle cx="17" cy="9" r="2.5" fill="none" />
       <path d="M16.2 14c3 0 4.8 1.7 4.8 4.6h-3.6" />
     </svg>
   );
@@ -87,7 +87,7 @@ export function CrewIcon() {
 export function MapIcon() {
   return (
     <svg {...ICON_PROPS}>
-      <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" fill="#fff" />
+      <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" fill="none" />
       <path d="M9 4v13.5M15 6.5V20" opacity=".55" />
     </svg>
   );
@@ -96,7 +96,7 @@ export function MapIcon() {
 export function TicketIcon() {
   return (
     <svg {...ICON_PROPS}>
-      <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v1.7a2 2 0 0 0 0 3.6v1.7A2.5 2.5 0 0 1 18.5 18h-13A2.5 2.5 0 0 1 3 15.5v-1.7a2 2 0 0 0 0-3.6z" fill="#fff" />
+      <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v1.7a2 2 0 0 0 0 3.6v1.7A2.5 2.5 0 0 1 18.5 18h-13A2.5 2.5 0 0 1 3 15.5v-1.7a2 2 0 0 0 0-3.6z" fill="none" />
       <path d="M14 6.5v11" strokeDasharray="2 2.4" />
     </svg>
   );
@@ -106,9 +106,9 @@ export function SettingsIcon() {
   return (
     <svg {...ICON_PROPS}>
       <path d="M4 7h16M4 12h16M4 17h16" />
-      <circle cx="8" cy="7" r="2.4" fill="#fff" />
-      <circle cx="16" cy="12" r="2.4" fill="#fff" />
-      <circle cx="10" cy="17" r="2.4" fill="#fff" />
+      <circle cx="8" cy="7" r="2.4" fill="none" />
+      <circle cx="16" cy="12" r="2.4" fill="none" />
+      <circle cx="10" cy="17" r="2.4" fill="none" />
     </svg>
   );
 }

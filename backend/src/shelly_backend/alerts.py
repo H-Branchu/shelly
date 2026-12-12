@@ -101,7 +101,7 @@ def compose(
                 f" · Ultima locație cunoscută, cu {minutes} min înainte de SOS:\n{where}"
             )
         else:
-            lines.append(f"{where}")
+            lines.append(where)
     if late_by >= LATE_AFTER:
         minutes = int(late_by.total_seconds() // 60)
         lines.append(f"Sent {minutes} min ago (no signal) · Trimis acum {minutes} min (fără semnal)")

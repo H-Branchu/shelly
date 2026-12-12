@@ -4,6 +4,7 @@ import { crewErrorKey, useLang, type StringKey } from "../auth/i18n";
 import { shiftToFestival } from "../clock";
 import { useCrew } from "./CrewContext";
 import { ShellyStage } from "../shelly/ShellyStage";
+import { ShellMark } from "../ui/icons";
 import { CrewQr } from "./CrewQr";
 import { formatCode, inviteLink } from "./invite";
 import "./crew.css";
@@ -219,7 +220,7 @@ export function CrewPage({
         {shelly && (
           // Same line on every crewmate's phone: the server decides it once.
           <p className={`crew-shelly-status ${shelly.ok ? "ok" : "low"}`}>
-            🐚 {t("crewShellyStatus")}: <strong>{shelly.status}</strong> · {shelly.health}%
+            <ShellMark /> {t("crewShellyStatus")}: <strong>{shelly.status}</strong> · {shelly.health}%
           </p>
         )}
       </header>

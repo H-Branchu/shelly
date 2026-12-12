@@ -63,6 +63,8 @@ jobs:
             fi
             rm -rf "$sdk/cmdline-tools/latest"
             mv "$tmp/cmdline-tools" "$sdk/cmdline-tools/latest"
+            # Python's zipfile does not preserve the executable bits.
+            chmod -R u+x "$sdk/cmdline-tools/latest/bin"
           fi
           export ANDROID_HOME="$sdk"
           export ANDROID_SDK_ROOT="$sdk"
@@ -91,10 +93,24 @@ jobs:
 
       - name: Check the host toolchain
         run: |
-          if ! command -v cc >/dev/null 2>&1; then
-            sudo -n apt-get update && sudo -n apt-get install -y build-essential \
-              || { echo "::error::The runner needs a C toolchain (apt install build-essential)."; exit 1; }
+          if command -v cc >/dev/null 2>&1; then
+            echo "Using the system C toolchain"
+            exit 0
           fi
+          # Shells without a system compiler can use the user-level Zig
+          # wrapper installed at ~/.local/bin/cc.
+          if [ -x "$HOME/.local/bin/cc" ]; then
+            echo "Using the user-level Zig toolchain"
+            {
+              echo "CC_x86_64_unknown_linux_gnu=$HOME/.local/bin/cc"
+              echo "CXX_x86_64_unknown_linux_gnu=$HOME/.local/bin/c++"
+              echo "AR_x86_64_unknown_linux_gnu=$HOME/.local/bin/ar"
+              echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=$HOME/.local/bin/cc"
+            } >> "$GITHUB_ENV"
+            exit 0
+          fi
+          sudo -n apt-get update && sudo -n apt-get install -y build-essential \
+            || { echo "::error::The runner needs a C toolchain (apt install build-essential)."; exit 1; }
 
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile

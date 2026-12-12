@@ -336,9 +336,25 @@ export type AvatarVitalsReport = {
   alcohol_at_ms: number | null;
 };
 
+/** The crew's Shelly as the server worked it out: what every phone draws. */
+export type ShellyState = {
+  base_state: string;
+  health_percent: number;
+  above_threshold: boolean;
+  early_ticket_eligible: boolean;
+  active_buffs: string[];
+  active_nerfs: string[];
+  conditions: string[];
+  buff_remaining_min: number | null;
+  crash_remaining_min: number | null;
+  status_code: string;
+};
+
 export type CrewAvatar = {
   /** The crew average, or null until someone in the crew has reported. */
   vitals: AvatarVitalsReport | null;
+  /** Shelly's state from those numbers, the same on every phone (null with no reports). */
+  state: ShellyState | null;
   members_reporting: number;
   crew_size: number;
   crew_split_minutes: number;

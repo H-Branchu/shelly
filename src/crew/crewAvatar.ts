@@ -1,4 +1,6 @@
-import { STORAGE_PREFIX, type AvatarVitalsReport, type CrewAvatar } from "../api";
+import { STORAGE_PREFIX, type AvatarVitalsReport, type CrewAvatar, type ShellyState } from "../api";
+import type { AvatarEvaluation } from "../shelly/avatarEngine";
+import type { ShellyBaseState } from "../shelly/types";
 
 /**
  * The crew's shared Shelly (#38), the pure part: what the phone reports, and
@@ -10,6 +12,13 @@ import { STORAGE_PREFIX, type AvatarVitalsReport, type CrewAvatar } from "../api
  */
 
 export const CREW_AVATAR_CACHE_KEY = `${STORAGE_PREFIX}crewAvatar`;
+
+/**
+ * The server's answer is drawn as is while it is this fresh. Older (no signal),
+ * the phone works Shelly out itself from the cached crew numbers, so buffs run
+ * out and the apart timer keeps counting offline.
+ */
+export const SERVER_STATE_LIVE_MS = 60_000;
 
 /** A regular report this often even if nothing changed (server freshness is 2 h). */
 export const VITALS_REPORT_EVERY_MS = 4 * 60_000;
@@ -110,4 +119,32 @@ export function writeCachedCrewAvatar(value: CrewAvatar | null): void {
   } catch {
     // Storage full/blocked: the in-memory copy still draws Shelly.
   }
+}
+
+/** The server's state in the phone's AvatarEvaluation shape. */
+export function stateToEvaluation(state: ShellyState): AvatarEvaluation {
+  return {
+    baseState: state.base_state as ShellyBaseState,
+    healthPercent: state.health_percent,
+    isAlive: true,
+    aboveThreshold: state.above_threshold,
+    earlyTicketEligible: state.early_ticket_eligible,
+    activeBuffs: state.active_buffs as AvatarEvaluation["activeBuffs"],
+    activeNerfs: state.active_nerfs as AvatarEvaluation["activeNerfs"],
+    conditions: state.conditions as AvatarEvaluation["conditions"],
+    buffRemainingMin: state.buff_remaining_min,
+    crashRemainingMin: state.crash_remaining_min,
+    statusCode: state.status_code as AvatarEvaluation["statusCode"],
+  };
+}
+
+/** The server's state while it is fresh, else null (draw from the local engine). */
+export function liveServerEvaluation(
+  shared: CrewAvatar | null,
+  fetchedAt: number | null,
+  nowMs: number,
+): AvatarEvaluation | null {
+  if (!shared?.state || fetchedAt === null) return null;
+  if (nowMs - fetchedAt > SERVER_STATE_LIVE_MS) return null;
+  return stateToEvaluation(shared.state);
 }

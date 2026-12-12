@@ -5,7 +5,7 @@ import { useClockOffset } from "../god/useClock";
 import { applyPins } from "../god/pins";
 import { registerPurchaseHandlers } from "../god/purchases";
 import { usePins } from "../god/usePins";
-import { mergeSharedVitals, toVitalsReport } from "../crew/crewAvatar";
+import { liveServerEvaluation, mergeSharedVitals, toVitalsReport } from "../crew/crewAvatar";
 import { useCrewAvatar } from "../crew/useCrewAvatar";
 import {
   evaluateAvatarState,
@@ -89,18 +89,24 @@ export function useAvatarVitals(crewLink: CrewLink = { inCrew: false, online: fa
   // They count as this person's own numbers in the crew average too.
   const own = useMemo(() => applyPins(vitals, pins), [vitals, pins]);
   const report = useMemo(() => toVitalsReport(own), [own]);
-  const shared = useCrewAvatar(crewLink.inCrew, crewLink.online, report);
+  const { shared, fetchedAt } = useCrewAvatar(crewLink.inCrew, crewLink.online, report);
 
-  // The crew's Shelly when there is one. Pins are applied again on top, so the
-  // god panel still moves the Shelly on this phone straight away in a demo.
+  // The crew's numbers when there is a crew. Pins are not applied again here:
+  // they're already in this person's report, and re-applying them on one phone
+  // would make that phone's Shelly differ from everyone else's.
   const effective = useMemo(
-    () => applyPins(mergeSharedVitals(own, shared, clockMs), pins),
-    [own, shared, clockMs, pins],
+    () => (shared ? mergeSharedVitals(own, shared, clockMs) : own),
+    [own, shared, clockMs],
   );
 
+  // In a crew, the server decides Shelly's state once for everybody, so every
+  // screen shows the same health and status line. With no fresh answer (no
+  // signal), the phone works it out from the cached crew numbers.
   const evaluation = useMemo(
-    () => evaluateAvatarState({ ...effective, nowMs }),
-    [effective, nowMs],
+    () =>
+      liveServerEvaluation(shared, fetchedAt, clockMs) ??
+      evaluateAvatarState({ ...effective, nowMs }),
+    [shared, fetchedAt, clockMs, effective, nowMs],
   );
 
   useEffect(() => setClockMs(Date.now()), [clockOffsetMs]);

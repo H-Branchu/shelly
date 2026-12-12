@@ -7,6 +7,9 @@ How it works:
   same Shelly from the same numbers. An average, not the worst: one crewmate
   skipping water dents Shelly a bit but doesn't wreck everyone's day.
 - The 30-minute "crew apart" timer comes from proximity.py (live locations).
+- The server then works out Shelly's state from those numbers (avatar_engine.py)
+  and keeps it per crew (CrewShelly), so every phone shows the same health,
+  mood and status line, not each phone its own reading of the same numbers.
 - Crew totals (steps, water from the wristband) come from the stats table and
   count only crewmates who opted in to it, exactly like GET /stats. A total
   over everyone would leak a private number by subtraction in a crew of two.
@@ -21,16 +24,21 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, col, delete, select
 
 from .auth import CurrentUser, account_deletion_hooks
+from .avatar_engine import SURVIVAL_THRESHOLD, VitalsInput, evaluate
 from .db import get_session
 from .models import (
     AvatarVitals,
     AvatarVitalsUpdate,
     CrewAvatarOut,
     CrewMember,
+    CrewShelly,
     CrewTotalsOut,
+    GlobalClock,
     SharedVitalsOut,
+    ShellyStateOut,
     StatsConsent,
     User,
+    UserOverride,
     UserStats,
 )
 from .proximity import crew_points, split_minutes, update_proximity
@@ -126,6 +134,67 @@ def crew_totals(session: Session, member_ids: list[int]) -> CrewTotalsOut:
     )
 
 
+def festival_now_ms(session: Session, now: datetime) -> int:
+    """The festival clock the phones use (real time + the god panel's offset)."""
+    clock = session.get(GlobalClock, 1)
+    return int(now.timestamp() * 1000) + (clock.offset_ms if clock else 0)
+
+
+def pinned_split_minutes(session: Session, member_ids: list[int]) -> int | None:
+    """The god panel's "crew apart" pin on anyone in the crew wins (largest one)."""
+    pins = [
+        o.crew_split_minutes
+        for o in session.exec(select(UserOverride).where(col(UserOverride.user_id).in_(member_ids)))
+        if o.crew_split_minutes is not None
+    ]
+    return max(pins) if pins else None
+
+
+def update_crew_shelly(
+    session: Session,
+    crew_id: int,
+    vitals: SharedVitalsOut | None,
+    members_reporting: int,
+    split_minutes_now: int,
+    now: datetime,
+) -> tuple[CrewShelly, ShellyStateOut | None]:
+    """Work out the crew's Shelly from its stats and keep it. Commits."""
+    row = session.get(CrewShelly, crew_id) or CrewShelly(crew_id=crew_id)
+    row.crew_split_minutes = split_minutes_now
+    row.members_reporting = members_reporting
+    row.updated_at = now
+    state: ShellyStateOut | None = None
+    if vitals is not None:
+        for name, value in vitals.model_dump().items():
+            setattr(row, name, value)
+        result = evaluate(
+            VitalsInput(
+                uv_index=vitals.uv_index,
+                uv_exposure_minutes=vitals.uv_exposure_minutes,
+                in_shade=vitals.in_shade,
+                water_purchases=vitals.water_purchases,
+                minutes_since_last_water=vitals.minutes_since_last_water,
+                food_recent=vitals.food_recent,
+                crew_split_minutes=split_minutes_now,
+                energy_at_ms=vitals.energy_at_ms,
+                alcohol_at_ms=vitals.alcohol_at_ms,
+                now_ms=festival_now_ms(session, now),
+                ever_dropped_below_threshold=row.ever_below_threshold,
+            )
+        )
+        if result.health_percent < SURVIVAL_THRESHOLD:
+            row.ever_below_threshold = True
+            result.early_ticket_eligible = False
+        row.health_percent = result.health_percent
+        row.base_state = result.base_state
+        row.status_code = result.status_code
+        state = ShellyStateOut(**result.__dict__)
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row, state
+
+
 @router.put("/vitals", status_code=204)
 def report_vitals(body: AvatarVitalsUpdate, user: CurrentUser, session: SessionDep) -> Response:
     """Store the caller's own Shelly inputs. Works without a crew too, so joining
@@ -156,11 +225,16 @@ def get_crew_avatar(user: CurrentUser, session: SessionDep) -> CrewAvatarOut:
         if _utc(r.updated_at) >= fresh_after
     ]
     apart_since = _utc(proximity.apart_since) if proximity.apart_since else None
+    pinned = pinned_split_minutes(session, member_ids)
+    split_now = pinned if pinned is not None else split_minutes(apart_since, now)
+    vitals = average_vitals(reports)
+    _, state = update_crew_shelly(session, crew_id, vitals, len(reports), split_now, now)
     return CrewAvatarOut(
-        vitals=average_vitals(reports),
+        vitals=vitals,
+        state=state,
         members_reporting=len(reports),
         crew_size=len(member_ids),
-        crew_split_minutes=split_minutes(apart_since, now),
+        crew_split_minutes=split_now,
         apart_since=apart_since,
         spread_m=proximity.spread_m,
         members_located=len(crew_points(session, crew_id, now)),

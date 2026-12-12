@@ -658,7 +658,13 @@ function App() {
         <div className="crew-alerts">
           <AlertBar />
         </div>
-        <CrewPage>
+        <CrewPage
+          shelly={{
+            status: t(`vitals_${evaluation.statusCode}` as StringKey),
+            health: evaluation.healthPercent,
+            ok: evaluation.aboveThreshold,
+          }}
+        >
           <RewardsCard storySlide={buildStatusSlide(mascotStatus)} />
         </CrewPage>
         {tabBar}

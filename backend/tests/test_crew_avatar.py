@@ -334,3 +334,95 @@ def test_demo_crew_starts_together_with_shared_vitals(client, monkeypatch):
     assert out["members_reporting"] == 3
     assert out["spread_m"] is not None and out["spread_m"] < TOGETHER_METERS
     assert out["apart_since"] is None
+
+
+# --- the server decides the crew's Shelly ----------------------------------------
+
+
+def test_every_member_gets_the_same_state(client):
+    ana, bob = _crew(client, "state_ana", "state_bob")
+    assert client.get("/api/crew/avatar", headers=ana).json()["state"] is None
+
+    client.put("/api/crew/avatar/vitals", json={**VITALS, "water_purchases": 4}, headers=ana)
+    client.put("/api/crew/avatar/vitals", json={**VITALS, "water_purchases": 4}, headers=bob)
+    a = client.get("/api/crew/avatar", headers=ana).json()["state"]
+    b = client.get("/api/crew/avatar", headers=bob).json()["state"]
+    assert a == b
+    assert a["status_code"] == "thriving" and a["health_percent"] == 100
+
+    # Bob stops drinking: the average goes dry for everyone at once.
+    client.put(
+        "/api/crew/avatar/vitals",
+        json={**VITALS, "water_purchases": 0, "minutes_since_last_water": 200},
+        headers=bob,
+    )
+    a = client.get("/api/crew/avatar", headers=ana).json()["state"]
+    b = client.get("/api/crew/avatar", headers=bob).json()["state"]
+    assert a == b
+    assert a["status_code"] == "dehydrated" and "dehydrated" in a["conditions"]
+
+
+def test_apart_timer_drives_the_shared_mood(client):
+    ana, bob = _crew(client, "mood_ana", "mood_bob")
+    for h in (ana, bob):
+        client.put("/api/crew/avatar/vitals", json=VITALS, headers=h)
+    _at(client, ana, STAGE)
+    _at(client, bob, east(300))
+    client.get("/api/crew/avatar", headers=ana)
+    _rewind_timer(client, 45)
+    state = client.get("/api/crew/avatar", headers=bob).json()["state"]
+    assert state["status_code"] == "crew_split" and state["base_state"] == "sad"
+
+
+def test_crew_shelly_keeps_its_stats_and_early_access_is_sticky(client):
+    from shelly_backend.models import CrewShelly
+
+    ana, bob = _crew(client, "sticky_ana", "sticky_bob")
+    bad = {**VITALS, "uv_index": 10, "uv_exposure_minutes": 200, "water_purchases": 0}
+    client.put("/api/crew/avatar/vitals", json=bad, headers=ana)
+    client.put("/api/crew/avatar/vitals", json=bad, headers=bob)
+    low = client.get("/api/crew/avatar", headers=ana).json()["state"]
+    assert low["health_percent"] < 60 and low["early_ticket_eligible"] is False
+
+    # The crew recovers, but early access stays lost (same rule as the phone).
+    client.put("/api/crew/avatar/vitals", json={**VITALS, "water_purchases": 4}, headers=ana)
+    client.put("/api/crew/avatar/vitals", json={**VITALS, "water_purchases": 4}, headers=bob)
+    ok = client.get("/api/crew/avatar", headers=bob).json()["state"]
+    assert ok["above_threshold"] is True and ok["early_ticket_eligible"] is False
+
+    gen, session = _session(client)
+    try:
+        row = session.exec(select(CrewShelly)).one()
+        assert row.ever_below_threshold is True
+        assert row.water_purchases == 4 and row.members_reporting == 2
+        assert row.status_code == ok["status_code"] and row.health_percent == ok["health_percent"]
+    finally:
+        gen.close()
+
+    # Disband takes the crew's Shelly with it.
+    assert client.post("/api/crew/disband", headers=ana).status_code == 204
+    gen, session = _session(client)
+    try:
+        assert session.exec(select(CrewShelly)).all() == []
+    finally:
+        gen.close()
+
+
+def test_god_split_pin_moves_the_whole_crew(client, monkeypatch):
+    from shelly_backend import god as god_module
+
+    monkeypatch.setenv("SHELLY_GOD_KEY", "sesame")
+    god_module.failed_god_keys.reset()
+    ana, bob = _crew(client, "pin_ana", "pin_bob")
+    for h in (ana, bob):
+        client.put("/api/crew/avatar/vitals", json=VITALS, headers=h)
+    bob_id = client.get("/api/auth/me", headers=bob).json()["id"]
+    res = client.put(
+        f"/api/god/panel/users/{bob_id}/override",
+        json={"crew_split_minutes": 50},
+        headers={"X-God-Key": "sesame"},
+    )
+    assert res.status_code == 200
+    a = client.get("/api/crew/avatar", headers=ana).json()
+    assert a["crew_split_minutes"] == 50
+    assert a["state"]["status_code"] == "crew_split"

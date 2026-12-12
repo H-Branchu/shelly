@@ -106,7 +106,10 @@ Environment overrides:
   `proximity.py` (crew "apart" timer from live locations: >150 m apart,
   together again <100 m, only fresh in-festival positions count),
   `crew_avatar.py` (the crew's shared Shelly: average of members' reported
-  vitals + apart timer + opted-in crew totals).
+  vitals + apart timer + opted-in crew totals, state kept per crew in
+  `CrewShelly`), `avatar_engine.py` (the server's copy of
+  `src/shelly/avatarEngine.ts`; both are checked against
+  `tests/fixtures/avatar-cases.json`, so change them together).
 - `src-tauri/` — Rust shell. Capabilities: `capabilities/default.json`
   (desktop), `capabilities/mobile.json` (geolocation, android/iOS only).
   `src-tauri/plugins/steps/` is a local plugin exposing the phone's step count

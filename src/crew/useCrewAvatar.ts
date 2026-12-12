@@ -8,7 +8,15 @@ import {
   type LastVitalsReport,
 } from "./crewAvatar";
 
-const POLL_EVERY_MS = 15_000;
+// Near real time: when a crewmate drinks water or wanders off, every screen
+// shows the new Shelly within a few seconds.
+const POLL_EVERY_MS = 5_000;
+
+export type CrewAvatarLink = {
+  shared: CrewAvatar | null;
+  /** When the server last answered (ms), null if only the cache is known. */
+  fetchedAt: number | null;
+};
 
 /**
  * Keeps this phone in step with the crew's shared Shelly while the user is in
@@ -23,10 +31,11 @@ export function useCrewAvatar(
   inCrew: boolean,
   online: boolean,
   report: AvatarVitalsReport,
-): CrewAvatar | null {
+): CrewAvatarLink {
   const [shared, setShared] = useState<CrewAvatar | null>(() =>
     inCrew ? readCachedCrewAvatar() : null,
   );
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const last = useRef<LastVitalsReport>(null);
   const latest = useRef(report);
   latest.current = report;
@@ -35,6 +44,7 @@ export function useCrewAvatar(
     try {
       const next = await crewAvatarApi.get();
       setShared(next);
+      setFetchedAt(Date.now());
       writeCachedCrewAvatar(next);
     } catch (err) {
       // 404: we're not in a crew any more (left on another phone). Anything
@@ -65,6 +75,7 @@ export function useCrewAvatar(
   useEffect(() => {
     if (inCrew) return;
     setShared(null);
+    setFetchedAt(null);
     writeCachedCrewAvatar(null);
     last.current = null;
   }, [inCrew]);
@@ -86,5 +97,5 @@ export function useCrewAvatar(
     if (inCrew && online) void send();
   }, [reportKey, inCrew, online, send]);
 
-  return inCrew ? shared : null;
+  return inCrew ? { shared, fetchedAt } : { shared: null, fetchedAt: null };
 }

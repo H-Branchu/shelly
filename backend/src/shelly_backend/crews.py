@@ -34,6 +34,7 @@ from .models import (
     CrewMemberOut,
     CrewOut,
     CrewProximity,
+    CrewShelly,
     User,
 )
 
@@ -148,6 +149,7 @@ def _delete_crew_rows(session: Session, crew_id: int) -> None:
     """Rows that belong to a crew and must go before the crew itself (foreign keys)."""
     session.exec(delete(CrewMeetup).where(CrewMeetup.crew_id == crew_id))  # type: ignore[arg-type]
     session.exec(delete(CrewProximity).where(CrewProximity.crew_id == crew_id))  # type: ignore[arg-type]
+    session.exec(delete(CrewShelly).where(CrewShelly.crew_id == crew_id))  # type: ignore[arg-type]
 
 
 def remove_from_crew(session: Session, user: User) -> None:
@@ -186,6 +188,7 @@ def cleanup_orphans(session: Session) -> None:
     session.exec(delete(CrewMember).where(col(CrewMember.crew_id).not_in(crew_ids)))  # type: ignore[arg-type]
     session.exec(delete(CrewMeetup).where(col(CrewMeetup.crew_id).not_in(member_crew_ids)))  # type: ignore[arg-type]
     session.exec(delete(CrewProximity).where(col(CrewProximity.crew_id).not_in(member_crew_ids)))  # type: ignore[arg-type]
+    session.exec(delete(CrewShelly).where(col(CrewShelly.crew_id).not_in(member_crew_ids)))  # type: ignore[arg-type]
     session.exec(delete(Crew).where(col(Crew.id).not_in(member_crew_ids)))  # type: ignore[arg-type]
     session.commit()
 

@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import type { CrewAvatar } from "../src/api";
 import {
   CREW_AVATAR_CACHE_KEY,
+  liveServerEvaluation,
   liveSplitMinutes,
   mergeSharedVitals,
   readCachedCrewAvatar,
+  SERVER_STATE_LIVE_MS,
   shouldReportVitals,
+  stateToEvaluation,
   toVitalsReport,
   VITALS_MIN_GAP_MS,
   VITALS_REPORT_EVERY_MS,
@@ -50,6 +53,7 @@ function shared(over: Partial<CrewAvatar> = {}): CrewAvatar {
       energy_at_ms: 123,
       alcohol_at_ms: null,
     },
+    state: null,
     members_reporting: 3,
     crew_size: 3,
     crew_split_minutes: 0,
@@ -171,5 +175,45 @@ describe("crewStatsTotals", () => {
         { steps: 9_000, water_ml: 2_000 },
       ]),
     ).toEqual({ steps: 10_000, water_ml: 2_500 });
+  });
+});
+
+describe("server state", () => {
+  const state = {
+    base_state: "sad",
+    health_percent: 76,
+    above_threshold: true,
+    early_ticket_eligible: true,
+    active_buffs: [],
+    active_nerfs: [],
+    conditions: ["crew_split"],
+    buff_remaining_min: null,
+    crash_remaining_min: null,
+    status_code: "crew_split",
+  };
+
+  test("maps to the phone's evaluation shape", () => {
+    expect(stateToEvaluation(state)).toEqual({
+      baseState: "sad",
+      healthPercent: 76,
+      isAlive: true,
+      aboveThreshold: true,
+      earlyTicketEligible: true,
+      activeBuffs: [],
+      activeNerfs: [],
+      conditions: ["crew_split"],
+      buffRemainingMin: null,
+      crashRemainingMin: null,
+      statusCode: "crew_split",
+    });
+  });
+
+  test("is drawn only while fresh, else the phone works it out", () => {
+    const s = shared({ state });
+    expect(liveServerEvaluation(s, NOW, NOW)?.statusCode).toBe("crew_split");
+    expect(liveServerEvaluation(s, NOW, NOW + SERVER_STATE_LIVE_MS + 1)).toBeNull();
+    expect(liveServerEvaluation(s, null, NOW)).toBeNull(); // cache only, never fetched
+    expect(liveServerEvaluation(shared({ state: null }), NOW, NOW)).toBeNull();
+    expect(liveServerEvaluation(null, NOW, NOW)).toBeNull();
   });
 });

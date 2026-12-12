@@ -1,7 +1,24 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Annotated
 
-app = FastAPI(title="shelly-backend")
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlmodel import Session, col, select
+
+from .db import get_session, init_db
+from .models import Greeting, GreetingCreate
+
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    init_db()
+    yield
+
+
+app = FastAPI(title="shelly-backend", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -16,6 +33,19 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/greet/{name}")
-def greet(name: str) -> dict[str, str]:
-    return {"message": f"Hello, {name}! You've been greeted from Python!"}
+@app.post("/greetings", response_model=Greeting, status_code=201)
+def create_greeting(body: GreetingCreate, session: SessionDep) -> Greeting:
+    greeting = Greeting(
+        name=body.name,
+        message=f"Hello, {body.name}! You've been greeted from Python!",
+    )
+    session.add(greeting)
+    session.commit()
+    session.refresh(greeting)
+    return greeting
+
+
+@app.get("/greetings", response_model=list[Greeting])
+def list_greetings(session: SessionDep, limit: int = 50) -> list[Greeting]:
+    statement = select(Greeting).order_by(col(Greeting.id).desc()).limit(limit)
+    return list(session.exec(statement))

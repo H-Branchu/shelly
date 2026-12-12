@@ -24,6 +24,7 @@ import { isWrappedUnlocked, WRAPPED_PREVIEW } from "./share/wrappedGate";
 import type { MascotStatus, WrappedStats } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
 import { ShellyStage } from "./shelly/ShellyStage";
+import { useAvatarVitals } from "./shelly/useAvatarVitals";
 import { Panel } from "./ui/Panel";
 import { CrewIcon, MapIcon, SettingsIcon, ShellIcon, TabBar, type TabItem } from "./ui/TabBar";
 import {
@@ -139,6 +140,22 @@ function App() {
   const [phoneBusy, setPhoneBusy] = useState<"checking" | "opening" | "querying" | null>(null);
   const [phoneError, setPhoneError] = useState("");
   const inTauri = isTauri();
+  const {
+    vitals,
+    evaluation,
+    activeAction,
+    threshold,
+    drinkWater,
+    eatFood,
+    drinkEnergy,
+    drinkAlcohol,
+    addSunExposure,
+    toggleShade,
+    toggleDehydration,
+    toggleCrewSplit,
+    advanceTimeMinutes,
+    resetVitals,
+  } = useAvatarVitals();
 
   const refresh = useCallback(async () => {
     try {
@@ -475,10 +492,11 @@ function App() {
   }
 
   if (activeTab === "home") {
+    const statusKey = `vitals_${evaluation.statusCode}` as StringKey;
     return (
       <>
         <main className="home-full">
-          <ShellyStage fill>
+          <ShellyStage fill state={evaluation.baseState} action={activeAction}>
             <span className={`chip ${online === false ? "chip-bad" : online ? "chip-good" : ""}`}>
               <i className="chip-dot" aria-hidden />
               {t("serverLabel")}{" "}
@@ -489,6 +507,11 @@ function App() {
                   : t("serverOffline")}
             </span>
             <span className="home-chips">
+              <span
+                className={`chip ${evaluation.aboveThreshold ? "chip-high" : "chip-low"}`}
+              >
+                🐚 {evaluation.healthPercent}%
+              </span>
               {liveBattery && (
                 <span className={`chip chip-${batteryTone(liveBattery.level)}`}>
                   {liveBattery.charging ? "⚡" : "🔋"} {liveBattery.level}%
@@ -497,20 +520,91 @@ function App() {
               {reading && <span className="chip">👟 {reading.steps.toLocaleString()}</span>}
             </span>
           </ShellyStage>
-          <div className="home-dock">
-            {isWrappedUnlocked(new Date(), undefined, WRAPPED_PREVIEW) && (
-              <button
-                type="button"
-                className="home-pill"
-                onClick={() => setWrappedOpen(true)}
-              >
-                🎁 {t("navWrapped")}
+          <div className="home-bottom">
+            <div className="home-dock">
+              {isWrappedUnlocked(new Date(), undefined, WRAPPED_PREVIEW) && (
+                <button
+                  type="button"
+                  className="home-pill"
+                  onClick={() => setWrappedOpen(true)}
+                >
+                  🎁 {t("navWrapped")}
+                </button>
+              )}
+              <ShareStoryButton slide={buildStatusSlide(mascotStatus)} label="shareStatus" compact />
+              <button type="button" className="home-pill" onClick={() => setStudioOpen(true)}>
+                🐚 {t("openStudio")}
               </button>
-            )}
-            <ShareStoryButton slide={buildStatusSlide(mascotStatus)} label="shareStatus" compact />
-            <button type="button" className="home-pill" onClick={() => setStudioOpen(true)}>
-              🐚 {t("openStudio")}
-            </button>
+            </div>
+
+            <section className="home-vitals-dock" aria-label={t("vitalsHealth")}>
+              <div className="vitals-head">
+                <strong>{t(statusKey)}</strong>
+                <span
+                  className={`vitals-ticket ${evaluation.earlyTicketEligible ? "ok" : "warn"}`}
+                >
+                  🎟️{" "}
+                  {evaluation.earlyTicketEligible ? t("vitalsEligible") : t("vitalsAtRisk")}
+                </span>
+              </div>
+
+              <div className="vitals-bar-wrap" aria-label={`${evaluation.healthPercent}%`}>
+                <div
+                  className={`vitals-bar-fill ${evaluation.aboveThreshold ? "ok" : "low"}`}
+                  style={{ width: `${evaluation.healthPercent}%` }}
+                />
+                <div
+                  className="vitals-threshold-mark"
+                  style={{ left: `${threshold}%` }}
+                  title={`${t("vitalsThreshold")}: ${threshold}%`}
+                />
+              </div>
+
+              <div className="vitals-meta">
+                <span>
+                  {t("vitalsHealth")}: <strong>{evaluation.healthPercent}%</strong> ({t("vitalsThreshold")} ≥{threshold}% · {t("vitalsNeverDies")})
+                </span>
+                {evaluation.buffRemainingMin !== null && (
+                  <span className="vitals-pill buff">⚡ +{evaluation.buffRemainingMin}m</span>
+                )}
+                {evaluation.crashRemainingMin !== null && (
+                  <span className="vitals-pill nerf">💤 -{evaluation.crashRemainingMin}m</span>
+                )}
+              </div>
+
+              <div className="vitals-actions">
+                <button type="button" onClick={drinkWater}>
+                  💧 {t("vitalsWaterBtn")}
+                </button>
+                <button type="button" onClick={eatFood}>
+                  🍔 {t("vitalsFoodBtn")} ({vitals.foodPurchasesRecent})
+                </button>
+                <button type="button" onClick={drinkEnergy}>
+                  ⚡ {t("vitalsEnergyBtn")}
+                </button>
+                <button type="button" onClick={drinkAlcohol}>
+                  🍻 {t("vitalsDrinkBtn")}
+                </button>
+                <button type="button" onClick={() => addSunExposure(45)}>
+                  ☀️ {t("vitalsSunBtn")}
+                </button>
+                <button type="button" onClick={toggleShade}>
+                  ⛱️ {vitals.inShade ? t("vitalsShadeBtn") : t("vitalsSunExposeBtn")}
+                </button>
+                <button type="button" onClick={toggleDehydration}>
+                  🏜️ {t("vitalsDryBtn")}
+                </button>
+                <button type="button" onClick={toggleCrewSplit}>
+                  👥 {vitals.crewSplitMinutes > 30 ? t("vitalsSplitBtn") : t("vitalsTogetherBtn")}
+                </button>
+                <button type="button" onClick={() => advanceTimeMinutes(60)}>
+                  ⏩ {t("vitalsSkipHourBtn")}
+                </button>
+                <button type="button" onClick={resetVitals}>
+                  ↺ {t("vitalsResetBtn")}
+                </button>
+              </div>
+            </section>
           </div>
         </main>
         {tabBar}

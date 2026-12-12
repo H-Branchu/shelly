@@ -177,7 +177,8 @@ export type ShellyBaseState =
   | "dry"
   | "fat"
   | "low_health"
-  | "drunk";
+  | "drunk"
+  | "hyper";
 
 export interface ShellyStateMeta {
   id: ShellyBaseState;
@@ -195,6 +196,7 @@ export const SHELLY_STATES: ShellyStateMeta[] = [
   { id: "fat", name: "Too Full", emoji: "🤰", description: "Plump & stuffed" },
   { id: "low_health", name: "Low Health", emoji: "🤕", description: "Collapsed on ground" },
   { id: "drunk", name: "Drunk", emoji: "🥴", description: "Tipsy & hiccuping" },
+  { id: "hyper", name: "Hyper Wings", emoji: "⚡", description: "Energy drink wings & turbo bounce" },
 ];
 
 export type ShellyActionAnimation =
@@ -202,8 +204,10 @@ export type ShellyActionAnimation =
   | "become_sleepy"
   | "drink_water"
   | "eat_food"
+  | "burp"
   | "get_dizzy"
-  | "drink_potion";
+  | "drink_potion"
+  | "energy_boost";
 
 export interface ShellyActionMeta {
   id: ShellyActionAnimation;
@@ -248,6 +252,14 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
     durationMs: 1850,
   },
   {
+    id: "burp",
+    name: "Mega Burp",
+    emoji: "🫧",
+    description: "Too many snacks → BURP!",
+    nextState: "fat",
+    durationMs: 1850,
+  },
+  {
     id: "get_dizzy",
     name: "Get Dizzy",
     emoji: "💫",
@@ -262,6 +274,14 @@ export const SHELLY_ACTIONS: ShellyActionMeta[] = [
     description: "Bubbly elixir → Drunk",
     nextState: "drunk",
     durationMs: 2000,
+  },
+  {
+    id: "energy_boost",
+    name: "Energy Wings",
+    emoji: "⚡",
+    description: "Wings activated → Hyper",
+    nextState: "hyper",
+    durationMs: 1900,
   },
 ];
 

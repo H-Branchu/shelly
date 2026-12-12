@@ -8,6 +8,7 @@ import { timeOfDayNow } from "./timeOfDay";
 import type {
   BackgroundDecorations,
   ShellSkinId,
+  ShellyActionAnimation,
   ShellyBaseState,
 } from "./types";
 import "./ShellyStage.css";
@@ -20,6 +21,7 @@ const DECORATIONS: BackgroundDecorations = {
 
 interface ShellyStageProps {
   state?: ShellyBaseState;
+  action?: ShellyActionAnimation | null;
   skin?: ShellSkinId;
   /** Rig size in px; the scene is sized to fit around it. */
   size?: number;
@@ -33,6 +35,7 @@ interface ShellyStageProps {
 /** Shelly standing in the Costinești scene, lit for the current time of day. */
 export function ShellyStage({
   state = "idle",
+  action = null,
   skin = "scallop",
   size = 220,
   fill = false,
@@ -71,7 +74,7 @@ export function ShellyStage({
         align={align}
       />
       <div className="shelly-scene-rig">
-        <ShellyRig skin={skin} state={state} timeOfDay={timeOfDay} size={rigSize} />
+        <ShellyRig skin={skin} state={state} action={action} timeOfDay={timeOfDay} size={rigSize} />
       </div>
       <div
         className={`costinesti-tint-overlay costinesti-tint-${timeOfDay}`}

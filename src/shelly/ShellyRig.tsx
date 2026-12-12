@@ -176,7 +176,8 @@ function ShellyFaceExpressions({
         {(state === "idle" ||
           state === "sunburnt" ||
           state === "sad" ||
-          state === "dry") && (
+          state === "dry" ||
+          state === "hyper") && (
           <>
             <g className="shelly-eye-left">
               <ellipse
@@ -231,18 +232,18 @@ function ShellyFaceExpressions({
       )}
 
       {/* Mouth */}
-      {action === "eat_food" ? (
+      {action === "eat_food" || action === "burp" ? (
         <ellipse
           cx="160"
           cy="157"
-          rx="9.5"
-          ry="10.5"
+          rx={action === "burp" ? 11.5 : 9.5}
+          ry={action === "burp" ? 12.5 : 10.5}
           fill="#ff758f"
           stroke={OUTLINE}
           strokeWidth="4"
           className="shelly-mouth-open"
         />
-      ) : action === "drink_water" || action === "drink_potion" ? (
+      ) : action === "drink_water" || action === "drink_potion" || action === "energy_boost" ? (
         <circle
           cx="160"
           cy="157"
@@ -349,6 +350,15 @@ function ShellyFaceExpressions({
               strokeLinecap="round"
             />
           )}
+          {state === "hyper" && (
+            <path
+              d="M 144 150 Q 160 170, 176 150 Z"
+              fill="#ff758f"
+              stroke={OUTLINE}
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+          )}
         </>
       )}
     </>
@@ -445,6 +455,26 @@ function ShellyStateEffects({ state }: { state: ShellyBaseState }) {
           <circle cx="222" cy="112" r="7" fill="#ffd6e7" stroke={OUTLINE} strokeWidth="2.5" opacity="0.9" />
           <circle cx="238" cy="92" r="5" fill="#d0bfff" stroke={OUTLINE} strokeWidth="2.5" opacity="0.85" />
           <circle cx="226" cy="74" r="4" fill="#ffe066" stroke={OUTLINE} strokeWidth="2.2" opacity="0.85" />
+        </g>
+      )}
+
+      {/* Hyper energy sparks */}
+      {state === "hyper" && (
+        <g className="fx-hyper-sparks">
+          <path
+            d="M 96 98 L 106 84 L 102 96 L 112 96 L 100 112 L 104 100 Z"
+            fill="#ffe066"
+            stroke={OUTLINE}
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 218 92 L 228 78 L 224 90 L 234 90 L 222 106 L 226 94 Z"
+            fill="#3bc9db"
+            stroke={OUTLINE}
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
         </g>
       )}
     </g>
@@ -759,6 +789,43 @@ function ShellyActionProps({ action }: { action: ShellyActionAnimation | null })
           />
           <circle cx="102" cy="130" r="3.5" fill="#3bc9db" />
           <circle cx="218" cy="126" r="3.5" fill="#da77f2" />
+        </g>
+      )}
+
+      {/* Funny Burp reaction */}
+      {action === "burp" && (
+        <g className="fx-burp-bubble">
+          <path
+            d="M 176 144 C 194 126, 224 124, 236 140 C 246 154, 232 174, 210 172 C 198 171, 184 162, 176 144 Z"
+            fill="#d8f5a2"
+            stroke={OUTLINE}
+            strokeWidth="3.2"
+            strokeLinejoin="round"
+          />
+          <circle cx="171" cy="153" r="4.5" fill="#d8f5a2" stroke={OUTLINE} strokeWidth="2.5" />
+          <text
+            x="208"
+            y="153"
+            textAnchor="middle"
+            fontSize="11.5"
+            fontWeight="900"
+            fill={OUTLINE}
+          >
+            BURP!
+          </text>
+        </g>
+      )}
+
+      {/* Energy boost burst */}
+      {action === "energy_boost" && (
+        <g className="fx-hyper-sparks">
+          <path
+            d="M 160 44 L 168 62 L 160 62 L 166 80 L 150 58 L 158 58 Z"
+            fill="#ffe066"
+            stroke={OUTLINE}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
         </g>
       )}
     </g>
@@ -1195,6 +1262,44 @@ export function ShellyRig({
 
           {/* Torso / Shell */}
           <g ref={bindBone("body")} className="shelly-body">
+            {/* Energy Drink Wings (rendered behind the shell) */}
+            {(state === "hyper" || action === "energy_boost") && (
+              <g className="shelly-energy-wings">
+                <g className="shelly-wing-left">
+                  <path
+                    d="M 92 162 C 44 128, 22 100, 34 78 C 48 92, 68 96, 86 112 C 62 110, 42 120, 44 134 C 58 134, 74 140, 88 148 Z"
+                    fill="#fff3bf"
+                    stroke={OUTLINE}
+                    strokeWidth="3.6"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M 76 138 Q 52 122, 42 98"
+                    fill="none"
+                    stroke="#fcc419"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </g>
+                <g className="shelly-wing-right">
+                  <path
+                    d="M 228 162 C 276 128, 298 100, 286 78 C 272 92, 252 96, 234 112 C 258 110, 278 120, 276 134 C 262 134, 246 140, 232 148 Z"
+                    fill="#fff3bf"
+                    stroke={OUTLINE}
+                    strokeWidth="3.6"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M 244 138 Q 268 122, 278 98"
+                    fill="none"
+                    stroke="#fcc419"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </g>
+              </g>
+            )}
+
             {/* Left arm */}
             <g ref={bindBone("armL")} className="shelly-arm-left">
               <path

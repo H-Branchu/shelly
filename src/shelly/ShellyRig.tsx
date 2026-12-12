@@ -34,7 +34,7 @@ const DEFAULT_WARDROBE: WardrobeSelection = {
   pants: "none",
 };
 
-const OUTLINE = "#2b1d2e";
+const OUTLINE = "#120e1a";
 
 function ShellyFaceExpressions({
   state,
@@ -45,179 +45,189 @@ function ShellyFaceExpressions({
 }) {
   return (
     <>
-      {/* Cheeks */}
-      <ellipse
-        cx="112"
-        cy="152"
-        rx={state === "fat" ? 15 : 11}
-        ry={state === "fat" ? 9 : 6.5}
-        fill={
-          state === "sunburnt"
-            ? "#ff3b30"
-            : state === "drunk"
-              ? "#ff4d8d"
-              : state === "dry"
-                ? "#d9a08b"
-                : "#ff7aa2"
-        }
-        opacity={
-          state === "drunk" || state === "sunburnt"
-            ? 0.85
-            : state === "low_health"
-              ? 0.25
-              : 0.55
-        }
-      />
-      <ellipse
-        cx="208"
-        cy="152"
-        rx={state === "fat" ? 15 : 11}
-        ry={state === "fat" ? 9 : 6.5}
-        fill={
-          state === "sunburnt"
-            ? "#ff3b30"
-            : state === "drunk"
-              ? "#ff4d8d"
-              : state === "dry"
-                ? "#d9a08b"
-                : "#ff7aa2"
-        }
-        opacity={
-          state === "drunk" || state === "sunburnt"
-            ? 0.85
-            : state === "low_health"
-              ? 0.25
-              : 0.55
-        }
-      />
+      {/* Cheeks — only for physical flush (sunburnt / drunk), never cute blush */}
+      {(state === "sunburnt" || state === "drunk") && (
+        <>
+          <ellipse
+            cx="112"
+            cy="152"
+            rx="11"
+            ry="5"
+            fill={state === "sunburnt" ? "#e03131" : "#d6336c"}
+            opacity="0.65"
+          />
+          <ellipse
+            cx="208"
+            cy="152"
+            rx="11"
+            ry="5"
+            fill={state === "sunburnt" ? "#e03131" : "#d6336c"}
+            opacity="0.65"
+          />
+        </>
+      )}
 
       {/* Eyes */}
       <g className="shelly-eyes">
         {state === "sleepy" && (
           <>
-            <path
-              d="M 120 140 Q 132 148, 144 140"
-              fill="none"
-              stroke={OUTLINE}
-              strokeWidth="4.8"
-              strokeLinecap="round"
-            />
-            <path
-              d="M 176 140 Q 188 148, 200 140"
-              fill="none"
-              stroke={OUTLINE}
-              strokeWidth="4.8"
-              strokeLinecap="round"
-            />
+            {/* Heavy droopy dead-tired eyes with dark under-eye bags */}
+            <path d="M 116 138 L 146 141" stroke={OUTLINE} strokeWidth="4.8" strokeLinecap="round" />
+            <path d="M 174 141 L 204 138" stroke={OUTLINE} strokeWidth="4.8" strokeLinecap="round" />
+            <path d="M 120 147 Q 132 151, 144 147" fill="none" stroke={OUTLINE} strokeWidth="2.4" strokeLinecap="round" opacity="0.55" />
+            <path d="M 176 147 Q 188 151, 200 147" fill="none" stroke={OUTLINE} strokeWidth="2.4" strokeLinecap="round" opacity="0.55" />
           </>
         )}
 
         {state === "low_health" && (
           <>
-            <path
-              d="M 123 130 L 141 146 M 141 130 L 123 146"
-              stroke={OUTLINE}
-              strokeWidth="4.8"
-              strokeLinecap="round"
-            />
-            <path
-              d="M 179 130 L 197 146 M 197 130 L 179 146"
-              stroke={OUTLINE}
-              strokeWidth="4.8"
-              strokeLinecap="round"
-            />
+            {/* Sharp X-ed out KO eyes */}
+            <path d="M 121 130 L 143 146 M 143 130 L 121 146" stroke={OUTLINE} strokeWidth="5" strokeLinecap="round" />
+            <path d="M 177 130 L 199 146 M 199 130 L 177 146" stroke={OUTLINE} strokeWidth="5" strokeLinecap="round" />
           </>
         )}
 
         {state === "drunk" && (
           <>
-            <g className="shelly-spiral-eye">
-              <circle cx="132" cy="138" r="12" fill="#fff8f8" stroke={OUTLINE} strokeWidth="3.5" />
+            {/* Uneven, glazed-over half-lidded tipsy eyes */}
+            <g className="shelly-eye-left">
               <path
-                d="M 132 138 m -2 0 a 2 2 0 1 0 4 0 a 4.5 4.5 0 1 0 -9 0 a 7.5 7.5 0 1 0 15 0"
-                fill="none"
+                d="M 116 132 L 147 138 L 144 147 Q 130 149, 118 145 Z"
+                fill="#fff5f5"
                 stroke={OUTLINE}
-                strokeWidth="2.8"
-                strokeLinecap="round"
+                strokeWidth="3.6"
+                strokeLinejoin="round"
               />
+              <circle cx="129" cy="141" r="4.8" fill={OUTLINE} />
             </g>
-            <g className="shelly-spiral-eye">
-              <circle cx="188" cy="138" r="12" fill="#fff8f8" stroke={OUTLINE} strokeWidth="3.5" />
+            <g className="shelly-eye-right">
               <path
-                d="M 188 138 m -2 0 a 2 2 0 1 0 4 0 a 4.5 4.5 0 1 0 -9 0 a 7.5 7.5 0 1 0 15 0"
-                fill="none"
+                d="M 173 134 L 204 129 L 202 146 Q 188 148, 175 144 Z"
+                fill="#fff5f5"
                 stroke={OUTLINE}
-                strokeWidth="2.8"
-                strokeLinecap="round"
+                strokeWidth="3.6"
+                strokeLinejoin="round"
               />
+              <circle cx="192" cy="138" r="4.8" fill={OUTLINE} />
             </g>
           </>
         )}
 
         {state === "fat" && (
           <>
-            <path
-              d="M 120 140 Q 132 130, 144 140"
-              fill="none"
-              stroke={OUTLINE}
-              strokeWidth="4.8"
-              strokeLinecap="round"
-            />
-            <path
-              d="M 176 140 Q 188 130, 200 140"
-              fill="none"
-              stroke={OUTLINE}
-              strokeWidth="4.8"
-              strokeLinecap="round"
-            />
+            {/* Food-coma half-open heavy eyes */}
+            <g className="shelly-eye-left">
+              <path
+                d="M 116 135 L 146 137 L 144 145 Q 130 147, 118 144 Z"
+                fill="#ffffff"
+                stroke={OUTLINE}
+                strokeWidth="3.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="132" cy="141" r="4.2" fill={OUTLINE} />
+            </g>
+            <g className="shelly-eye-right">
+              <path
+                d="M 204 135 L 174 137 L 176 145 Q 190 147, 202 144 Z"
+                fill="#ffffff"
+                stroke={OUTLINE}
+                strokeWidth="3.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="188" cy="141" r="4.2" fill={OUTLINE} />
+            </g>
           </>
         )}
 
-        {(state === "idle" ||
-          state === "sunburnt" ||
-          state === "sad" ||
-          state === "dry" ||
-          state === "hyper") && (
+        {state === "sunburnt" && (
           <>
+            {/* Pissed-off squinting glare */}
             <g className="shelly-eye-left">
-              <ellipse
-                cx="132"
-                cy="138"
-                rx={state === "dry" ? 9.5 : 10.5}
-                ry={state === "dry" ? 10.5 : 12.5}
-                fill={OUTLINE}
-              />
-              <circle cx="128.5" cy="133.5" r="4" fill="#ffffff" />
-              <circle
-                cx="135.5"
-                cy="142"
-                r="2"
+              <path
+                d="M 116 128 L 147 137 L 144 146 L 118 143 Z"
                 fill="#ffffff"
-                opacity="0.85"
+                stroke={OUTLINE}
+                strokeWidth="3.6"
+                strokeLinejoin="round"
               />
+              <circle cx="134" cy="139" r="4.8" fill={OUTLINE} />
             </g>
             <g className="shelly-eye-right">
-              <ellipse
-                cx="188"
-                cy="138"
-                rx={state === "dry" ? 9.5 : 10.5}
-                ry={state === "dry" ? 10.5 : 12.5}
-                fill={OUTLINE}
-              />
-              <circle cx="184.5" cy="133.5" r="4" fill="#ffffff" />
-              <circle
-                cx="191.5"
-                cy="142"
-                r="2"
+              <path
+                d="M 204 128 L 173 137 L 176 146 L 202 143 Z"
                 fill="#ffffff"
-                opacity="0.85"
+                stroke={OUTLINE}
+                strokeWidth="3.6"
+                strokeLinejoin="round"
               />
+              <circle cx="186" cy="139" r="4.8" fill={OUTLINE} />
+            </g>
+          </>
+        )}
+
+        {(state === "sad" || state === "dry") && (
+          <>
+            {/* Downcast, drained eyes — not sparkly anime eyes */}
+            <g className="shelly-eye-left">
+              <path
+                d="M 117 136 L 146 131 L 144 146 Q 130 148, 118 145 Z"
+                fill={state === "dry" ? "#f1e8dc" : "#ffffff"}
+                stroke={OUTLINE}
+                strokeWidth="3.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="132" cy="141" r="4.6" fill={OUTLINE} />
+            </g>
+            <g className="shelly-eye-right">
+              <path
+                d="M 203 136 L 174 131 L 176 146 Q 190 148, 202 145 Z"
+                fill={state === "dry" ? "#f1e8dc" : "#ffffff"}
+                stroke={OUTLINE}
+                strokeWidth="3.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="188" cy="141" r="4.6" fill={OUTLINE} />
+            </g>
+          </>
+        )}
+
+        {(state === "idle" || state === "hyper") && (
+          <>
+            {/* Sharp, confident half-lidded eyes */}
+            <g className="shelly-eye-left">
+              <path
+                d="M 116 130 L 147 134 L 144 146 Q 130 148, 118 144 Z"
+                fill="#ffffff"
+                stroke={OUTLINE}
+                strokeWidth="3.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="134" cy="139" r="5.5" fill={OUTLINE} />
+              <circle cx="136" cy="136.5" r="2" fill="#ffffff" />
+            </g>
+            <g className="shelly-eye-right">
+              <path
+                d="M 204 130 L 173 134 L 176 146 Q 190 148, 202 144 Z"
+                fill="#ffffff"
+                stroke={OUTLINE}
+                strokeWidth="3.6"
+                strokeLinejoin="round"
+              />
+              <circle cx="186" cy="139" r="5.5" fill={OUTLINE} />
+              <circle cx="188" cy="136.5" r="2" fill="#ffffff" />
             </g>
           </>
         )}
       </g>
 
-      {/* Eyebrows for angry / sad / dry */}
+      {/* Eyebrows for attitude / angry / sad */}
+      {(state === "idle" || state === "hyper") && (
+        <g stroke={OUTLINE} strokeWidth="4.6" strokeLinecap="round">
+          {/* Confident slightly angled festival brows */}
+          <path d="M 118 122 Q 132 119, 144 125" fill="none" />
+          <path d="M 176 124 Q 188 117, 202 121" fill="none" />
+        </g>
+      )}
       {state === "sunburnt" && (
         <g stroke={OUTLINE} strokeWidth="4.8" strokeLinecap="round">
           <path d="M 118 119 L 144 128" />
@@ -268,10 +278,10 @@ function ShellyFaceExpressions({
         <>
           {state === "idle" && (
             <path
-              d="M 149 152 Q 160 164, 171 152"
+              d="M 148 156 Q 162 161, 174 151"
               fill="none"
               stroke={OUTLINE}
-              strokeWidth="4.5"
+              strokeWidth="4.4"
               strokeLinecap="round"
             />
           )}
@@ -285,65 +295,71 @@ function ShellyFaceExpressions({
             />
           )}
           {state === "sleepy" && (
-            <ellipse
-              cx="160"
-              cy="156"
-              rx="6"
-              ry="7.5"
-              fill="#ff8fa3"
-              stroke={OUTLINE}
-              strokeWidth="3.8"
-            />
-          )}
-          {state === "sad" && (
             <path
-              d="M 147 160 Q 160 150, 173 160"
+              d="M 150 158 L 170 158"
               fill="none"
               stroke={OUTLINE}
               strokeWidth="4.2"
               strokeLinecap="round"
             />
           )}
+          {state === "sad" && (
+            <path
+              d="M 146 160 Q 160 151, 174 160"
+              fill="none"
+              stroke={OUTLINE}
+              strokeWidth="4.4"
+              strokeLinecap="round"
+            />
+          )}
           {state === "dry" && (
+            <path
+              d="M 146 156 L 154 159 L 160 155 L 166 159 L 174 156"
+              fill="none"
+              stroke={OUTLINE}
+              strokeWidth="4.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+          {state === "fat" && (
             <g>
+              {/* Clean stuffed mouth with 2 corner semicircles touching the mouth ends */}
               <path
-                d="M 148 153 Q 160 160, 172 153"
+                d="M 146 157 Q 160 154, 174 157"
                 fill="none"
                 stroke={OUTLINE}
                 strokeWidth="4.2"
                 strokeLinecap="round"
               />
-              {/* Panting tongue */}
               <path
-                d="M 155 156 Q 160 173, 166 156 Z"
-                fill="#ff6b81"
+                d="M 139 150 A 7 7 0 0 1 139 164"
+                fill="none"
                 stroke={OUTLINE}
-                strokeWidth="3.2"
-                strokeLinejoin="round"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 181 150 A 7 7 0 0 0 181 164"
+                fill="none"
+                stroke={OUTLINE}
+                strokeWidth="3.8"
+                strokeLinecap="round"
               />
             </g>
-          )}
-          {state === "fat" && (
-            <path
-              d="M 150 154 Q 155 159, 160 154 Q 165 159, 170 154"
-              fill="none"
-              stroke={OUTLINE}
-              strokeWidth="4.2"
-              strokeLinecap="round"
-            />
           )}
           {state === "low_health" && (
             <path
               d="M 146 158 Q 153 153, 160 158 Q 167 163, 174 158"
               fill="none"
               stroke={OUTLINE}
-              strokeWidth="4"
+              strokeWidth="4.2"
               strokeLinecap="round"
             />
           )}
           {state === "drunk" && (
             <path
-              d="M 146 154 Q 153 162, 160 154 Q 167 162, 174 154"
+              d="M 146 156 Q 154 162, 162 155 Q 168 152, 174 157"
               fill="none"
               stroke={OUTLINE}
               strokeWidth="4.2"
@@ -352,10 +368,10 @@ function ShellyFaceExpressions({
           )}
           {state === "hyper" && (
             <path
-              d="M 144 150 Q 160 170, 176 150 Z"
-              fill="#ff758f"
+              d="M 144 152 Q 160 166, 176 150 Z"
+              fill="#ffffff"
               stroke={OUTLINE}
-              strokeWidth="4"
+              strokeWidth="3.8"
               strokeLinejoin="round"
             />
           )}
@@ -490,12 +506,12 @@ function ShellyHeldProp({ action }: { action: ShellyActionAnimation | null }) {
     <g className="shelly-held-prop" transform="translate(264 214)">
       {action === "drink_water" && (
         <g className="prop-water-cup">
-          {/* Glass shifted left & slightly up so Shelly's hand grips the right side,
-              leaving the whole front of the glass & draining water 100% visible */}
-          <g transform="translate(-14 -2)">
-            {/* Normal-size bent striped straw */}
+          {/* Glass positioned so the right hand grips the side and the bent straw tip
+              lands dead-center on Shelly's sipping mouth (160, 157) */}
+          <g transform="translate(-4 -2)">
+            {/* Bent striped straw — tip at (-13, -33) maps to (160, 157) in body coords */}
             <path
-              d="M 2 -16 L 5 -35 L -16 -35"
+              d="M 2 -16 L 2 -33 L -13 -33"
               fill="none"
               stroke="#ff6b8b"
               strokeWidth="4.5"
@@ -503,7 +519,7 @@ function ShellyHeldProp({ action }: { action: ShellyActionAnimation | null }) {
               strokeLinejoin="round"
             />
             <path
-              d="M 2 -16 L 5 -35 L -16 -35"
+              d="M 2 -16 L 2 -33 L -13 -33"
               fill="none"
               stroke="#ffffff"
               strokeWidth="4.5"
@@ -1217,83 +1233,95 @@ export function ShellyRig({
 
         {/* Root rig */}
         <g ref={bindBone("root")} className="shelly-root">
-          {/* Legs */}
+          {/* Legs — chunky street sneakers instead of stubby baby feet */}
           <g className="shelly-legs">
             <g ref={bindBone("legL")} className="shelly-leg-left">
               <path
-                d="M 134 214 L 130 248 Q 128 260, 114 260 Q 106 260, 108 252 Q 112 246, 124 246"
+                d="M 134 214 L 130 248"
                 fill="none"
                 stroke={OUTLINE}
-                strokeWidth="7"
+                strokeWidth="7.5"
                 strokeLinecap="round"
+              />
+              {/* Clean dark sneaker with bone sole */}
+              <path
+                d="M 102 258 L 106 246 L 132 246 L 136 258 Z"
+                fill="#1f1f26"
+                stroke={OUTLINE}
+                strokeWidth="4.2"
                 strokeLinejoin="round"
               />
-              <ellipse
-                cx="118"
-                cy="256"
-                rx="13"
-                ry="8"
-                fill="#ffe5d9"
-                stroke={OUTLINE}
-                strokeWidth="4.5"
-              />
+              <path d="M 103 258 L 135 258" stroke="#e5e5e5" strokeWidth="3.8" strokeLinecap="round" />
             </g>
 
             <g ref={bindBone("legR")} className="shelly-leg-right">
               <path
-                d="M 186 214 L 190 248 Q 192 260, 206 260 Q 214 260, 212 252 Q 208 246, 196 246"
+                d="M 186 214 L 190 248"
                 fill="none"
                 stroke={OUTLINE}
-                strokeWidth="7"
+                strokeWidth="7.5"
                 strokeLinecap="round"
+              />
+              {/* Clean dark sneaker with bone sole */}
+              <path
+                d="M 184 258 L 188 246 L 214 246 L 218 258 Z"
+                fill="#1f1f26"
+                stroke={OUTLINE}
+                strokeWidth="4.2"
                 strokeLinejoin="round"
               />
-              <ellipse
-                cx="202"
-                cy="256"
-                rx="13"
-                ry="8"
-                fill="#ffe5d9"
-                stroke={OUTLINE}
-                strokeWidth="4.5"
-              />
+              <path d="M 185 258 L 217 258" stroke="#e5e5e5" strokeWidth="3.8" strokeLinecap="round" />
             </g>
           </g>
 
           {/* Torso / Shell */}
           <g ref={bindBone("body")} className="shelly-body">
-            {/* Energy Drink Wings (rendered behind the shell) */}
+            {/* Energy Drink Wings — rounded white angel wings */}
             {(state === "hyper" || action === "energy_boost") && (
               <g className="shelly-energy-wings">
                 <g className="shelly-wing-left">
                   <path
-                    d="M 92 162 C 44 128, 22 100, 34 78 C 48 92, 68 96, 86 112 C 62 110, 42 120, 44 134 C 58 134, 74 140, 88 148 Z"
-                    fill="#fff3bf"
+                    d="M 94 156
+                       C 68 134, 42 82, 22 92
+                       C 10 98, 16 116, 30 120
+                       C 16 124, 18 140, 34 142
+                       C 24 148, 30 160, 48 158
+                       C 44 166, 56 172, 72 164
+                       C 80 162, 88 160, 94 156 Z"
+                    fill="#ffffff"
                     stroke={OUTLINE}
-                    strokeWidth="3.6"
+                    strokeWidth="3.2"
                     strokeLinejoin="round"
                   />
+                  {/* Soft rounded feather contour arcs */}
                   <path
-                    d="M 76 138 Q 52 122, 42 98"
+                    d="M 80 146 Q 56 132, 34 114 M 76 154 Q 56 146, 38 138"
                     fill="none"
-                    stroke="#fcc419"
-                    strokeWidth="3"
+                    stroke="#e2e8f0"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                   />
                 </g>
                 <g className="shelly-wing-right">
                   <path
-                    d="M 228 162 C 276 128, 298 100, 286 78 C 272 92, 252 96, 234 112 C 258 110, 278 120, 276 134 C 262 134, 246 140, 232 148 Z"
-                    fill="#fff3bf"
+                    d="M 226 156
+                       C 252 134, 278 82, 298 92
+                       C 310 98, 304 116, 290 120
+                       C 304 124, 302 140, 286 142
+                       C 296 148, 290 160, 272 158
+                       C 276 166, 264 172, 248 164
+                       C 240 162, 232 160, 226 156 Z"
+                    fill="#ffffff"
                     stroke={OUTLINE}
-                    strokeWidth="3.6"
+                    strokeWidth="3.2"
                     strokeLinejoin="round"
                   />
+                  {/* Soft rounded feather contour arcs */}
                   <path
-                    d="M 244 138 Q 268 122, 278 98"
+                    d="M 240 146 Q 264 132, 286 114 M 244 154 Q 264 146, 282 138"
                     fill="none"
-                    stroke="#fcc419"
-                    strokeWidth="3"
+                    stroke="#e2e8f0"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                   />
                 </g>
@@ -1319,13 +1347,9 @@ export function ShellyRig({
               />
             </g>
 
-            {/* Top shell — painted first so the open-shell interior can sit in front
-                of it. While the pearl reveal hinges the lid backwards around the
-                back seam, the cavity covers the receding lid and the bottom lip
-                stays in front of the pearl, so the shell reads as opening away
-                from the viewer instead of sliding down over the pearl. */}
+            {/* Top shell — keep the actual shell silhouette (poseEngine handles the modest fat scale) */}
             <g className="shelly-shell-top">
-              <ShellTop skin={skin} fat={state === "fat"} />
+              <ShellTop skin={skin} fat={false} />
 
               {/* Face mounted on shell front */}
               <g className="shelly-face">
@@ -1341,32 +1365,42 @@ export function ShellyRig({
               </g>
             </g>
 
-            {/* Dark 3D inner shell cavity BEHIND the pearl and lower shell */}
+            {/* Dark 3D inner shell cavity between the hinged top lid and lower shell */}
             {pearlOpening && (
               <g className="shelly-pearl-cavity">
                 <path
-                  d="M 74 166 C 74 114, 112 88, 160 88 C 208 88, 246 114, 246 166 Q 160 194, 74 166 Z"
-                  fill="#331832"
+                  d="M 76 166 Q 160 112, 244 166 Q 160 186, 76 166 Z"
+                  fill="#1f1426"
                   stroke={OUTLINE}
-                  strokeWidth="4.5"
+                  strokeWidth="4.2"
                   strokeLinejoin="round"
                 />
                 <path
-                  d="M 92 168 Q 160 152, 228 168 Q 160 186, 92 168 Z"
-                  fill="#ffdeeb"
-                  opacity="0.65"
+                  d="M 94 166 Q 160 144, 226 166 Q 160 180, 94 166 Z"
+                  fill="#f8e8f0"
+                  opacity="0.55"
                 />
                 <circle
                   cx="160"
-                  cy="162"
-                  r="36"
+                  cy="158"
+                  r="30"
                   fill="#fff3bf"
-                  opacity="0.5"
+                  opacity="0.4"
                 />
               </g>
             )}
 
-            {/* Iridescent pearl nestled INSIDE the shell (behind bottom shell lip for 3D depth) */}
+            {/* Bottom shell (drawn before pearl so the leaping pearl stays cleanly in front
+                of the lower shell, shirt, and pants once it emerges) */}
+            <ShellBottom skin={skin} fat={false} />
+
+            {/* Pants */}
+            <ShellyPants pants={wardrobe.pants} fat={false} />
+
+            {/* Shirt */}
+            <ShellyShirt shirt={wardrobe.shirt} fat={false} />
+
+            {/* Iridescent pearl nestled inside the open shell mouth, leaping cleanly in front */}
             {pearlOpening && (
               <g className="shelly-inner-pearl">
                 <defs>
@@ -1379,35 +1413,26 @@ export function ShellyRig({
                 </defs>
                 <circle
                   cx="160"
-                  cy="168"
-                  r="23"
+                  cy="154"
+                  r="22"
                   fill="url(#inner-pearl-grad)"
                   stroke={OUTLINE}
                   strokeWidth="3.8"
                 />
                 <ellipse
                   cx="151"
-                  cy="159"
+                  cy="145"
                   rx="7"
                   ry="4"
-                  transform="rotate(-28 151 159)"
+                  transform="rotate(-28 151 145)"
                   fill="#ffffff"
                 />
                 <path
-                  d="M 188 144 L 190 150 L 196 152 L 190 154 L 188 160 L 186 154 L 180 152 L 186 150 Z"
+                  d="M 188 130 L 190 136 L 196 138 L 190 140 L 188 146 L 186 140 L 180 138 L 186 136 Z"
                   fill="#ffe066"
                 />
               </g>
             )}
-
-            {/* Bottom shell (in front of pearl for 3D depth) */}
-            <ShellBottom skin={skin} fat={state === "fat"} />
-
-            {/* Pants */}
-            <ShellyPants pants={wardrobe.pants} fat={state === "fat"} />
-
-            {/* Shirt */}
-            <ShellyShirt shirt={wardrobe.shirt} fat={state === "fat"} />
 
             {/* Right arm: 2-segment (shoulder at 238,174 + elbow at 260,194)
                 so shoulder stays 100% anchored while hand reaches mouth (160,157) */}

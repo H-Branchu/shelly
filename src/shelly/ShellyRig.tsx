@@ -1214,6 +1214,28 @@ export function ShellyRig({
               />
             </g>
 
+            {/* Top shell — painted first so the open-shell interior can sit in front
+                of it. While the pearl reveal hinges the lid backwards around the
+                back seam, the cavity covers the receding lid and the bottom lip
+                stays in front of the pearl, so the shell reads as opening away
+                from the viewer instead of sliding down over the pearl. */}
+            <g className="shelly-shell-top">
+              <ShellTop skin={skin} fat={state === "fat"} />
+
+              {/* Face mounted on shell front */}
+              <g className="shelly-face">
+                <ShellyFaceExpressions state={state} action={action} />
+                <g ref={bindBone("glasses")}>
+                  <ShellyGlasses glasses={wardrobe.glasses} />
+                </g>
+              </g>
+
+              {/* Hat */}
+              <g ref={bindBone("hat")}>
+                <ShellyHat hat={wardrobe.hat} skin={skin} />
+              </g>
+            </g>
+
             {/* Dark 3D inner shell cavity BEHIND the pearl and lower shell */}
             {pearlOpening && (
               <g className="shelly-pearl-cavity">
@@ -1281,24 +1303,6 @@ export function ShellyRig({
 
             {/* Shirt */}
             <ShellyShirt shirt={wardrobe.shirt} fat={state === "fat"} />
-
-            {/* Top shell */}
-            <g className="shelly-shell-top">
-              <ShellTop skin={skin} fat={state === "fat"} />
-
-              {/* Face mounted on shell front */}
-              <g className="shelly-face">
-                <ShellyFaceExpressions state={state} action={action} />
-                <g ref={bindBone("glasses")}>
-                  <ShellyGlasses glasses={wardrobe.glasses} />
-                </g>
-              </g>
-
-              {/* Hat */}
-              <g ref={bindBone("hat")}>
-                <ShellyHat hat={wardrobe.hat} skin={skin} />
-              </g>
-            </g>
 
             {/* Right arm: 2-segment (shoulder at 238,174 + elbow at 260,194)
                 so shoulder stays 100% anchored while hand reaches mouth (160,157) */}

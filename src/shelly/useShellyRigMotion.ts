@@ -44,12 +44,10 @@ export function useShellyRigMotion(
   const currentPoseRef = useRef<RigPose>(neutralPose());
   const stateRef = useRef(state);
   const actionRef = useRef(action);
-  const pausedRef = useRef(paused);
   const actionStartRef = useRef<number>(0);
   const actionDurationRef = useRef<number>(1800);
 
   stateRef.current = state;
-  pausedRef.current = paused;
 
   useEffect(() => {
     actionRef.current = action;
@@ -61,6 +59,13 @@ export function useShellyRigMotion(
   }, [action]);
 
   useEffect(() => {
+    // While a CSS death choreography owns the root transform, stop the 60fps
+    // engine instead of waking every frame just to strip the inline transform.
+    if (paused) {
+      boneRefs.current.root?.removeAttribute("transform");
+      return;
+    }
+
     let rafId = 0;
     let lastTime = performance.now();
     const startTime = lastTime;
@@ -87,14 +92,6 @@ export function useShellyRigMotion(
       const alpha = 1 - Math.exp(-speed * dt);
 
       const cur = currentPoseRef.current;
-      if (pausedRef.current) {
-        // Release inline SVG transform on root so CSS death choreography has full control
-        const rootEl = boneRefs.current.root;
-        if (rootEl) rootEl.removeAttribute("transform");
-        rafId = window.requestAnimationFrame(tick);
-        return;
-      }
-
       for (const key of BONE_KEYS) {
         dampBone(cur[key], target[key], alpha);
         const el = boneRefs.current[key];
@@ -108,7 +105,7 @@ export function useShellyRigMotion(
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [paused]);
 
   const bindBone = (key: keyof RigPose) => (el: SVGGElement | null) => {
     boneRefs.current[key] = el;

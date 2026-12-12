@@ -328,7 +328,7 @@ export function evaluateActionPose(
       pose.body.rot = -4 * hold + Math.sin(p * Math.PI * 3) * 7 * floatUp;
       pose.body.sx = 1 + 0.04 * floatUp;
       pose.body.sy = 1 + 0.04 * floatUp;
-      pose.armR.rot = 94 * hold;
+      pose.armR.rot = 86 * hold;
       pose.armR.sx = 1 + 0.26 * hold;
       pose.armR.sy = 1 + 0.26 * hold;
       pose.forearmR.rot = 28 * hold;

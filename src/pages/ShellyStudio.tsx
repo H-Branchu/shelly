@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   GLASSES_OPTIONS,
   HAT_OPTIONS,
@@ -55,15 +55,45 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
     pants: "none",
   });
   const machine = useShellyStateMachine("idle");
+  const machineRef = useRef(machine.state);
+  machineRef.current = machine.state;
+
+  // If the studio unmounts mid-hinge, don't let the pending timer fire into a
+  // dead component.
+  useEffect(
+    () => () => {
+      if (pearlTimerRef.current !== null) {
+        window.clearTimeout(pearlTimerRef.current);
+        pearlTimerRef.current = null;
+      }
+    },
+    [],
+  );
 
   function handleOpenPearl() {
     if (pearlTimerRef.current !== null) {
       window.clearTimeout(pearlTimerRef.current);
     }
     setPearlOpening(true);
+    const snapshot = {
+      baseState: machineRef.current.baseState,
+      action: machineRef.current.activeAction,
+      death: machineRef.current.activeDeath,
+    };
     pearlTimerRef.current = window.setTimeout(() => {
-      machine.openPearl();
       pearlTimerRef.current = null;
+      const now = machineRef.current;
+      // Another demo action / state / death took over during the hinge: close
+      // the shell instead of launching the pearl over the new animation.
+      if (
+        now.baseState !== snapshot.baseState ||
+        now.activeAction !== snapshot.action ||
+        now.activeDeath !== snapshot.death
+      ) {
+        setPearlOpening(false);
+        return;
+      }
+      machine.openPearl();
     }, 780);
   }
 

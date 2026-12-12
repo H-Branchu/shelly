@@ -218,7 +218,7 @@
   22%,
   76% {
     opacity: 1;
-    transform: rotate(-106deg) scale(0.95);
+    transform: translateY(10px) rotate(-106deg) scale(0.95);
   }
   100% {
     opacity: 0;
@@ -359,8 +359,15 @@
    - Pearl gleams, then leaps out toward the viewer to trigger the full-screen takeover
    ============================================================================ */
 .shelly-pearl-opening .shelly-shell-top {
-  transform-origin: 160px 104px;
+  transform-origin: 160px 166px;
   animation: shell-hinge-open 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* The lid is turning away from the viewer, so its painted face / hat would be
+   seen edge-on and double up with the cavity. Hide them as soon as it starts. */
+.shelly-pearl-opening .shelly-face,
+.shelly-pearl-opening .shelly-hat {
+  opacity: 0;
 }
 
 .shelly-pearl-opening .shelly-pearl-cavity {
@@ -375,14 +382,14 @@
 
 @keyframes shell-hinge-open {
   0% {
-    transform: translateY(0px) scaleY(1);
+    transform: perspective(620px) rotateX(0deg);
   }
   18% {
-    transform: translateY(3px) scaleY(0.97);
+    transform: perspective(620px) rotateX(-4deg);
   }
   65%,
   100% {
-    transform: translateY(-28px) scaleY(0.68);
+    transform: perspective(620px) rotateX(46deg);
   }
 }
 
@@ -806,45 +813,6 @@
   100% {
     opacity: 0;
     transform: translate(115px, -48px) rotate(220deg) scale(0.2);
-  }
-}
-
-@keyframes death-crumble-down {
-  0% {
-    transform: translateY(0px) scale(1, 1);
-    opacity: 1;
-  }
-  40% {
-    transform: translateY(20px) scale(1.12, 0.75);
-    filter: sepia(0.8) brightness(1.05);
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(72px) scale(1.3, 0.15);
-    filter: sepia(1);
-    opacity: 0;
-  }
-}
-
-@keyframes fx-sand-grow {
-  from {
-    transform: scale(0.3, 0.1);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1, 1);
-    opacity: 1;
-  }
-}
-
-@keyframes fx-tomb-drop {
-  from {
-    transform: translateY(-40px) scale(0.85);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0px) scale(1);
-    opacity: 1;
   }
 }
 

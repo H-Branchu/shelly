@@ -2,37 +2,32 @@ import type { ReactNode } from "react";
 import { useLang, type StringKey } from "../auth/i18n";
 import { PERMISSION_IDS, type PermissionId, type PermissionState } from "./permissions";
 import { usePermissions } from "./PermissionsContext";
+import { ShellMark } from "../ui/icons";
 import "./permissions.css";
 
 type ItemMeta = {
-  icon: string;
   titleKey: StringKey;
   descKey: StringKey;
 };
 
 export const PERMISSION_META: Record<PermissionId, ItemMeta> = {
   location: {
-    icon: "📍",
     titleKey: "permLocationTitle",
     descKey: "permLocationDesc",
   },
   notifications: {
-    icon: "🔔",
     titleKey: "permNotifTitle",
     descKey: "permNotifDesc",
   },
   steps: {
-    icon: "👟",
     titleKey: "permStepsTitle",
     descKey: "permStepsDesc",
   },
   phoneActivity: {
-    icon: "📵",
     titleKey: "permPhoneTitle",
     descKey: "permPhoneDesc",
   },
   statsTable: {
-    icon: "📊",
     titleKey: "permStatsTitle",
     descKey: "permStatsDesc",
   },
@@ -67,7 +62,7 @@ export function PermissionsGate({ children }: { children: ReactNode }) {
       <div className="perm-card">
         <header className="perm-head">
           <span className="perm-shell" aria-hidden>
-            🐚
+            <ShellMark size={40} />
           </span>
           <h1>{t("permTitle")}</h1>
           <p className="perm-intro">{t("permIntro")}</p>
@@ -82,9 +77,6 @@ export function PermissionsGate({ children }: { children: ReactNode }) {
             const granted = state === "granted";
             return (
               <li key={id} className={`perm-item perm-${state}`}>
-                <span className="perm-icon" aria-hidden>
-                  {meta.icon}
-                </span>
                 <div className="perm-copy">
                   <strong>{t(meta.titleKey)}</strong>
                   <small>{t(meta.descKey)}</small>

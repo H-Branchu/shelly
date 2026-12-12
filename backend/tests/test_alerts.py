@@ -76,7 +76,7 @@ def test_notifies_everyone_else_in_the_crew(client, squad):
 
     for h, name in ((ioana, "ioana"), (radu, "radu")):
         [note] = inbox(client, h, name)
-        assert note["title"] == "💧 ana needs water"
+        assert note["title"] == "ana needs water"
         assert "Bring ana some water." in note["body"] and "Adu-i apă lui ana." in note["body"]
     assert inbox(client, ana, "ana") == []  # not to yourself
 
@@ -181,7 +181,7 @@ def test_meet_up_message(client, squad):
     ana, ioana, _ = squad
     alert(client, ana, "meet_up")
     [note] = inbox(client, ioana, "ioana")
-    assert note["title"] == "📍 Meet at our spot · ana"
+    assert note["title"] == "Meet at our spot · ana"
     assert "ana: meet at our spot!" in note["body"] and "ne vedem la locul nostru!" in note["body"]
 
 

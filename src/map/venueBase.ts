@@ -211,7 +211,7 @@ const FEATURED_OSM_NAMES = new Map<string, { label: string; kind: "road" | "land
   ["Strada Henri Coandă", { label: "Str. Henri Coandă", kind: "road" }],
   ["Strada Tineretului", { label: "Str. Tineretului", kind: "road" }],
   ["Digul de la Epavă", { label: "Digul de la Epavă", kind: "road" }],
-  ["Epava Evangelia", { label: "⚓ Epava Evangelia", kind: "landmark" }],
+  ["Epava Evangelia", { label: "Epava Evangelia", kind: "landmark" }],
 ]);
 
 export const OSM_STREET_LABELS: OsmFeatureLabel[] = (() => {

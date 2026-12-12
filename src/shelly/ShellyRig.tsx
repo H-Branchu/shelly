@@ -1056,7 +1056,7 @@ function ShellyDeathOverlay({ death }: { death: ShellyDeathAnimation | null }) {
             fill="#c92a2a"
             className="fx-death-caption"
           >
-            literally melted · too hot fr 🫠
+            literally melted · too hot fr
           </text>
         </g>
       )}
@@ -1162,7 +1162,7 @@ function ShellyDeathOverlay({ death }: { death: ShellyDeathAnimation | null }) {
             fill="#495057"
             className="fx-death-caption"
           >
-            i don&apos;t feel so good... 🫰
+            i don&apos;t feel so good...
           </text>
         </g>
       )}

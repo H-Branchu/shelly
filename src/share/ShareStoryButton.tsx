@@ -11,7 +11,6 @@ export function slideToCard(slide: Slide, t: (k: StringKey) => string): StoryCar
   const empty = slide.big === null && slide.id !== "outro";
   return {
     accent: slide.accent,
-    emoji: slide.emoji,
     title: slide.titleText ?? t(slide.titleKey),
     big: slide.big,
     body: t(empty ? slide.emptyKey : slide.bodyKey),
@@ -74,7 +73,7 @@ export function ShareStoryButton({ slide, label, compact = false, onShared }: Pr
         disabled={state === "busy"}
         onClick={() => void onClick()}
       >
-        {state === "busy" ? t("shareBusy") : `📸 ${t(label ?? "shareStory")}`}
+        {state === "busy" ? t("shareBusy") : `${t(label ?? "shareStory")}`}
       </button>
       {message && (
         <p className="share-msg" role="status">

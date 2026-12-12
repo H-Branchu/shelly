@@ -76,10 +76,6 @@
   background: var(--pink-soft);
 }
 
-.perm-icon {
-  font-size: 1.4rem;
-  flex-shrink: 0;
-}
 
 .perm-copy {
   flex: 1;
@@ -153,9 +149,6 @@
     align-items: start;
   }
 
-  .perm-icon {
-    grid-area: icon;
-  }
 
   .perm-copy {
     grid-area: copy;

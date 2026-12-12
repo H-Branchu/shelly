@@ -138,7 +138,7 @@ function Story({ rewards, slide }: { rewards: RewardsState; slide: Slide }) {
   const over = rewards.current_day > rewards.festival_days;
   return (
     <section className="crew-section rw-story">
-      <h2>🎟️ {t("storyTitle")}</h2>
+      <h2>{t("storyTitle")}</h2>
       <p className="rw-small rw-intro">{t("storyIntro")}</p>
       <table className="rw-grid">
         <thead>
@@ -242,7 +242,7 @@ export function RewardsCard({ storySlide }: { storySlide: Slide }) {
   return (
     <>
       <section className="crew-section rw-card">
-        <h2>🎯 {t("rewardsTitle")}</h2>
+        <h2>{t("rewardsTitle")}</h2>
         <p className="rw-small rw-intro">{t("rewardsIntro")}</p>
         {rewards.demo && <DemoDays rewards={rewards} />}
         {rewards.current_day === 0 && (

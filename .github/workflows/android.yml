@@ -37,7 +37,7 @@ jobs:
           # The PR's own build scripts run later and must not be able to push.
           persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -71,6 +71,19 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
+      # The Tauri CLI refuses to generate the project without NDK_HOME, so
+      # the NDK has to exist before `android init`.
+      - name: Install Android NDK
+        run: |
+          set -euo pipefail
+          ndk=27.2.12479018
+          if [ ! -d "$ANDROID_HOME/ndk/$ndk" ]; then
+            yes | sdkmanager --licenses >/dev/null || true
+            sdkmanager --install "ndk;$ndk"
+          fi
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+
       # gen/ is gitignored, so a fresh checkout has to generate the Android
       # project before we can build it.
       - name: Generate Android project
@@ -86,18 +99,12 @@ jobs:
             yes | sdkmanager --licenses >/dev/null || true
             sdkmanager --install "platforms;android-$compile_sdk"
           fi
-          if [ ! -d "$ANDROID_HOME/ndk/27.2.12479018" ]; then
-            yes | sdkmanager --licenses >/dev/null || true
-            sdkmanager --install "ndk;27.2.12479018"
-          fi
           # apksigner (used below) comes from build-tools; let AGP pick its
           # preferred version, but make sure at least one is installed.
           if ! ls "$ANDROID_HOME"/build-tools/*/apksigner >/dev/null 2>&1; then
             yes | sdkmanager --licenses >/dev/null || true
             sdkmanager --install "build-tools;35.0.0"
           fi
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Configure the build
         run: |

@@ -1,6 +1,11 @@
 from datetime import UTC, datetime
 
+import re
+
+from pydantic import field_validator
 from sqlmodel import Field, SQLModel
+
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_.]+$")
 
 
 class Greeting(SQLModel, table=True):
@@ -12,3 +17,67 @@ class Greeting(SQLModel, table=True):
 
 class GreetingCreate(SQLModel):
     name: str = Field(min_length=1, max_length=100)
+
+
+class User(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    username: str = Field(index=True, unique=True)
+    display_name: str
+    password_hash: str
+    is_demo: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class AuthToken(SQLModel, table=True):
+    token: str = Field(primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    expires_at: datetime
+
+
+class UserPublic(SQLModel):
+    id: int
+    username: str
+    display_name: str
+
+
+class SignupRequest(SQLModel):
+    username: str = Field(min_length=3, max_length=30)
+    password: str = Field(min_length=6, max_length=128)
+    display_name: str | None = Field(default=None, max_length=50)
+    # Romania's digital consent age is 16 (GDPR art. 8).
+    is_16_or_older: bool
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def strip_username(cls, v: object) -> object:
+        """Trim before the length check, so "  a  " is rejected as too short."""
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("username")
+    @classmethod
+    def username_chars(cls, v: str) -> str:
+        if not USERNAME_RE.match(v):
+            raise ValueError("Use only letters, numbers, dots and underscores")
+        return v
+
+    @field_validator("is_16_or_older")
+    @classmethod
+    def must_be_16(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError("You must be 16 or older to use Shelly")
+        return v
+
+
+class LoginRequest(SQLModel):
+    username: str = Field(min_length=1, max_length=30)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class DeleteAccountRequest(SQLModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class AuthResponse(SQLModel):
+    token: str
+    user: UserPublic

@@ -1,0 +1,265 @@
+.auth {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #ffd27a 0%, #ff9f6b 45%, #3fb8c9 100%);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 2rem 1.5rem;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1b2a33;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  text-align: center;
+}
+
+.auth-shell {
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.auth-loading {
+  animation: auth-bob 1s ease-in-out infinite alternate;
+}
+
+@keyframes auth-bob {
+  to {
+    transform: translateY(-10px) rotate(-8deg);
+  }
+}
+
+.auth-title {
+  margin: 0.25rem 0 0;
+  font-size: 2rem;
+}
+
+.auth-tagline {
+  margin: 0.25rem 0 1.25rem;
+  color: #4a5a63;
+  font-size: 0.95rem;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 1rem;
+  border-radius: 12px;
+  background: #eef2f4;
+}
+
+.auth-tabs button {
+  box-shadow: none;
+  background: transparent;
+  color: #4a5a63;
+  padding: 0.5em;
+}
+
+.auth-tabs button.active {
+  background: #fff;
+  color: #1b2a33;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  text-align: left;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.auth-form input {
+  background: #fff;
+  color: #1b2a33;
+  border: 1px solid #d5dde2;
+  box-shadow: none;
+}
+
+.auth-form input:focus {
+  border-color: #ff7a45;
+}
+
+.auth-optional {
+  font-weight: 400;
+  color: #7a8a93;
+}
+
+.auth-error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: #ffe3e0;
+  color: #a1261b;
+  font-size: 0.9rem;
+}
+
+.auth-submit {
+  margin-top: 0.25rem;
+  background: #ff7a45;
+  color: #fff;
+  font-weight: 700;
+}
+
+.auth-submit:hover {
+  border-color: #e0612d;
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+}
+
+.auth-bar button {
+  padding: 0.35em 0.9em;
+  font-size: 0.9rem;
+}
+
+.auth-card {
+  position: relative;
+}
+
+.auth-lang {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  gap: 2px;
+}
+
+.auth-lang button {
+  padding: 0.15em 0.5em;
+  font-size: 0.75rem;
+  box-shadow: none;
+  background: transparent;
+  color: #7a8a93;
+}
+
+.auth-lang button.active {
+  background: #eef2f4;
+  color: #1b2a33;
+}
+
+.auth-check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  font-weight: 500 !important;
+}
+
+.auth-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+.auth-offline {
+  margin: 0 0 0.85rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #7a5a00;
+  font-size: 0.85rem;
+}
+
+.auth-submit:disabled {
+  cursor: not-allowed;
+}
+
+.auth-demo {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed #d5dde2;
+  font-size: 0.85rem;
+  color: #4a5a63;
+}
+
+.auth-demo p {
+  margin: 0 0 0.5rem;
+}
+
+.auth-demo div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.auth-demo button {
+  padding: 0.35em 0.8em;
+  font-size: 0.85rem;
+  background: #eef2f4;
+  color: #1b2a33;
+  box-shadow: none;
+}
+
+.auth-bar-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.auth-link {
+  box-shadow: none;
+  background: transparent;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.auth-badge {
+  margin-left: 0.5rem;
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: #fff4d6;
+  color: #7a5a00;
+  font-size: 0.75rem;
+}
+
+.auth-delete {
+  max-width: 360px;
+  margin: 0 auto 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid #f3b8b0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  text-align: left;
+}
+
+.auth-delete p {
+  margin: 0;
+}
+
+.auth-delete div {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.auth-danger {
+  background: #c62f22 !important;
+  color: #fff !important;
+}

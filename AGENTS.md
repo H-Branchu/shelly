@@ -55,6 +55,10 @@ Environment overrides:
 - `SHELLY_DB_PATH` — SQLite file. Default `backend/shelly.db`, `/data/shelly.db` in Docker.
 - `SHELLY_DEMO=1` — backend: seed demo accounts and enable demo login.
 - `VITE_DEMO_LOGIN=1` — frontend: show one-tap demo login buttons (for the pitch).
+- `VITE_WRAPPED_PREVIEW=1` — frontend: unlock Beach Please Wrapped before the
+  festival ends (demos only; production follows `FESTIVAL_END`).
+- `VITE_BEACH_PLEASE_HANDLE` — frontend: Instagram handle baked into story
+  cards (default `@beachplease`).
 
 ## Repo map
 

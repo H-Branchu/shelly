@@ -5,17 +5,25 @@
   overflow: hidden;
 }
 
-.home-studio {
+/* Bottom dock over Shelly's scene: Wrapped (seasonal), share, studio. */
+.home-dock {
   position: absolute;
   z-index: 6;
   left: 50%;
   bottom: 1.1rem;
   transform: translateX(-50%);
-  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
-.home-studio:active:not(:disabled) {
-  transform: translateX(-50%) translateY(2px);
+.home-dock .share-box {
+  margin: 0;
+}
+
+.home-pill {
+  white-space: nowrap;
 }
 
 .home-chips {

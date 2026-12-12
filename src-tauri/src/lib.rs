@@ -4,7 +4,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_steps::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_phone_activity::init());
+        .plugin(tauri_plugin_phone_activity::init())
+        .plugin(tauri_plugin_instagram_share::init());
 
     // The geolocation plugin only supports Android and iOS, so it is compiled
     // and registered on those targets only.

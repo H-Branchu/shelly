@@ -1,0 +1,178 @@
+/* Share buttons + the Wrapped fullscreen overlay.
+   Uses the app tokens so the entry points look like the rest of Shelly; the
+   overlay itself is a deliberate dark "concert poster" surface. */
+
+.share-box {
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.share-box-compact {
+  margin: 0;
+}
+
+.share-pill {
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift-sm);
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.share-pill:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.share-pill:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.share-msg {
+  margin: 0;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--ink-faint);
+  color: var(--ink);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* --- Wrapped ------------------------------------------------------------ */
+
+.wrapped {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: calc(0.9rem + env(safe-area-inset-top, 0px)) 1rem
+    calc(1rem + env(safe-area-inset-bottom, 0px));
+  color: #fff;
+  overflow-y: auto;
+}
+
+.wrapped-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.wrapped-progress {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+
+.wrapped-progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.wrapped-progress span.on {
+  background: #fff;
+}
+
+.wrapped-close {
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.15);
+  color: #fff;
+  min-width: 2.2rem;
+  height: 2.2rem;
+  padding: 0 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wrapped-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+
+.wrapped-emoji {
+  font-size: 5rem;
+  line-height: 1;
+}
+
+.wrapped h1 {
+  font-size: 1.55rem;
+  max-width: 20ch;
+}
+
+.wrapped-big {
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.wrapped-stage p {
+  max-width: 26ch;
+  font-size: 1rem;
+  opacity: 0.92;
+}
+
+.wrapped-crew {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.wrapped-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding-bottom: 0.25rem;
+}
+
+.wrapped-nav {
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wrapped-nav.primary {
+  background: #fff;
+  color: var(--ink);
+}
+
+.wrapped-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.wrapped-locked {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: var(--ink);
+}
+
+.wrapped-locked p {
+  max-width: 30ch;
+}

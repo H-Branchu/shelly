@@ -49,7 +49,6 @@ import {
   CompassFitIcon,
   EditionBuilding,
   FriendBeacon,
-  FullscreenIcon,
   LocateMeIcon,
   MedicalCrossIcon,
   MeetupBeacon,
@@ -93,10 +92,10 @@ type FestivalMapProps = {
 
 const FAVORITES_KEY = `${STORAGE_PREFIX}mapFavorites`;
 const LOCAL_MEETUP_KEY = `${STORAGE_PREFIX}localMeetup`;
-const MIN_VIEW_W = 140;
-const MAX_VIEW_W = MAP_SIZE;
+const MIN_VIEW_W = Math.round(140 * 0.75 ** 4);
+const MAX_VIEW_W = Math.round(MAP_SIZE * 0.75 ** 4);
 const NEAREST_ZOOM_W = Math.round(MIN_VIEW_W / 0.75);
-const DEFAULT_VIEW_W = Math.round(MAP_SIZE * 0.75 ** 3);
+const DEFAULT_VIEW_W = Math.round(MAP_SIZE * 0.75 ** 7);
 const DEFAULT_VIEW: ViewBox = {
   x: Math.round((MAP_SIZE - DEFAULT_VIEW_W) / 2),
   y: Math.round((MAP_SIZE - DEFAULT_VIEW_W) / 2),
@@ -256,7 +255,6 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
   const [droppingPin, setDroppingPin] = useState(false);
   const [meetupNoteDraft, setMeetupNoteDraft] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [fullscreen, setFullscreen] = useState(false);
   const [directoryOpen, setDirectoryOpen] = useState(false);
 
   const [view, setView] = useState<ViewBox>(DEFAULT_VIEW);
@@ -583,7 +581,6 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
     } else if (e.key === "Escape") {
       if (droppingPin) setDroppingPin(false);
       else if (selected) setSelected(null);
-      else if (fullscreen) setFullscreen(false);
     }
   }
 
@@ -602,8 +599,8 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
   }, []);
 
   const markerScale = view.w / MAP_SIZE;
-  const buildingScale = clamp(Math.pow(markerScale, 0.72) * 0.78, 0.28, 0.78);
-  const beaconScale = markerScale * 1.25;
+  const buildingScale = clamp(Math.pow(markerScale, 0.72) * 1.15, 0.36, 1.15);
+  const beaconScale = markerScale * 2.0;
   const scaleBar = computeScaleBar(view.w);
 
   function editionCategoryLabel(cat: EditionCategory): string {
@@ -723,7 +720,7 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
 
   return (
     <section
-      className={`fmap-root ${fullscreen ? "fmap-fullscreen" : ""}`}
+      className="fmap-root"
       aria-label={t("mapTitle")}
     >
       <div className="fmap-header">
@@ -1158,15 +1155,6 @@ export function FestivalMap({ showFriends = false, currentUsername }: FestivalMa
               }}
             >
               <LocateMeIcon size={18} />
-            </button>
-            <button
-              type="button"
-              className={fullscreen ? "active-ink" : ""}
-              aria-label={fullscreen ? t("mapExitFullscreen") : t("mapFullscreen")}
-              aria-pressed={fullscreen}
-              onClick={() => setFullscreen((f) => !f)}
-            >
-              <FullscreenIcon size={17} exit={fullscreen} />
             </button>
           </div>
 

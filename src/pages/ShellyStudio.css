@@ -1,8 +1,7 @@
 .studio-page {
   min-height: 100vh;
-  padding: 24px clamp(16px, 4vw, 48px) 48px;
+  padding: 16px clamp(16px, 4vw, 48px) 48px;
   box-sizing: border-box;
-  background: radial-gradient(circle at top, #fff6f0 0%, #f3f6ff 100%);
   color: #2b1d2e;
 }
 
@@ -23,6 +22,8 @@
   font-weight: 700;
   box-shadow: 0 3px 0 #2b1d2e;
   cursor: pointer;
+  white-space: nowrap;
+  flex: none;
 }
 
 .studio-back-btn:active {

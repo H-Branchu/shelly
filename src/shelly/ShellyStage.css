@@ -1,0 +1,57 @@
+.shelly-scene {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--lift);
+  background: var(--sky-soft);
+  isolation: isolate;
+  /* Same ratio as the backdrop artwork, so wide screens don't crop the sign or Shelly. */
+  aspect-ratio: 640 / 420;
+}
+
+.shelly-scene-rig {
+  position: relative;
+  z-index: 2;
+  margin-bottom: -6px;
+}
+
+.shelly-scene-over {
+  position: absolute;
+  z-index: 5;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.shelly-scene-over > * {
+  pointer-events: auto;
+}
+
+/* Edge-to-edge variant: the home screen. */
+.shelly-scene-fill {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  align-items: flex-end;
+}
+
+.shelly-scene-fill .shelly-scene-rig {
+  /* Stand on the sand, clear of the studio button. */
+  margin-bottom: calc(var(--tabbar-h) + 4.5rem);
+}
+
+.shelly-scene-fill .shelly-scene-over {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+}

@@ -4,6 +4,8 @@ import "./CostinestiBackground.css";
 interface CostinestiBackgroundProps {
   timeOfDay: TimeOfDay;
   decorations?: BackgroundDecorations;
+  /** SVG preserveAspectRatio alignment when the scene is cropped (default centred). */
+  align?: "xMidYMid" | "xMinYMid" | "xMaxYMid";
 }
 
 const DEFAULT_DECORATIONS: BackgroundDecorations = {
@@ -17,6 +19,7 @@ const OUTLINE = "#2b1d2e";
 export function CostinestiBackground({
   timeOfDay,
   decorations = DEFAULT_DECORATIONS,
+  align = "xMidYMid",
 }: CostinestiBackgroundProps) {
   const isNight = timeOfDay === "night";
   const isNeonOn = isNight;
@@ -31,7 +34,7 @@ export function CostinestiBackground({
     >
       <svg
         viewBox="0 0 640 420"
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio={`${align} slice`}
         className="costinesti-svg"
       >
         <defs>
@@ -828,6 +831,7 @@ export function CostinestiBackground({
 export function CostinestiNightLightsOverlay({
   timeOfDay,
   decorations = DEFAULT_DECORATIONS,
+  align = "xMidYMid",
 }: CostinestiBackgroundProps) {
   const isNight = timeOfDay === "night";
   if (!isNight || !decorations.festivalGate) return null;
@@ -836,7 +840,7 @@ export function CostinestiNightLightsOverlay({
     <div className="costinesti-lights-layer" aria-hidden="true">
       <svg
         viewBox="0 0 640 420"
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio={`${align} slice`}
         className="costinesti-svg"
       >
         <defs>

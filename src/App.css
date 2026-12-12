@@ -170,33 +170,6 @@
   background: var(--sun);
 }
 
-/* One swipeable row of quick actions instead of a 3-row wall of buttons. */
-.vitals-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.35rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 -0.8rem;
-  padding: 0 0.8rem 0.1rem;
-  /* Same affordance as the home dock: fade the overflowing edge. */
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
-}
-
-.vitals-actions::-webkit-scrollbar {
-  display: none;
-}
-
-.vitals-actions button {
-  flex: none;
-}
-
-.vitals-actions button {
-  font-size: 0.76rem;
-  padding: 0.28rem 0.55rem;
-}
-
 /* Settings and any other scrolling page. */
 .home {
   max-width: var(--page-w);

@@ -198,6 +198,11 @@ jobs:
           cp src-tauri/android/MainActivity.kt \
             "$android/app/src/main/java/com/bylazar/shelly/MainActivity.kt"
 
+          # `android init` writes the default Tauri launcher icons into gen/,
+          # so overlay the committed Shelly set (adaptive icon, round icon and
+          # background colour) or the release APK keeps the Tauri logo.
+          cp -r src-tauri/icons/android/. "$android/app/src/main/res/"
+
           # Reuse Gradle task outputs across branches and runs (the local
           # build cache lives in ~/.gradle and survives checkout's clean).
           grep -q '^org.gradle.caching=' "$android/gradle.properties" \

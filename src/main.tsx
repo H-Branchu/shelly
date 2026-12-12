@@ -13,6 +13,7 @@ import { isGodRoute } from "./god/route";
 import { OfflineMapModal, OfflineMapProvider } from "./map/OfflineMapModal";
 import { PermissionsProvider } from "./permissions/PermissionsContext";
 import { PermissionsGate } from "./permissions/PermissionsGate";
+import { StatsAutoSync } from "./stats/StatsAutoSync";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 
@@ -34,6 +35,7 @@ if (isGodRoute(window.location)) {
             <AuthGate>
               <PermissionsProvider>
                 <PermissionsGate>
+                  <StatsAutoSync />
                   <CrewProvider>
                     <CrewGate>
                       <App />

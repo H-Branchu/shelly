@@ -75,9 +75,9 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
       }
       torso.current?.setAttribute(
         "transform",
-        boneToSvgTransform({ x: 0, y: 0, rot: 0, sx: 1 + 0.62 * p, sy: 1 + 0.26 * p }, [160, 166]),
+        boneToSvgTransform({ x: 0, y: 0, rot: 0, sx: 1 + 0.62 * p, sy: 1 + 0.26 * Math.max(0, p) }, [160, 166]),
       );
-      belly.current?.setAttribute("opacity", Math.min(1, p * 2.5).toFixed(2));
+      belly.current?.setAttribute("opacity", Math.max(0, Math.min(1, p * 2.5)).toFixed(2));
       // Whatever is in the hand stays upright while the arm swings.
       prop.current?.setAttribute(
         "transform",

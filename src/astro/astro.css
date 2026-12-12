@@ -184,3 +184,58 @@
   0% { opacity: 1; translate: 0 0; rotate: 0deg; }
   100% { opacity: 0; translate: 90px -70px; rotate: 540deg; }
 }
+
+/* --- visor faces, the thought bubble and the hiccups ---------------------- */
+
+.ar-wail {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ar-wail 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes ar-wail {
+  from { transform: scale(0.8, 0.7); }
+  to { transform: scale(1.1, 1.2); }
+}
+
+.ar-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ar-spin 1.4s linear infinite;
+}
+
+@keyframes ar-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ar-pant {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: ar-pant 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes ar-pant {
+  from { transform: scaleY(0.7); }
+  to { transform: scaleY(1.15); }
+}
+
+.ar-think {
+  animation: ar-think 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes ar-think {
+  from { translate: 0 3px; }
+  to { translate: 0 -4px; }
+}
+
+.ar-hic {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: ar-hic 2.6s ease-out infinite both;
+}
+
+@keyframes ar-hic {
+  0% { opacity: 0; scale: 0.4; rotate: -8deg; }
+  5%, 22% { opacity: 1; scale: 1; rotate: 8deg; }
+  32%, 100% { opacity: 0; scale: 1.1; translate: 6px -14px; }
+}

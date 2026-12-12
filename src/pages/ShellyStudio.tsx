@@ -165,7 +165,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
 
           {avatar === "astronaut" && (
             <div className="studio-astro-stage">
-              <AstroStage state={machine.state.baseState} action={machine.state.activeAction} />
+              <AstroStage state={machine.state.baseState} action={machine.state.activeAction} wardrobe={wardrobe} />
             </div>
           )}
 
@@ -253,7 +253,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               <span className="caption-sub">
                 {" "}
                 {avatar === "astronaut"
-                  ? "(States and Actions work; outfits, pearl and deaths are shell only)"
+                  ? "(States, Actions, Hats and Glasses work; the rest is shell only)"
                   : `(${currentState.description})`}
               </span>
             </div>

@@ -67,18 +67,60 @@ export function astroActionPose(action: ShellyActionAnimation, p: number): Astro
   return { pose: evaluateActionPose(action, clamp01(p)), puff: 0, forearmL: 0 };
 }
 
-/** Face in both hands, shoulders shaking. */
+/** Standing there bawling: fists clenched, shoulders shaking, tears flying from his eyes. */
 function crying(t: number): AstroPose {
   const pose = neutralPose();
   const sob = Math.sin(t * 10) * (0.55 + 0.45 * Math.sin(t * 1.3));
-  pose.body.y = 8 + sob * 1.8;
-  pose.body.rot = sob * 0.8;
-  pose.hat.y = 8;
-  pose.hat.rot = sob * 1.6;
-  pose.armR.rot = -143 + sob * 2;
-  pose.forearmR.rot = -80;
-  pose.armL.rot = 143 - sob * 2;
-  return { pose, puff: 0, forearmL: 80 };
+  pose.body.y = 6 + sob * 2;
+  pose.hat.rot = sob * 2;
+  pose.armL.rot = 10 + sob * 4;
+  pose.armR.rot = -10 - sob * 4;
+  pose.armL.y = 3;
+  pose.armR.y = 3;
+  return { pose, puff: 0, forearmL: 0 };
+}
+
+/** Parched: thinner, drooping, panting, and reaching for the water he is imagining. */
+function parched(t: number): AstroPose {
+  const pose = neutralPose();
+  const sway = Math.sin(t * 1.1);
+  const pant = Math.sin(t * 5);
+  const reach = hold((t % 6) / 6, 0.5, 0.6, 0.74, 0.86);
+  pose.root.rot = sway * 2.5;
+  pose.body.y = 12 + pant * 1.2;
+  pose.body.rot = 3;
+  pose.hat.rot = 12 - 14 * reach + sway * 2;
+  pose.hat.y = 6 - 5 * reach;
+  pose.armL.rot = -6;
+  pose.armL.y = 7;
+  pose.armR.rot = 6 - 128 * reach;
+  pose.armR.y = 7 * (1 - reach);
+  pose.forearmR.rot = -16 * reach + Math.sin(t * 9) * 5 * reach;
+  pose.legL.rot = 5;
+  pose.legR.rot = -5;
+  return { pose, puff: -0.34, forearmL: 0 };
+}
+
+/** Can barely stay upright: big sways, crossing feet, a hiccup that lifts him off the floor. */
+function tipsy(t: number): AstroPose {
+  const pose = neutralPose();
+  const sway = Math.sin(t * 1.9);
+  const hic = hold((t % 2.6) / 2.6, 0, 0.04, 0.08, 0.18);
+  pose.root.rot = sway * 13;
+  pose.root.x = sway * 14;
+  pose.root.y = -8 * hic;
+  pose.body.rot = -sway * 4;
+  pose.hat.rot = -10 - sway * 9 + hic * 8;
+  pose.hat.x = -3;
+  pose.armL.rot = -20 + (sway + 1) * 26;
+  pose.armR.rot = 26 - (sway + 1) * 26;
+  pose.legL.rot = -sway * 9;
+  pose.legR.rot = -sway * 9;
+  pose.legL.x = Math.max(0, sway) * 9;
+  pose.legR.x = Math.min(0, sway) * 9;
+  pose.shadow.x = sway * 14;
+  pose.shadow.sx = 1.05;
+  return { pose, puff: 0, forearmL: 0 };
 }
 
 /** Barely standing: hunched, head hanging, a stumble now and then. Same shape, no squash. */
@@ -103,6 +145,8 @@ function wrecked(t: number): RigPose {
 
 export function astroStatePose(state: ShellyBaseState, t: number): AstroPose {
   if (state === "sad") return crying(t);
+  if (state === "dry") return parched(t);
+  if (state === "drunk") return tipsy(t);
   if (state === "low_health") return { pose: wrecked(t), puff: 0, forearmL: 0 };
 
   const pose = evaluateStatePose(state, t);

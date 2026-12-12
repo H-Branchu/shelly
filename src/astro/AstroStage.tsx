@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { ShellyActionAnimation, ShellyBaseState } from "../shelly/types";
-import { AstroRig } from "./AstroRig";
+import { AstroRig, type AstroWardrobe } from "./AstroRig";
 import type { StageFit } from "./scene";
 import "../shelly/ShellyStage.css";
 import "./astro.css";
@@ -8,11 +8,12 @@ import "./astro.css";
 type Props = {
   state?: ShellyBaseState;
   action?: ShellyActionAnimation | null;
+  wardrobe?: AstroWardrobe;
   children?: ReactNode;
 };
 
 /** The astronaut on the Beach Please main stage. Fills its parent. */
-export function AstroStage({ state = "idle", action = null, children }: Props) {
+export function AstroStage({ state = "idle", action = null, wardrobe, children }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<StageFit | null>(null);
   const [failed, setFailed] = useState(false);
@@ -49,7 +50,7 @@ export function AstroStage({ state = "idle", action = null, children }: Props) {
   return (
     <div ref={host} className="shelly-scene shelly-scene-fill astro-scene">
       {failed && <img className="astro-fallback" src="/bplogo-text.svg" alt="" />}
-      {(fit || failed) && <AstroRig state={state} action={action} style={place} />}
+      {(fit || failed) && <AstroRig state={state} action={action} wardrobe={wardrobe} style={place} />}
       {children && <div className="shelly-scene-over">{children}</div>}
     </div>
   );

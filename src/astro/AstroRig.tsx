@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import type { ShellyActionAnimation, ShellyBaseState } from "../shelly/types";
+import type { GlassesId, HatId, ShellyActionAnimation, ShellyBaseState } from "../shelly/types";
+import { ShellyGlasses, ShellyHat } from "../shelly/Wardrobe";
 import { HAND, useAstroMotion } from "./useAstroMotion";
 
 /** Trim colour per mood. */
@@ -112,6 +113,52 @@ function Prop({ action }: { action: ShellyActionAnimation | null }) {
   return null;
 }
 
+/** A face on the visor's display, for the moods that need one. */
+function VisorFace({ kind }: { kind: "cry" | "drunk" | "thirsty" }) {
+  if (kind === "cry")
+    return (
+      <g fill="none" stroke={GLOW} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M126 88l19 8-19 8M194 88l-19 8 19 8" />
+        <ellipse className="ar-wail" cx="160" cy="121" rx="11" ry="8" fill="#020604" />
+      </g>
+    );
+  if (kind === "drunk")
+    return (
+      <g fill="none" stroke={GLOW} strokeWidth="3.5" strokeLinecap="round">
+        <ellipse cx="124" cy="112" rx="11" ry="6" fill="#ff5d8f" stroke="none" opacity="0.65" />
+        <ellipse cx="196" cy="112" rx="11" ry="6" fill="#ff5d8f" stroke="none" opacity="0.65" />
+        <path className="ar-spin" d="M147 94a9 9 0 1 1-9-9a6.5 6.5 0 1 1-6.5 6.5a4 4 0 1 1 4 4" />
+        <path d="M172 99q10-9 20 0" />
+        <circle cx="182" cy="101" r="2.5" fill={GLOW} stroke="none" />
+        <path d="M142 122q6-7 12 0t12 0 12 0" />
+      </g>
+    );
+  return (
+    <g fill="none" stroke={GLOW} strokeWidth="4" strokeLinecap="round">
+      <path d="M127 92q9 6 18 0M175 92q9 6 18 0" />
+      <path d="M148 114h24" />
+      <path className="ar-pant" d="M153 114v9q7 8 14 0v-9z" fill="#ff7a9a" stroke="#07090b" strokeWidth="1.5" />
+    </g>
+  );
+}
+
+/** What he cannot stop thinking about. */
+function ThoughtOfWater() {
+  return (
+    <g className="ar-think">
+      <circle cx="210" cy="38" r="4.5" fill="#fff" stroke={LINE} strokeWidth="1.5" />
+      <circle cx="224" cy="22" r="7" fill="#fff" stroke={LINE} strokeWidth="1.5" />
+      <path d="M232-14a20 20 0 0 1 22-24a22 22 0 0 1 38 4a18 18 0 0 1 8 32a20 20 0 0 1-26 14a22 22 0 0 1-34-6a16 16 0 0 1-8-20z" fill="#fff" stroke={LINE} strokeWidth="2" />
+      <g transform="translate(266 -12)">
+        <path d="M-13-19h26l-4 34q0 4-4 4h-10q-4 0-4-4z" fill="#e4f4ff" stroke={LINE} strokeWidth="2.2" strokeLinejoin="round" />
+        <path d="M-11-7h22l-3 21q0 3-3 3h-10q-3 0-3-3z" fill="#3aa0ff" />
+        <path d="M-7-14l1.5 24" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M18-22l5-6M22-12h7M-18-22l-5-6" stroke="#3aa0ff" strokeWidth="2.5" strokeLinecap="round" />
+      </g>
+    </g>
+  );
+}
+
 /** The puddle he is standing in. */
 function TearPuddle() {
   return (
@@ -122,16 +169,16 @@ function TearPuddle() {
   );
 }
 
-/** Two cartoon fountains of tears pouring out from under his hands. */
+/** Two cartoon fountains of tears arcing out of his eyes. */
 function TearRiver() {
   return (
     <g fill="none" strokeLinecap="round">
       {[1, -1].map((side) => (
         <g key={side} transform={side === 1 ? undefined : "translate(320 0) scale(-1 1)"}>
-          <path d="M130 134C98 122 78 196 76 318" stroke="#07090b" strokeWidth="13" />
-          <path d="M130 134C98 122 78 196 76 318" stroke="#3aa0ff" strokeWidth="9" />
-          <path className="ar-flow" d="M130 134C98 122 78 196 76 318" stroke="#d6eeff" strokeWidth="3" strokeDasharray="10 16" />
-          {[[60, 0], [76, 0.3], [92, 0.6]].map(([x, delay]) => (
+          <path d="M136 106C112 82 64 140 60 318" stroke="#07090b" strokeWidth="13" />
+          <path d="M136 106C112 82 64 140 60 318" stroke="#3aa0ff" strokeWidth="9" />
+          <path className="ar-flow" d="M136 106C112 82 64 140 60 318" stroke="#d6eeff" strokeWidth="3" strokeDasharray="10 16" />
+          {[[44, 0], [60, 0.3], [76, 0.6]].map(([x, delay]) => (
             <circle key={x} className="ar-splash" cx={x} cy="316" r="4" fill="#7cc4ff" style={{ animationDelay: `${delay}s` }} />
           ))}
         </g>
@@ -225,10 +272,13 @@ function Effects({ state, action }: { state: ShellyBaseState; action: ShellyActi
           ))}
         </g>
       )}
-      {state === "dry" && (
-        <g fill={GLOW} stroke={LINE} strokeWidth="2" className="ar-blink">
-          <path d="M252 52l20 35h-40z" strokeLinejoin="round" />
-          <path d="M252 65v10M252 80v1" strokeWidth="3.5" strokeLinecap="round" />
+      {state === "dry" && !action && <ThoughtOfWater />}
+      {state === "drunk" && !action && (
+        <g>
+          <text className="ar-hic" x="226" y="52" fontSize="22" fontWeight="900" fill={GLOW} stroke={LINE} strokeWidth="1">HIC!</text>
+          {[[214, 60, 5, 0], [228, 78, 7, 0.6], [206, 84, 4, 1.2]].map(([x, y, r, delay]) => (
+            <circle key={x} className="ar-rise" cx={x} cy={y} r={r} fill="none" stroke={GLOW} strokeWidth="2.5" style={{ animationDelay: `${delay}s` }} />
+          ))}
         </g>
       )}
       {(state === "drunk" || action === "get_dizzy") && (
@@ -262,18 +312,22 @@ function Effects({ state, action }: { state: ShellyBaseState; action: ShellyActi
   );
 }
 
+export type AstroWardrobe = { hat: HatId; glasses: GlassesId };
+
 type Props = {
   state: ShellyBaseState;
   action: ShellyActionAnimation | null;
+  wardrobe?: AstroWardrobe;
   style?: CSSProperties;
 };
 
 /** A detailed 2D astronaut built as a jointed puppet, so every part can move. */
-export function AstroRig({ state, action, style }: Props) {
+export function AstroRig({ state, action, wardrobe, style }: Props) {
   const { bone, prop, torso, belly, foreL } = useAstroMotion(state, action);
   const jets = state === "hyper" || action === "energy_boost";
   const broken = state === "low_health";
   const sad = state === "sad" && !action; // no tears while he is busy drinking or eating
+  const face = action ? null : sad ? "cry" : state === "drunk" ? "drunk" : state === "dry" ? "thirsty" : null;
   const holding = action === "drink_water" || action === "drink_potion";
 
   return (
@@ -425,10 +479,23 @@ export function AstroRig({ state, action, style }: Props) {
                 <circle cx="129" cy="96" r="3" fill="#fff" opacity="0.7" />
                 <circle cx="186" cy="74" r="2" fill="#fff" opacity="0.5" />
                 <rect className="ar-glint" x="70" y="40" width="16" height="120" fill="#fff" opacity="0.2" />
+                {face && <VisorFace kind={face} />}
                 {broken && <BrokenGlass />}
                 {state === "sleepy" && <rect x="112" y="48" width="96" height="44" fill="#000" opacity="0.6" />}
               </g>
+              {/* the shell's glasses, moved up from its eyes to the visor */}
+              {wardrobe && (
+                <g transform="translate(0 -44)">
+                  <ShellyGlasses glasses={wardrobe.glasses} />
+                </g>
+              )}
             </g>
+            {/* the shell's hats, sat on top of the helmet */}
+            {wardrobe && (
+              <g transform="translate(160 44) scale(1.12) translate(-160 -68)">
+                <ShellyHat hat={wardrobe.hat} skin="scallop" />
+              </g>
+            )}
           </g>
 
           {/* left arm */}

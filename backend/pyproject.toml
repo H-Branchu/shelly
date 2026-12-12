@@ -1,0 +1,20 @@
+[project]
+name = "shelly-backend"
+version = "0.1.0"
+description = "Python backend for shelly"
+readme = "README.md"
+authors = [
+    { name = "Lazar Dragos George", email = "hi@bylazar.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.168.0",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[project.scripts]
+shelly-backend = "shelly_backend:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"

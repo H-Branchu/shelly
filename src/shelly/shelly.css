@@ -1,0 +1,124 @@
+.shelly-stage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  user-select: none;
+}
+
+.shelly-svg {
+  overflow: visible;
+}
+
+/* Transform origins for rigged parts */
+.shelly-root {
+  transform-origin: 160px 256px;
+}
+
+.shelly-body {
+  transform-origin: 160px 210px;
+}
+
+.shelly-shell-top {
+  transform-origin: 160px 168px;
+}
+
+.shelly-arm-left {
+  transform-origin: 82px 174px;
+}
+
+.shelly-arm-right {
+  transform-origin: 238px 174px;
+}
+
+.shelly-leg-left {
+  transform-origin: 134px 214px;
+}
+
+.shelly-leg-right {
+  transform-origin: 186px 214px;
+}
+
+.shelly-eyes {
+  transform-origin: 160px 138px;
+}
+
+.shelly-shadow {
+  transform-origin: 160px 272px;
+}
+
+/* ===========================
+   IDLE STATE ANIMATIONS
+   =========================== */
+.shelly-state-idle .shelly-body {
+  animation: shelly-idle-bob 2.6s ease-in-out infinite;
+}
+
+.shelly-state-idle .shelly-shadow {
+  animation: shelly-idle-shadow 2.6s ease-in-out infinite;
+}
+
+.shelly-state-idle .shelly-arm-left {
+  animation: shelly-idle-arm-l 2.6s ease-in-out infinite;
+}
+
+.shelly-state-idle .shelly-arm-right {
+  animation: shelly-idle-arm-r 2.6s ease-in-out infinite;
+}
+
+.shelly-state-idle .shelly-eyes {
+  animation: shelly-blink 4.2s ease-in-out infinite;
+}
+
+@keyframes shelly-idle-bob {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-7px) scale(0.985, 1.025);
+  }
+}
+
+@keyframes shelly-idle-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.14;
+  }
+  50% {
+    transform: scaleX(0.9);
+    opacity: 0.1;
+  }
+}
+
+@keyframes shelly-idle-arm-l {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes shelly-idle-arm-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-10deg);
+  }
+}
+
+@keyframes shelly-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}

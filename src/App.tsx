@@ -14,6 +14,7 @@ import { useAuth } from "./auth/AuthContext";
 import { useLang } from "./auth/i18n";
 import { batterySupported, batteryTone, watchBattery, type BatterySnapshot } from "./battery";
 import { ensureNotificationPermission, startNotificationPolling } from "./notifications";
+import { ShellyStudio } from "./pages/ShellyStudio";
 import {
   checkPhoneActivityAccess,
   openPhoneActivityAccessSettings,
@@ -85,6 +86,7 @@ function App() {
   const { t } = useLang();
   // Notifications are private to the logged-in account (AuthGate guarantees a user).
   const clientId = user?.username ?? "";
+  const [page, setPage] = useState<"home" | "shelly">("home");
   const [name, setName] = useState("");
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [readings, setReadings] = useState<BatteryReading[]>([]);
@@ -397,9 +399,25 @@ function App() {
     }
   }
 
+  if (page === "shelly") {
+    return <ShellyStudio onBack={() => setPage("home")} />;
+  }
+
   return (
     <main className="container">
       <h1>Welcome to Tauri + React</h1>
+
+      <div className="row" style={{ marginBottom: "1rem" }}>
+        <a
+          href="#shelly"
+          onClick={(e) => {
+            e.preventDefault();
+            setPage("shelly");
+          }}
+        >
+          🐚 Open Shelly Mascot Studio →
+        </a>
+      </div>
 
       <div className="row">
         <a href="https://vite.dev" target="_blank">

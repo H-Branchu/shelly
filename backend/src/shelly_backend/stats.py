@@ -1,5 +1,8 @@
-"""Realtime stats: every Tauri client syncs its personal stats here, and the
-festival sees a table of everyone who opted in.
+"""Realtime stats: every Tauri client syncs its personal stats here, and each
+user sees a table of themselves and their crewmates who opted in.
+
+The table is crew-scoped on purpose: stats are personal (sleep, water), so a
+stranger at the festival has no business seeing them even after you opt in.
 
 Privacy by default: stats are invisible to other users until the owner flips
 the consent switch (POST /stats/consent). Like everywhere else in this
@@ -16,7 +19,7 @@ from sqlmodel import Session, col, delete, select
 
 from .auth import DEMO_ACCOUNTS, CurrentUser, account_deletion_hooks
 from .db import get_session
-from .models import ConsentUpdate, StatsConsent, StatsRow, StatsUpdate, User, UserStats
+from .models import ConsentUpdate, CrewMember, StatsConsent, StatsRow, StatsUpdate, User, UserStats
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -89,9 +92,21 @@ def set_consent(update: ConsentUpdate, user: CurrentUser, session: SessionDep) -
 
 @router.get("", response_model=list[StatsRow])
 def stats_table(user: CurrentUser, session: SessionDep) -> list[StatsRow]:
-    """The realtime table: every user who opted in, most steps first."""
+    """The realtime table: you and your crewmates who opted in, most steps first.
+
+    Never the whole festival: without a crew you only ever see yourself.
+    """
+    visible_ids = {user.id}
+    membership = session.get(CrewMember, user.id)
+    if membership is not None:
+        visible_ids.update(
+            session.exec(select(CrewMember.user_id).where(CrewMember.crew_id == membership.crew_id))
+        )
     consents = session.exec(
-        select(StatsConsent).where(StatsConsent.shared == True)  # noqa: E712
+        select(StatsConsent).where(
+            StatsConsent.shared == True,  # noqa: E712
+            col(StatsConsent.user_id).in_(visible_ids),
+        )
     )
     consents = list(consents)
     if not consents:

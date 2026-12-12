@@ -9,7 +9,8 @@ import "./stats.css";
 const POLL_MS = 5_000;
 
 /**
- * The realtime stats table: every user who opted in, most steps first.
+ * The realtime stats table: you and your crewmates who opted in, most steps
+ * first. The backend scopes it to the crew; strangers never show up here.
  *
  * Polls while the panel is mounted. Network errors keep the last known rows on
  * screen (festival wifi), and a real 401 is handled globally by the api layer.

@@ -102,3 +102,48 @@ class NotificationCreate(SQLModel):
     def strip_text(cls, v: object) -> object:
         """Trim before the length check, so whitespace-only text is rejected."""
         return v.strip() if isinstance(v, str) else v
+
+
+# --- crews -----------------------------------------------------------------------
+
+
+class Crew(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    owner_id: int = Field(foreign_key="user.id", index=True)
+    invite_code: str = Field(index=True, unique=True)
+    invite_expires_at: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CrewMember(SQLModel, table=True):
+    # user_id is the primary key: a user can be in at most one crew.
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    crew_id: int = Field(foreign_key="crew.id", index=True)
+    joined_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CrewCreate(SQLModel):
+    name: str = Field(min_length=1, max_length=40)
+
+
+class CrewJoin(SQLModel):
+    code: str = Field(min_length=4, max_length=20)
+
+
+class CrewMemberOut(SQLModel):
+    id: int
+    username: str
+    display_name: str
+    is_owner: bool
+    joined_at: datetime
+
+
+class CrewOut(SQLModel):
+    id: int
+    name: str
+    owner_id: int
+    invite_code: str
+    invite_expires_at: datetime
+    max_size: int
+    members: list[CrewMemberOut]

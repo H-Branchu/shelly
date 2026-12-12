@@ -19,6 +19,7 @@ import secrets
 import time
 from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
@@ -220,14 +221,21 @@ def logout(
         session.commit()
 
 
+# Features that store per-user data register a cleanup function here; delete_account
+# calls each one before removing the user. Signature: (session, user) -> None.
+account_deletion_hooks: list[Callable[[Session, User], None]] = []
+
+
 @router.post("/delete-account", status_code=204)
 def delete_account(body: DeleteAccountRequest, user: CurrentUser, session: SessionDep) -> None:
     """Delete the account and everything tied to it (GDPR). Asks for the password again.
 
-    Any feature that stores per-user data must delete it here too.
+    Features that store per-user data add a cleanup function to account_deletion_hooks.
     """
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Wrong password")
+    for hook in account_deletion_hooks:
+        hook(session, user)
     session.exec(delete(AuthToken).where(AuthToken.user_id == user.id))  # type: ignore[arg-type]
     # Notifications are addressed by username; do not hand them to whoever
     # signs up with this username next.

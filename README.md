@@ -52,3 +52,13 @@ SHELLY_DEMO=1 bun run backend        # seeds demo_shelly, demo_ana, demo_vlad
 VITE_DEMO_LOGIN=1 bun run dev        # shows the demo buttons on the login page
 ```
 Demo accounts have random passwords: they can only be used through demo login, and demo login only works for them.
+
+## Crews
+A crew is a group of friends who look after one shared Shelly (`src/crew/`, `backend/src/shelly_backend/crews.py`).
+
+- One person starts a crew and becomes its owner; friends join with the crew's invite code (like `K7PQ-M3XA`, valid 7 days) or an invite link (`/?join=CODE`, web only). Max 8 people.
+- Everyone can share the code. Only the owner can make a new code (the old one stops working) and remove members.
+- One crew per person. If the owner leaves, the longest-standing member becomes owner; when the last person leaves, the crew is deleted. Deleting your account takes you out of your crew.
+- API: `GET /api/crew` (your crew or `null`), `POST /api/crew`, `POST /api/crew/join`, `POST /api/crew/invite`, `POST /api/crew/leave`, `DELETE /api/crew/members/{id}`. No route takes a crew id: you can only ever see and change your own crew.
+- Frontend: `useCrew()` (from `src/crew/CrewContext.tsx`) gives you `crew` (name, members, invite code) anywhere after login. It's cached for offline use and refreshes every 30s.
+- Demo mode also seeds the crew "Plaja Squad" (Shelly Demo + Ana); Vlad has no crew, so you can show him joining live.

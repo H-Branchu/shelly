@@ -169,3 +169,34 @@ export const api = {
   pollNotifications: (client_id: string) =>
     request<NotificationItem[]>(`/notifications/${encodeURIComponent(client_id)}/pending`),
 };
+
+// --- crews -------------------------------------------------------------------
+
+export type CrewMember = {
+  id: number;
+  username: string;
+  display_name: string;
+  is_owner: boolean;
+  joined_at: string;
+};
+
+export type Crew = {
+  id: number;
+  name: string;
+  owner_id: number;
+  invite_code: string;
+  invite_expires_at: string;
+  max_size: number;
+  members: CrewMember[];
+};
+
+export const crewApi = {
+  get: () => request<Crew | null>("/crew"),
+  create: (name: string) =>
+    request<Crew>("/crew", { method: "POST", body: JSON.stringify({ name }) }),
+  join: (code: string) =>
+    request<Crew>("/crew/join", { method: "POST", body: JSON.stringify({ code }) }),
+  newInvite: () => request<Crew>("/crew/invite", { method: "POST" }),
+  leave: () => request<void>("/crew/leave", { method: "POST" }),
+  removeMember: (id: number) => request<Crew>(`/crew/members/${id}`, { method: "DELETE" }),
+};

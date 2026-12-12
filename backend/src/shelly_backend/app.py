@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, col, select
 
 from .auth import demo_enabled, router as auth_router, seed_demo_accounts
+from .crews import router as crew_router, seed_demo_crew
 from .db import engine, get_session, init_db
 from .models import Greeting, GreetingCreate
 from .notifications import router as notifications_router
@@ -24,6 +25,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if demo_enabled():
         with Session(engine) as session:
             seed_demo_accounts(session)
+            seed_demo_crew(session)
     yield
 
 
@@ -65,6 +67,7 @@ def list_greetings(session: SessionDep, limit: int = 50) -> list[Greeting]:
 
 api.include_router(auth_router)
 api.include_router(notifications_router)
+api.include_router(crew_router)
 app.include_router(api)
 
 STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))

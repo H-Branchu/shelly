@@ -118,3 +118,24 @@ if (access.status === "granted") {
 Windows use Unix epoch milliseconds, must end no later than now, and may span up to seven days. Results partition the window into `interactive`, `non_interactive`, and `unknown` intervals; totals are milliseconds. Only intervals bounded by two opposite screen transitions are classified. Unbounded edges, duplicate transitions and shutdown/startup gaps remain unknown. `partial` means some of the window is unknown; `history_unavailable` means there was no usable bounded interval (including when Android has purged history or the profile is locked). `permission_denied`, `unsupported` and `unavailable` are distinct from zero screen activity. Android retains events for only a limited time and device vendors may omit events, so even a classified interval is best-effort, not a guarantee of complete coverage. Android 9 lacks reboot events, so only transitions since the current boot are considered; clock changes can also affect timestamps. No app-specific data is read.
 
 **Screen inactivity is only a rough proxy for sleep:** a screen can be off while someone is awake, or on while they sleep. It is not a medical measurement. The plugin supplies intervals; it does not calculate a sleep duration or make medical claims. A physical Android test should verify granting and revoking Usage Access, querying an overnight window with known screen transitions, missing history, and behavior across a reboot. Android setup and builds require the Tauri Android prerequisites and `bun run tauri android init` for a fresh checkout.
+
+## Crew alerts
+
+Four buttons on Home and at the top of My crew notify everyone else in your crew. They're one-way: no replies.
+- 🆘 **SOS** (hold for 1.5 s so it can't go off by accident; afterwards it offers "Call 112")
+- 💧 **Bring me water**
+- 🎤 **Artist on stage!**
+- 📍 **Meet at our spot**
+
+Only SOS attaches your location (a maps link). It tries a fresh GPS fix for 4 s; if that fails (dense crowd, weak phone), it sends your **last known location**, labelled with how old it is. While the app is open it quietly keeps that up to date every 5 minutes, only if location is already allowed (no prompts). The last known location stays on the phone (logout wipes it). The server stores it only in the queued notification each crew member receives, never on the alert row itself. The other buttons don't use location at all. You need an account and a crew: an SOS goes to the people who can come and help you.
+
+**Delivery:** `POST /api/alerts` puts a notification in each crew member's queue (the same queue `notifications.py` uses). Phones pick it up within 5 s. Messages are in English and Romanian, since recipients may use either.
+
+**No signal:** alerts wait on the phone (`src/alerts/outbox.ts`, localStorage) and retry by themselves after 2 s, 4 s, 8 s… up to every 30 s, and right away when the phone comes back online. The phone picks each alert's id, so a retry is never delivered twice.
+- An alert that arrives late says how late.
+- One that's no longer useful is dropped: "artist on stage" after 20 min, water and "meet at our spot" after 30 min, SOS after 2 h.
+- While an alert is stuck, the app offers to send it as an SMS instead (you pick who gets it; we don't store phone numbers).
+
+**Limits:** tapping the same button again within 30 s doesn't notify anyone twice, and you can send at most 20 alerts per 10 minutes. Deleting your account deletes your alerts.
+
+**Later:** delivery over Bluetooth between nearby phones, for when there's no signal at all. That only changes the phone side; the buttons and the server stay the same.

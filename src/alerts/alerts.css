@@ -1,0 +1,165 @@
+/* Crew alert buttons, in the Beach Please festival's colours (beach-please.ro):
+   black, neon green (the same green as the gate in Shelly's scene), pills,
+   bold capitals. SOS is the only red thing, so it can't be mistaken. */
+
+.alerts {
+  --bp-black: #0b0d0b;
+  --bp-neon: #39ff14;
+  --bp-red: #ff3b4e;
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* One slim dark dock, four short buttons side by side. */
+.alerts-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 5px;
+  background: var(--bp-black);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.alert-btn {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 999px;
+  background: #1b1f1b;
+  box-shadow: none;
+  color: var(--bp-neon);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* Long-pressing SOS shouldn't select text or open the phone's menu. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.alert-btn > svg,
+.alert-btn > span:not(.alert-hold) {
+  position: relative;
+}
+.alert-btn > span:not(.alert-hold) {
+  color: #fff;
+}
+.alert-btn:hover:not(:disabled) {
+  background: #273027;
+}
+.alert-btn:active:not(:disabled) {
+  background: #324232;
+  box-shadow: none;
+  transform: scale(0.95);
+}
+
+.alert-sos,
+.alert-sos:hover:not(:disabled),
+.alert-sos:active:not(:disabled) {
+  background: var(--bp-red);
+  color: #fff;
+}
+
+/* Fills up while you hold SOS; it sends when the fill reaches the right edge. */
+.alert-hold {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.alert-sos.holding .alert-hold {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms, 1500ms) linear;
+}
+
+/* Status and extra actions, readable on top of Shelly's scene too. */
+.alerts-feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+}
+.alerts-feedback:empty {
+  display: none;
+}
+
+.alerts-status {
+  margin: 0;
+  padding: 0.35em 0.9em;
+  border: var(--stroke-ctl) solid var(--ink);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--lift-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.alerts-sent {
+  background: var(--mint-soft);
+}
+
+.alerts-queued,
+.alerts-expired,
+.alerts-error,
+.alerts-noCrew {
+  background: var(--sun-soft);
+}
+
+.alerts-extra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.alerts-112 {
+  background: var(--pink-soft);
+  font-weight: 700;
+}
+
+.alerts-notif {
+  font-size: 0.82rem;
+  padding: 0.3em 0.8em;
+}
+
+/* Home: the alert dock is the first row of the bottom layout (main's
+   .home-bottom, which also holds the quick-action pills and the vitals dock),
+   so it never overlaps either. Status floats above the bar instead of pushing
+   the other rows around. */
+.home-bottom .home-alerts {
+  width: 100%;
+  max-width: 400px;
+}
+.home-bottom .alerts-feedback {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  padding: 0 0 12px;
+}
+
+/* Crew tab: on top of the page. */
+.crew-alerts {
+  max-width: var(--page-w);
+  margin: 0 auto;
+  padding: 1rem 1rem 0;
+  box-sizing: border-box;
+}

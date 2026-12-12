@@ -6,6 +6,10 @@
   "permissions": [
     "core:default",
     "opener:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "sms:*" }, { "url": "tel:*" }]
+    },
     "steps:default",
     "notification:default",
     "phone-activity:default",

@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, col, select
 
+from .alerts import router as alerts_router
 from .auth import demo_enabled, router as auth_router, seed_demo_accounts
 from .battery import router as battery_router
 from .crews import cleanup_orphans, router as crew_router, seed_demo_crew
@@ -82,6 +83,7 @@ api.include_router(notifications_router)
 api.include_router(crew_router)
 api.include_router(locations_router)
 api.include_router(stats_router)
+api.include_router(alerts_router)
 app.include_router(api)
 
 STATIC_DIR = Path(os.environ.get("SHELLY_STATIC_DIR", "static"))

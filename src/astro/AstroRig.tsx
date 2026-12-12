@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { ShellyActionAnimation, ShellyBaseState, WardrobeSelection } from "../shelly/types";
+import type { HatId, ShellyActionAnimation, ShellyBaseState, WardrobeSelection } from "../shelly/types";
 import { ShellyGlasses, ShellyHat } from "../shelly/Wardrobe";
 import { HAND, useAstroMotion } from "./useAstroMotion";
 
@@ -21,6 +21,25 @@ const GLOW = "var(--tint)";
 const VISOR = "M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z";
 
 type Pt = [number, number];
+
+/** Each hat as drawn: how wide its body is and where its bottom edge sits, plus how wide to wear it. */
+const HAT_FIT: Record<Exclude<HatId, "none">, { width: number; bottom: number; wear: number }> = {
+  bucket: { width: 151, bottom: 90, wear: 88 },
+  crown: { width: 108, bottom: 74, wear: 72 },
+  beanie: { width: 128, bottom: 80, wear: 86 },
+  cap: { width: 132, bottom: 86, wear: 84 },
+  sailor: { width: 130, bottom: 92, wear: 86 },
+  wizard: { width: 156, bottom: 87, wear: 86 },
+};
+
+/** Shrink a hat to the helmet and sit its rim on the curve of the dome, like a hat on a ball. */
+function hatTransform(hat: Exclude<HatId, "none">) {
+  const { width, bottom, wear } = HAT_FIT[hat];
+  const scale = wear / width;
+  // where the helmet (centre 160, 94, radius 59) is exactly as wide as the hat
+  const rim = 94 - Math.sqrt(59 * 59 - (wear / 2) ** 2);
+  return `translate(160 ${(rim + 3).toFixed(1)}) scale(${scale.toFixed(3)}) translate(-160 ${-bottom})`;
+}
 
 /** A padded suit segment: outline, fabric, a lit side and a green rim light. */
 function Segment({ from, to, width }: { from: Pt; to: Pt; width: number }) {
@@ -485,8 +504,8 @@ export function AstroRig({ state, action, wardrobe, className = "astro", style }
             {/* drawn before the arms, so the tears run under his hands */}
             {sad && <Tears />}
             {/* hats, sat on top of the helmet */}
-            {wardrobe && (
-              <g transform="translate(160 44) scale(1.12) translate(-160 -68)">
+            {wardrobe && wardrobe.hat !== "none" && (
+              <g transform={hatTransform(wardrobe.hat)}>
                 <ShellyHat hat={wardrobe.hat} />
               </g>
             )}

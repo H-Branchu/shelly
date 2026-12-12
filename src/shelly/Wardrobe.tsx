@@ -4,17 +4,15 @@ const OUTLINE = "#120e1a";
 const SW = 4.8;
 
 /* ============================================================================
-   HATS (drawn for a head centred on 160, 68; the astronaut scales them onto his helmet)
+   HATS (drawn centred on x = 160; AstroRig sizes each one to the helmet)
    ============================================================================ */
 export function ShellyHat({ hat }: { hat: HatId }) {
   if (hat === "none") return null;
 
   return (
-    <g transform="translate(0 -4)">
+    <g>
       <g className={`shelly-hat shelly-hat-${hat}`}>
-        <g
-          transform="translate(160 68) scale(0.8) translate(-160 -68)"
-        >
+        <g>
       {hat === "bucket" && (
         <g>
           {/* Dark streetwear bucket hat with neon acid-lime trim */}

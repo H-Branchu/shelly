@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { rewardsApi, type RewardDay, type RewardsState } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { useLang, type StringKey } from "../auth/i18n";
@@ -7,6 +7,7 @@ import type { Slide } from "../share/wrappedSlides";
 import { reportHealthNow } from "./healthReport";
 import { sponsorLogo } from "./sponsors";
 import { refreshRewards, setRewards, todaysGoal, useRewards } from "./store";
+import { mergeDays, nextFakeDay, recordStoryShare, selectStoryUser, useStoryShares } from "./storyFake";
 import "./rewards.css";
 
 function formatDate(iso: string, lang: string): string {
@@ -134,8 +135,22 @@ function Codes({ rewards }: { rewards: RewardsState }) {
 function Story({ rewards, slide }: { rewards: RewardsState; slide: Slide }) {
   const { t } = useLang();
   const { user } = useAuth();
+  const mine = useStoryShares();
+  useEffect(() => selectStoryUser(user?.id ?? null), [user?.id]);
+
   const during = rewards.current_day >= 1 && rewards.current_day <= rewards.festival_days;
   const over = rewards.current_day > rewards.festival_days;
+  const rows = rewards.story.map((m) => (m.user_id === user?.id ? { ...m, days: mergeDays(m.days, mine.days) } : m));
+  const myDays = rows.find((m) => m.user_id === user?.id)?.days ?? [];
+  const done = new Set(myDays.flatMap((d, i) => (d ? [i + 1] : [])));
+  const canShare = nextFakeDay(rewards.current_day, rewards.festival_days, done) !== null;
+  const sharedToday = during && (rewards.shared_today || done.has(rewards.current_day));
+
+  function onShared() {
+    recordStoryShare(rewards.current_day, rewards.festival_days, myDays);
+    void rewardsApi.storyShared().then(setRewards, () => {});
+  }
+
   return (
     <section className="crew-section rw-story">
       <h2>{t("storyTitle")}</h2>
@@ -152,16 +167,18 @@ function Story({ rewards, slide }: { rewards: RewardsState; slide: Slide }) {
           </tr>
         </thead>
         <tbody>
-          {rewards.story.map((m) => (
+          {rows.map((m) => (
             <tr key={m.user_id}>
               <th scope="row">{m.user_id === user?.id ? t("you") : m.display_name}</th>
-              {m.days.map((done, i) => (
+              {m.days.map((isDone, i) => (
                 <td key={i} className={i + 1 === rewards.current_day ? "rw-now" : ""}>
                   <span
-                    className={`rw-dot ${done ? "rw-dot-done" : i + 1 < rewards.current_day ? "rw-dot-missed" : ""}`}
-                    aria-label={done ? "✓" : "–"}
+                    className={`rw-dot ${isDone ? "rw-dot-done" : i + 1 < rewards.current_day ? "rw-dot-missed" : ""}${
+                      m.user_id === user?.id && mine.fresh === i + 1 ? " rw-dot-new" : ""
+                    }`}
+                    aria-label={isDone ? "✓" : "–"}
                   >
-                    {done ? "✓" : ""}
+                    {isDone ? "✓" : ""}
                   </span>
                 </td>
               ))}
@@ -171,19 +188,14 @@ function Story({ rewards, slide }: { rewards: RewardsState; slide: Slide }) {
       </table>
       {rewards.giveaway_entered ? (
         <p className="rw-entered">{t("storyEntered")}</p>
-      ) : over || rewards.story.some((m) => m.days.some((done, i) => !done && i + 1 < rewards.current_day)) ? (
+      ) : over || rewards.story.some((m) => m.days.some((d, i) => !d && i + 1 < rewards.current_day)) ? (
         <p className="rw-small">{t("storyOut")}</p>
       ) : null}
-      {during &&
-        (rewards.shared_today ? (
-          <p className="rw-done">{t("storyDone")}</p>
-        ) : (
-          <ShareStoryButton
-            slide={slide}
-            label="storyShareToday"
-            onShared={() => void rewardsApi.storyShared().then(setRewards, () => {})}
-          />
-        ))}
+      {sharedToday ? (
+        <p className="rw-done">{t("storyDone")}</p>
+      ) : (
+        canShare && <ShareStoryButton slide={slide} label="storyShareToday" onShared={onShared} />
+      )}
       <p className="rw-small">{t("storyNote")}</p>
     </section>
   );

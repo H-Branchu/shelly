@@ -1,0 +1,100 @@
+.wd-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  max-width: 640px;
+  margin: 0 auto;
+  /* Edge to edge on Android: clear the camera cutout and the home bar. */
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px));
+  color: var(--ink);
+}
+
+.wd-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.wd-head h1 {
+  font-size: 1.5rem;
+}
+
+.wd-back {
+  flex: none;
+  padding: 0.5em 1em;
+}
+
+/* Stays on screen while the items scroll underneath, so every pick shows at once. */
+.wd-preview {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  height: min(44vh, 360px);
+  margin: 0 -16px;
+  border-bottom: var(--stroke) solid var(--hairline);
+  background: #010302;
+}
+
+.wd-hint {
+  margin: 12px 0 4px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.wd-page h2 {
+  margin: 18px 0 10px;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+}
+
+.wd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wd-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border-radius: var(--r-inner);
+  background: var(--paper);
+  border: var(--stroke-ctl) solid var(--hairline);
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.wd-item.is-on {
+  border-color: var(--neon);
+  box-shadow: 0 0 0 2px var(--neon), var(--lift-sm);
+}
+
+/* A lit shelf: the dark items read clearly against it. */
+.wd-tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.25;
+  border-radius: calc(var(--r-inner) - 6px);
+  background: radial-gradient(circle at 50% 35%, #fafaff, #c3c6dc);
+}
+
+.wd-render {
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+}
+
+.wd-empty {
+  color: #8a8da6;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.wd-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+}

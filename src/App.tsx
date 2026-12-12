@@ -27,9 +27,12 @@ import { useSyncedStats } from "./share/useSyncedStats";
 import { RewardsCard } from "./rewards/RewardsCard";
 import { useReportHealth } from "./rewards/healthReport";
 import { clearRewards, setRewards, todaysGoal, useRewards } from "./rewards/store";
+import { myStoryDays, recordStoryShare, selectStoryUser } from "./rewards/storyFake";
 import { isWrappedUnlocked, WRAPPED_PREVIEW } from "./share/wrappedGate";
 import type { MascotStatus } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
+import { WardrobePage } from "./pages/WardrobePage";
+import { selectOutfitUser, useOutfit } from "./shelly/outfit";
 import { AstroStage } from "./astro/AstroStage";
 import { useAvatarVitals } from "./shelly/useAvatarVitals";
 import { Clock } from "./ui/Clock";
@@ -60,6 +63,8 @@ function App() {
   useClockOffset(); // re-render time-based UI (Wrapped unlock, timestamps) when the clock moves
   const [tab, setTab] = useState<Tab>("home");
   const [studioOpen, setStudioOpen] = useState(false);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const outfit = useOutfit();
   const [wrappedOpen, setWrappedOpen] = useState(false);
   const [liveBattery, setLiveBattery] = useState<BatterySnapshot | null>(null);
   const [reading, setReading] = useState<StepsReading | null>(null);
@@ -82,7 +87,12 @@ function App() {
   const { rewards } = useRewards(inCrew);
   const goalToday = todaysGoal(rewards);
   useEffect(() => clearRewards(), [user?.id, crew?.id]);
+  useEffect(() => {
+    selectStoryUser(user?.id ?? null);
+    selectOutfitUser(user?.id ?? null);
+  }, [user?.id]);
   const onStatusShared = () => {
+    recordStoryShare(rewards?.current_day ?? 0, rewards?.festival_days ?? 5, myStoryDays(rewards, user?.id));
     if (inCrew) void rewardsApi.storyShared().then(setRewards, () => {});
   };
 
@@ -145,6 +155,10 @@ function App() {
 
   if (studioOpen) {
     return <ShellyStudio onBack={() => setStudioOpen(false)} />;
+  }
+
+  if (wardrobeOpen) {
+    return <WardrobePage state={evaluation.baseState} onBack={() => setWardrobeOpen(false)} />;
   }
 
   // Wrapped is a seasonal recap, not a permanent tab: it opens over Home.
@@ -255,7 +269,7 @@ function App() {
               )}
             </span>
           </header>
-          <AstroStage fill state={evaluation.baseState} action={activeAction} />
+          <AstroStage fill state={evaluation.baseState} action={activeAction} wardrobe={outfit} />
           <div className="home-bottom">
             <div className="home-alerts">
               <AlertBar />
@@ -276,8 +290,8 @@ function App() {
                 compact
                 onShared={onStatusShared}
               />
-              <button type="button" className="home-pill" onClick={() => setStudioOpen(true)}>
-                {t("openStudio")}
+              <button type="button" className="home-pill" onClick={() => setWardrobeOpen(true)}>
+                {t("wardrobeOpen")}
               </button>
             </div>
 

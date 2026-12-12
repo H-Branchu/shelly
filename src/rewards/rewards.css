@@ -368,3 +368,28 @@
   cursor: pointer;
   font: inherit;
 }
+
+/* The tick that was just made pops in. */
+.rw-dot-new {
+  animation: rw-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes rw-pop {
+  0% {
+    transform: scale(0.2);
+    box-shadow: 0 0 0 0 var(--neon-glow);
+  }
+  60% {
+    transform: scale(1.35);
+    box-shadow: 0 0 0 10px transparent;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-dot-new {
+    animation: none;
+  }
+}

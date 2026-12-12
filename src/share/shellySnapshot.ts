@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { AstroRig } from "../astro/AstroRig";
+import { getOutfit } from "../shelly/outfit";
 import type { ShellyBaseState } from "../shelly/types";
 
 /**
@@ -44,7 +45,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 export async function renderShellyImage(state: ShellyBaseState, size = 640): Promise<HTMLImageElement | null> {
   try {
     const { renderToStaticMarkup } = await import("react-dom/server");
-    const markup = renderToStaticMarkup(createElement(AstroRig, { state, action: null }));
+    const markup = renderToStaticMarkup(createElement(AstroRig, { state, action: null, wardrobe: getOutfit() }));
     const svg = standaloneShellySvg(markup, size);
     if (!svg) return null;
     return await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);

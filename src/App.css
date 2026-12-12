@@ -193,7 +193,11 @@
 .home {
   max-width: var(--page-w);
   margin: 0 auto;
-  padding: 1rem 1rem calc(var(--tabbar-h) + 1.5rem);
+  /* Edge-to-edge on Android: the status bar is hidden, so the page's own top
+     padding has to clear the camera cutout itself. */
+  padding: calc(1rem + env(safe-area-inset-top, 0px))
+    calc(1rem + env(safe-area-inset-right, 0px)) calc(var(--tabbar-h) + 1.5rem)
+    calc(1rem + env(safe-area-inset-left, 0px));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -217,6 +221,18 @@
   font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
+  box-shadow: var(--lift-sm);
+}
+
+/* The clock on Home stands in for the Android status bar, which the app hides:
+   it gets its own pill and tabular digits so the width never jumps when the
+   minute rolls over (the chip row next to it would re-wrap). */
+.chip-clock {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  background: var(--white);
+  border-color: var(--hairline);
   box-shadow: var(--lift-sm);
 }
 

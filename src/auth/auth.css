@@ -3,7 +3,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem 1rem;
+  /* Edge to edge on Android (status bar hidden): clear the camera cutout. */
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) 1rem;
   box-sizing: border-box;
 }
 

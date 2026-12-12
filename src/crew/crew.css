@@ -3,7 +3,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem 1rem calc(var(--tabbar-h) + 1rem);
+  /* Edge to edge on Android (status bar hidden): clear the camera cutout. */
+  padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem
+    calc(var(--tabbar-h) + 1rem);
   box-sizing: border-box;
 }
 
@@ -40,7 +42,10 @@
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  padding: 1rem 1rem calc(var(--tabbar-h) + 1.5rem);
+  padding: calc(1rem + env(safe-area-inset-top, 0px))
+    calc(1rem + env(safe-area-inset-right, 0px))
+    calc(var(--tabbar-h) + 1.5rem)
+    calc(1rem + env(safe-area-inset-left, 0px));
 }
 
 .crew-emoji {

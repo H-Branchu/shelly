@@ -15,6 +15,7 @@ import {
   type WardrobeSelection,
 } from "../shelly/types";
 import { ShellyRig } from "../shelly/ShellyRig";
+import { AstroStage } from "../astro/AstroStage";
 import {
   CostinestiBackground,
   CostinestiNightLightsOverlay,
@@ -38,7 +39,8 @@ type PanelTab =
   | "pants";
 
 export function ShellyStudio({ onBack }: ShellyStudioProps) {
-  const [tab, setTab] = useState<PanelTab>("specials");
+  const [tab, setTab] = useState<PanelTab>("states");
+  const [avatar, setAvatar] = useState<"astronaut" | "shell">("astronaut");
   const [skin, setSkin] = useState<ShellSkinId>("scallop");
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>("day");
   const [decorations, setDecorations] = useState<BackgroundDecorations>({
@@ -148,6 +150,26 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
 
       <div className="studio-layout">
         <section className="studio-stage-card">
+          <div className="studio-tod-bar" role="group" aria-label="Avatar">
+            {(["astronaut", "shell"] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`tod-pill ${avatar === id ? "is-active" : ""}`}
+                onClick={() => setAvatar(id)}
+              >
+                {id === "astronaut" ? "Astronaut (test)" : "Shell"}
+              </button>
+            ))}
+          </div>
+
+          {avatar === "astronaut" && (
+            <div className="studio-astro-stage">
+              <AstroStage state={machine.state.baseState} action={machine.state.activeAction} wardrobe={wardrobe} />
+            </div>
+          )}
+
+          {avatar === "shell" && (
           <div className="studio-tod-bar" role="group" aria-label="Time of day">
             {TIME_OF_DAY_OPTIONS.map((tod) => (
               <button
@@ -193,7 +215,9 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               Costinești
             </button>
           </div>
+          )}
 
+          {avatar === "shell" && (
           <div className="studio-stage-bg">
             <CostinestiBackground
               timeOfDay={timeOfDay}
@@ -220,12 +244,18 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
               decorations={decorations}
             />
           </div>
+          )}
           <div className="studio-stage-caption">
             <div>
               <strong>
-                {currentSkin.name} · {currentState.name}
+                {avatar === "astronaut" ? "Astronaut" : currentSkin.name} · {currentState.name}
               </strong>
-              <span className="caption-sub"> ({currentState.description})</span>
+              <span className="caption-sub">
+                {" "}
+                {avatar === "astronaut"
+                  ? "(States, Actions, Hats and Glasses work; the rest is shell only)"
+                  : `(${currentState.description})`}
+              </span>
             </div>
             <div className="caption-actions">
               <button

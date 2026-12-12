@@ -30,7 +30,7 @@ import { clearRewards, setRewards, todaysGoal, useRewards } from "./rewards/stor
 import { isWrappedUnlocked, WRAPPED_PREVIEW } from "./share/wrappedGate";
 import type { MascotStatus } from "./share/types";
 import { ShellyStudio } from "./pages/ShellyStudio";
-import { ShellyStage } from "./shelly/ShellyStage";
+import { AstroStage } from "./astro/AstroStage";
 import { useAvatarVitals } from "./shelly/useAvatarVitals";
 import { Clock } from "./ui/Clock";
 import { Panel } from "./ui/Panel";
@@ -255,7 +255,7 @@ function App() {
               )}
             </span>
           </header>
-          <ShellyStage fill state={evaluation.baseState} action={activeAction} />
+          <AstroStage state={evaluation.baseState} action={activeAction} />
           <div className="home-bottom">
             <div className="home-alerts">
               <AlertBar />
@@ -415,6 +415,12 @@ function App() {
             );
           })}
         </ul>
+      </Panel>
+
+      <Panel tone="lav" title={t("devToolsTitle")}>
+        <button type="button" className="home-pill" onClick={() => setStudioOpen(true)}>
+          {t("openStudio")}
+        </button>
       </Panel>
     </main>
     {tabBar}

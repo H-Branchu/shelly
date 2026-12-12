@@ -17,7 +17,6 @@ export const STORY_CAPTION = `${BEACH_PLEASE_HANDLE} ${BEACH_PLEASE_HASHTAG}`;
 export type StoryCard = {
   accent: string;
   /** Fallback art when the Shelly rig cannot be drawn. */
-  emoji: string;
   title: string;
   big: string | null;
   body: string;
@@ -138,12 +137,7 @@ export function drawStoryCard(
   ctx.beginPath();
   ctx.ellipse(cx, artTop + art * 0.86, art * 0.36, art * 0.07, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (shelly) {
-    ctx.drawImage(shelly, cx - art / 2, artTop, art, art);
-  } else {
-    ctx.font = `260px ${STORY_FONT}`;
-    ctx.fillText(card.emoji, cx, artTop + art * 0.62);
-  }
+  if (shelly) ctx.drawImage(shelly, cx - art / 2, artTop, art, art);
 
   let y = artTop + art + 40;
   if (card.big) {

@@ -156,7 +156,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                 className={`tod-pill ${timeOfDay === tod.id ? "is-active" : ""}`}
                 onClick={() => setTimeOfDay(tod.id)}
               >
-                {tod.emoji} {tod.name}
+                {tod.name}
               </button>
             ))}
 
@@ -169,7 +169,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                 setDecorations((d) => ({ ...d, ship: !d.ship }))
               }
             >
-              🚢 Evangelia
+              Evangelia
             </button>
             <button
               type="button"
@@ -181,7 +181,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                 }))
               }
             >
-              🎪 Beach, Please!
+              Beach, Please!
             </button>
             <button
               type="button"
@@ -190,7 +190,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                 setDecorations((d) => ({ ...d, townSign: !d.townSign }))
               }
             >
-              🛣️ Costinești
+              Costinești
             </button>
           </div>
 
@@ -223,7 +223,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
           <div className="studio-stage-caption">
             <div>
               <strong>
-                {currentSkin.name} · {currentState.emoji} {currentState.name}
+                {currentSkin.name} · {currentState.name}
               </strong>
               <span className="caption-sub"> ({currentState.description})</span>
             </div>
@@ -233,7 +233,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                 className="mini-btn"
                 onClick={randomizeOutfit}
               >
-                🎲 Randomize
+                Randomize
               </button>
               <button type="button" className="mini-btn" onClick={resetAll}>
                 Reset
@@ -246,14 +246,14 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
           <div className="studio-tabs" role="tablist">
             {(
               [
-                ["states", "🎭 States"],
-                ["actions", "✨ Actions"],
-                ["specials", "🫧 Pearl & Deaths"],
-                ["shells", "🐚 Shells"],
-                ["hats", "🎩 Hats"],
-                ["glasses", "🕶️ Glasses"],
-                ["shirts", "👕 Shirts"],
-                ["pants", "👖 Pants"],
+                ["states", "States"],
+                ["actions", "Actions"],
+                ["specials", "Pearl & Deaths"],
+                ["shells", "Shells"],
+                ["hats", "Hats"],
+                ["glasses", "Glasses"],
+                ["shirts", "Shirts"],
+                ["pants", "Pants"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -282,7 +282,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                 style={{ width: "100%", marginBottom: "18px" }}
                 onClick={handleOpenPearl}
               >
-                <span className="skin-name">🫧 Open Shell &amp; Reveal Pearl</span>
+                <span className="skin-name">Open Shell &amp; Reveal Pearl</span>
                 <span className="skin-tag">
                   Full-screen iridescent pearl takeover with Next button
                 </span>
@@ -301,7 +301,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                     onClick={() => machine.triggerDeath(d.id)}
                   >
                     <span className="skin-name">
-                      {d.emoji} {d.name}
+                      {d.name}
                     </span>
                     <span className="skin-tag">{d.caption}</span>
                   </button>
@@ -315,7 +315,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                   style={{ marginTop: "14px", width: "100%", padding: "10px" }}
                   onClick={machine.revive}
                 >
-                  ✨ Revive Shelly
+                  Revive Shelly
                 </button>
               )}
             </>
@@ -343,7 +343,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                     }
                   >
                     <span className="skin-name">
-                      {act.emoji} {act.name}
+                      {act.name}
                     </span>
                     <span className="skin-tag">{act.description}</span>
                   </button>
@@ -368,7 +368,7 @@ export function ShellyStudio({ onBack }: ShellyStudioProps) {
                     onClick={() => machine.setBaseState(st.id)}
                   >
                     <span className="skin-name">
-                      {st.emoji} {st.name}
+                      {st.name}
                     </span>
                     <span className="skin-tag">{st.description}</span>
                   </button>

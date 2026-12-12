@@ -11,7 +11,6 @@ export type Slide = {
   id: string;
   /** Spotify-style background accent. */
   accent: string;
-  emoji: string;
   /** Pose of the real Shelly rig drawn on the slide and its story card. */
   shellyState: ShellyBaseState;
   titleKey: StringKey;
@@ -36,18 +35,17 @@ const fmt1 = (n: number | null, suffix: string): string | null =>
 export function buildSlides(stats: WrappedStats): Slide[] {
   const { personal, mascot } = stats;
   return [
-    { id: "intro", accent: "#00ff00", emoji: "🐚", shellyState: "idle", titleKey: "wrappedIntroTitle", bodyKey: "wrappedIntroBody", emptyKey: "wrappedIntroBody", big: stats.displayName },
-    { id: "steps", accent: "#19e3ff", emoji: "👟", shellyState: "hyper", titleKey: "wrappedStepsTitle", bodyKey: "wrappedStepsBody", emptyKey: "wrappedEmpty", big: fmt(personal.steps) },
-    { id: "water", accent: "#3a86ff", emoji: "💧", shellyState: "idle", titleKey: "wrappedWaterTitle", bodyKey: "wrappedWaterBody", emptyKey: "wrappedEmpty", big: fmt1(personal.waterMl === null ? null : personal.waterMl / 1000, " L") },
-    { id: "sleep", accent: "#8b5cff", emoji: "😴", shellyState: "sleepy", titleKey: "wrappedSleepTitle", bodyKey: "wrappedSleepBody", emptyKey: "wrappedEmpty", big: fmt1(personal.sleepHours, "h") },
-    { id: "mascot-days", accent: "#ffe600", emoji: "🌴", shellyState: "idle", titleKey: "wrappedDaysTitle", bodyKey: "wrappedDaysBody", emptyKey: "wrappedEmpty", big: fmt(mascot.daysAlive) },
-    { id: "mascot-burns", accent: "#ff5a3c", emoji: "🔥", shellyState: "sunburnt", titleKey: "wrappedBurnsTitle", bodyKey: "wrappedBurnsBody", emptyKey: "wrappedEmpty", big: fmt(mascot.sunburns) },
-    { id: "mascot-low", accent: "#e100ff", emoji: "🫠", shellyState: "low_health", titleKey: "wrappedLowTitle", bodyKey: "wrappedLowBody", emptyKey: "wrappedEmpty", big: fmt(mascot.lowestHealth, "%") },
-    { id: "outro", accent: "#00ff00", emoji: "🎟️", shellyState: "idle", titleKey: "wrappedOutroTitle", bodyKey: "wrappedOutroBody", emptyKey: "wrappedOutroBody", big: null },
+    { id: "intro", accent: "#00ff00", shellyState: "idle", titleKey: "wrappedIntroTitle", bodyKey: "wrappedIntroBody", emptyKey: "wrappedIntroBody", big: stats.displayName },
+    { id: "steps", accent: "#19e3ff", shellyState: "hyper", titleKey: "wrappedStepsTitle", bodyKey: "wrappedStepsBody", emptyKey: "wrappedEmpty", big: fmt(personal.steps) },
+    { id: "water", accent: "#3a86ff", shellyState: "idle", titleKey: "wrappedWaterTitle", bodyKey: "wrappedWaterBody", emptyKey: "wrappedEmpty", big: fmt1(personal.waterMl === null ? null : personal.waterMl / 1000, " L") },
+    { id: "sleep", accent: "#8b5cff", shellyState: "sleepy", titleKey: "wrappedSleepTitle", bodyKey: "wrappedSleepBody", emptyKey: "wrappedEmpty", big: fmt1(personal.sleepHours, "h") },
+    { id: "mascot-days", accent: "#ffe600", shellyState: "idle", titleKey: "wrappedDaysTitle", bodyKey: "wrappedDaysBody", emptyKey: "wrappedEmpty", big: fmt(mascot.daysAlive) },
+    { id: "mascot-burns", accent: "#ff5a3c", shellyState: "sunburnt", titleKey: "wrappedBurnsTitle", bodyKey: "wrappedBurnsBody", emptyKey: "wrappedEmpty", big: fmt(mascot.sunburns) },
+    { id: "mascot-low", accent: "#e100ff", shellyState: "low_health", titleKey: "wrappedLowTitle", bodyKey: "wrappedLowBody", emptyKey: "wrappedEmpty", big: fmt(mascot.lowestHealth, "%") },
+    { id: "outro", accent: "#00ff00", shellyState: "idle", titleKey: "wrappedOutroTitle", bodyKey: "wrappedOutroBody", emptyKey: "wrappedOutroBody", big: null },
   ];
 }
 
-const MOOD_EMOJI = { happy: "😎", sunburnt: "🥵", thirsty: "🥤", tired: "😴", lonely: "🥺" } as const;
 const MOOD_KEY = {
   happy: "moodHappy",
   sunburnt: "moodSunburnt",
@@ -98,7 +96,6 @@ export function buildStatusSlide(status: MascotStatus): Slide {
             : mood === "lonely"
               ? "#e100ff"
               : "#00ff00",
-    emoji: mood ? MOOD_EMOJI[mood] : "🐚",
     shellyState: status.shellyState,
     titleKey: mood ? MOOD_KEY[mood] : "statusTitle",
     bodyKey: "statusBody",

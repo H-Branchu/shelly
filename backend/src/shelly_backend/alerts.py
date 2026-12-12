@@ -50,14 +50,14 @@ alert_limiter = RateLimiter(max_events=20, window_seconds=10 * 60)
 # Recipients may use either language, and notifications are plain text, so each
 # message carries both (EN first, then RO).
 MESSAGES: dict[str, tuple[str, str]] = {
-    "sos": ("🆘 SOS · {name}", "{name} needs help right now.\n{name} are nevoie de ajutor acum."),
-    "water": ("💧 {name} needs water", "Bring {name} some water.\nAdu-i apă lui {name}."),
+    "sos": ("SOS · {name}", "{name} needs help right now.\n{name} are nevoie de ajutor acum."),
+    "water": ("{name} needs water", "Bring {name} some water.\nAdu-i apă lui {name}."),
     "on_stage": (
-        "🎤 It's starting! · {name}",
+        "It's starting! · {name}",
         "The artist is on stage, come now!\nArtistul a urcat pe scenă, vino acum!",
     ),
     "meet_up": (
-        "📍 Meet at our spot · {name}",
+        "Meet at our spot · {name}",
         "{name}: meet at our spot!\n{name}: ne vedem la locul nostru!",
     ),
 }
@@ -97,14 +97,14 @@ def compose(
         if age >= OLD_LOCATION_AFTER:
             minutes = int(age.total_seconds() // 60)
             lines.append(
-                f"📍 Last known location, {minutes} min before the SOS"
+                f"Last known location, {minutes} min before the SOS"
                 f" · Ultima locație cunoscută, cu {minutes} min înainte de SOS:\n{where}"
             )
         else:
-            lines.append(f"📍 {where}")
+            lines.append(where)
     if late_by >= LATE_AFTER:
         minutes = int(late_by.total_seconds() // 60)
-        lines.append(f"⏱ Sent {minutes} min ago (no signal) · Trimis acum {minutes} min (fără semnal)")
+        lines.append(f"Sent {minutes} min ago (no signal) · Trimis acum {minutes} min (fără semnal)")
     return title.format(name=name), "\n".join(lines)
 
 

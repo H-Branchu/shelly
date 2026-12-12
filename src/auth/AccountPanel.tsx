@@ -85,7 +85,7 @@ export function AccountPanel() {
   }
 
   return (
-    <Panel tone="sun" icon="👤" title={t("account")}>
+    <Panel tone="sun" title={t("account")}>
       <div className="account-who">
         <img className="account-avatar" src={activeAvatar} alt={user.display_name} />
         <span className="account-name">

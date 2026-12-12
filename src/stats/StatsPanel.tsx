@@ -45,7 +45,7 @@ export function StatsPanel() {
   const totals = crewStatsTotals(rows);
 
   return (
-    <Panel tone="sun" icon="📊" title={t("statsTitle")}>
+    <Panel tone="sun" title={t("statsTitle")}>
       <StatsConsent />
       {error && (
         <p className="auth-error" role="alert">

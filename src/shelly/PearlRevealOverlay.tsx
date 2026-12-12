@@ -10,7 +10,7 @@ interface PearlRevealOverlayProps {
 
 export function PearlRevealOverlay({
   open,
-  title = "You found a Magic Pearl! ✨",
+  title = "You found a Magic Pearl!",
   message = "Shelly opened up and shared a rare iridescent pearl from the Costinești shore.",
   onNext,
 }: PearlRevealOverlayProps) {

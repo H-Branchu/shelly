@@ -411,7 +411,6 @@ export type Product = {
   id: string;
   name_en: string;
   name_ro: string;
-  emoji: string;
   price: number;
   /** water, soft_drink, energy_drink, alcohol, food, merch, other */
   category: string;

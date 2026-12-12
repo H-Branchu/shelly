@@ -53,16 +53,6 @@
   color: color-mix(in srgb, var(--tone) 55%, var(--ink));
 }
 
-.panel-icon {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
-  font-size: 1rem;
-  line-height: 1;
-}
 
 .panel-body {
   display: flex;

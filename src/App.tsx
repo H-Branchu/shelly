@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import {
   onStepsError,
@@ -9,8 +9,10 @@ import {
   type StepsReading,
 } from "tauri-plugin-steps-api";
 import reactLogo from "./assets/react.svg";
-import { api, type Greeting, type NotificationItem } from "./api";
+import { api, type BatteryReading, type Greeting, type NotificationItem } from "./api";
 import { useAuth } from "./auth/AuthContext";
+import { useLang } from "./auth/i18n";
+import { batterySupported, batteryTone, watchBattery, type BatterySnapshot } from "./battery";
 import { ensureNotificationPermission, startNotificationPolling } from "./notifications";
 import {
   checkPhoneActivityAccess,
@@ -27,6 +29,17 @@ function formatDuration(ms: number): string {
   const hours = Math.floor(minutes / 60);
   const remainder = minutes % 60;
   return hours > 0 ? `${hours}h ${remainder}m` : `${remainder}m`;
+}
+
+function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function describeAccess(status: AccessStatus): string {
@@ -69,10 +82,19 @@ function describeActivity(result: ActivityResult): string {
 
 function App() {
   const { user } = useAuth();
+  const { t } = useLang();
   // Notifications are private to the logged-in account (AuthGate guarantees a user).
   const clientId = user?.username ?? "";
   const [name, setName] = useState("");
   const [greetings, setGreetings] = useState<Greeting[]>([]);
+  const [readings, setReadings] = useState<BatteryReading[]>([]);
+  const [deviceFilter, setDeviceFilter] = useState("");
+  const [deviceName, setDeviceName] = useState("");
+  const [level, setLevel] = useState(80);
+  const [charging, setCharging] = useState(false);
+  const [note, setNote] = useState("");
+  const [liveBattery, setLiveBattery] = useState<BatterySnapshot | null>(null);
+  const [batteryError, setBatteryError] = useState("");
   const [online, setOnline] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [notifTitle, setNotifTitle] = useState("Shelly Alert");
@@ -103,6 +125,14 @@ function App() {
       setGreetings(await api.listGreetings());
       setOnline(true);
       setError("");
+      // Battery is a separate card: if only its endpoint fails, the rest of the
+      // app (health, location, steps) keeps working.
+      try {
+        setReadings(await api.listBatteryReadings());
+        setBatteryError("");
+      } catch (e) {
+        setBatteryError(e instanceof Error ? e.message : String(e));
+      }
     } catch (e) {
       setOnline(false);
       setError(e instanceof Error ? e.message : String(e));
@@ -112,6 +142,56 @@ function App() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    // Firefox and iOS Safari have no Battery Status API; manual logging covers them.
+    if (!batterySupported()) return;
+
+    let disposed = false;
+    let stop: (() => void) | null = null;
+
+    watchBattery(
+      (snapshot) => {
+        if (!disposed) setLiveBattery(snapshot);
+      },
+      (e) => {
+        if (!disposed) setBatteryError(e.message);
+      },
+    )
+      .then((off) => {
+        if (disposed) off();
+        else stop = off;
+      })
+      .catch((e) => {
+        if (!disposed) setBatteryError(e instanceof Error ? e.message : String(e));
+      });
+
+    return () => {
+      disposed = true;
+      stop?.();
+    };
+  }, []);
+
+  const devices = useMemo(() => {
+    // The backend returns newest first, so the first row per device is its latest.
+    const latest = new Map<string, BatteryReading>();
+    for (const r of readings) {
+      if (!latest.has(r.device_name)) latest.set(r.device_name, r);
+    }
+    return Array.from(latest.values());
+  }, [readings]);
+
+  const filteredReadings = useMemo(
+    () => (deviceFilter ? readings.filter((r) => r.device_name === deviceFilter) : readings),
+    [readings, deviceFilter],
+  );
+
+  useEffect(() => {
+    // Deleting a device's last reading removes it from the filter options.
+    if (deviceFilter && !devices.some((d) => d.device_name === deviceFilter)) {
+      setDeviceFilter("");
+    }
+  }, [devices, deviceFilter]);
 
   useEffect(() => {
     // The steps plugin only exists inside the Tauri webview; in a plain browser
@@ -260,6 +340,52 @@ function App() {
     }
   }
 
+  async function logReading(e: React.FormEvent) {
+    e.preventDefault();
+    if (!deviceName.trim() || !online) return;
+    try {
+      await api.createBatteryReading({
+        device_name: deviceName.trim(),
+        level,
+        charging,
+        note: note.trim(),
+      });
+      setNote("");
+      setDeviceName("");
+      setBatteryError("");
+      await refresh();
+    } catch (err) {
+      setBatteryError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function logLiveDevice() {
+    if (!liveBattery || !online) return;
+    try {
+      await api.createBatteryReading({
+        device_name: t("batteryThisDevice"),
+        level: liveBattery.level,
+        charging: liveBattery.charging,
+        note: t("batteryAutoCaptured"),
+      });
+      setBatteryError("");
+      await refresh();
+    } catch (err) {
+      setBatteryError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function removeReading(id: number) {
+    try {
+      await api.deleteBatteryReading(id);
+      // Drop the row immediately; refresh keeps devices/filters in sync.
+      setReadings((prev) => prev.filter((r) => r.id !== id));
+      setBatteryError("");
+    } catch (err) {
+      setBatteryError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   async function greet() {
     if (!name.trim()) return;
     try {
@@ -318,7 +444,168 @@ function App() {
         ))}
       </ul>
 
-      <section aria-label="Live Location" style={{ marginTop: "2rem" }}>
+      <section className="card" aria-label={t("battery")}>
+        <div className="section-header">
+          <h2>{t("battery")}</h2>
+          {liveBattery && (
+            <div className="live-pill">
+              <span>
+                {t("batteryLive")} <strong>{liveBattery.level}%</strong>{" "}
+                {liveBattery.charging ? t("batteryCharging") : t("batteryOnBattery")}
+              </span>
+              <button type="button" onClick={() => void logLiveDevice()} disabled={!online}>
+                {t("batteryLogThisDevice")}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {!batterySupported() && <p className="muted">{t("batteryUnsupported")}</p>}
+        {batteryError && (
+          <p className="error-banner" role="alert">
+            {batteryError}
+          </p>
+        )}
+
+        <form className="battery-form" onSubmit={logReading}>
+          <label className="field">
+            <span>{t("batteryDevice")}</span>
+            <input
+              value={deviceName}
+              onChange={(e) => setDeviceName(e.currentTarget.value)}
+              placeholder={t("batteryDevicePlaceholder")}
+              maxLength={100}
+              required
+            />
+          </label>
+
+          <label className="field">
+            <span>
+              {t("batteryLevel")} ({level}%)
+            </span>
+            <div className="level-inputs">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={level}
+                onChange={(e) => setLevel(Number(e.currentTarget.value))}
+              />
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={level}
+                onChange={(e) =>
+                  setLevel(Math.max(0, Math.min(100, Number(e.currentTarget.value) || 0)))
+                }
+              />
+            </div>
+          </label>
+
+          <label className="field checkbox-field">
+            <input
+              type="checkbox"
+              checked={charging}
+              onChange={(e) => setCharging(e.currentTarget.checked)}
+            />
+            <span>{t("batteryChargingLabel")}</span>
+          </label>
+
+          <label className="field">
+            <span>{t("batteryNote")}</span>
+            <input
+              value={note}
+              onChange={(e) => setNote(e.currentTarget.value)}
+              placeholder={t("batteryNotePlaceholder")}
+              maxLength={250}
+            />
+          </label>
+
+          <button type="submit" disabled={!online || !deviceName.trim()}>
+            {t("batteryLogReading")}
+          </button>
+        </form>
+      </section>
+
+      {devices.length > 0 && (
+        <section className="card" aria-label={t("batteryDevices")}>
+          <h2>{t("batteryDevices")}</h2>
+          <div className="device-grid">
+            {devices.map((d) => (
+              <div key={d.device_name} className="device-card">
+                <div className="device-top">
+                  <strong>{d.device_name}</strong>
+                  <span>
+                    {d.level}% {d.charging ? "⚡" : ""}
+                  </span>
+                </div>
+                <div className="battery-bar">
+                  <div
+                    className={`battery-fill ${batteryTone(d.level)}`}
+                    style={{ width: `${d.level}%` }}
+                  />
+                </div>
+                <small className="muted">
+                  {t("batteryUpdated")} {formatTimestamp(d.recorded_at)}
+                </small>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="card" aria-label={t("batteryHistory")}>
+        <div className="section-header">
+          <h2>{t("batteryHistory")}</h2>
+          {devices.length > 0 && (
+            <select
+              aria-label={t("batteryFilter")}
+              value={deviceFilter}
+              onChange={(e) => setDeviceFilter(e.currentTarget.value)}
+            >
+              <option value="">{t("batteryAllDevices")}</option>
+              {devices.map((d) => (
+                <option key={d.device_name} value={d.device_name}>
+                  {d.device_name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {filteredReadings.length === 0 ? (
+          <p className="muted">{t("batteryEmpty")}</p>
+        ) : (
+          <ul className="reading-list">
+            {filteredReadings.map((r) => (
+              <li key={r.id} className="reading-item">
+                <div className="reading-main">
+                  <div className="reading-title">
+                    <strong>{r.device_name}</strong>
+                    <span className={`badge ${batteryTone(r.level)}`}>
+                      {r.level}% {r.charging ? "⚡" : ""}
+                    </span>
+                    {r.note && <span className="note">{r.note}</span>}
+                  </div>
+                  <small className="muted">{formatTimestamp(r.recorded_at)}</small>
+                </div>
+                <button
+                  type="button"
+                  className="delete-btn"
+                  aria-label={`${t("batteryDelete")} ${r.device_name}`}
+                  onClick={() => void removeReading(r.id)}
+                  disabled={!online}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card" aria-label="Live Location">
         <h2>Live Location</h2>
         <div className="row" style={{ gap: "0.5rem" }}>
           <button
@@ -358,20 +645,22 @@ function App() {
       </section>
 
       {inTauri && (
-        <>
+        <section className="card" aria-label="Steps">
           <h2>Steps today</h2>
           <p>
             {reading
               ? `${reading.steps} (updated ${new Date(reading.end).toLocaleTimeString()})`
               : "—"}
           </p>
-          <button onClick={startSteps}>Start tracking (every 5 min)</button>
-          <button onClick={stopSteps}>Stop tracking</button>
+          <div className="row" style={{ gap: "0.5rem" }}>
+            <button onClick={startSteps}>Start tracking (every 5 min)</button>
+            <button onClick={stopSteps}>Stop tracking</button>
+          </div>
           {stepsError && <p>{stepsError}</p>}
-        </>
+        </section>
       )}
 
-      <section aria-label="Notifications" style={{ marginTop: "2rem" }}>
+      <section className="card" aria-label="Notifications">
         <h2>Notifications</h2>
         <p>
           Receiving as <strong>{clientId}</strong>
@@ -415,7 +704,7 @@ function App() {
       </section>
 
       {inTauri && (
-        <section aria-label="Phone Activity" style={{ marginTop: "2rem" }}>
+        <section className="card" aria-label="Phone Activity">
           <h2>Phone Activity</h2>
           <p>
             Screen on/off time from Android Usage Access. No app names or identifiers are

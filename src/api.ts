@@ -13,6 +13,22 @@ export type Greeting = {
   created_at: string;
 };
 
+export type BatteryReading = {
+  id: number;
+  device_name: string;
+  level: number;
+  charging: boolean;
+  note: string;
+  recorded_at: string;
+};
+
+export type BatteryReadingCreate = {
+  device_name: string;
+  level: number;
+  charging: boolean;
+  note?: string;
+};
+
 export type NotificationItem = {
   id: number;
   client_id: string;
@@ -134,6 +150,18 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ name }),
     }),
+
+  listBatteryReadings: (deviceName?: string) => {
+    const query = deviceName ? `?device_name=${encodeURIComponent(deviceName)}` : "";
+    return request<BatteryReading[]>(`/battery${query}`);
+  },
+  createBatteryReading: (reading: BatteryReadingCreate) =>
+    request<BatteryReading>("/battery", {
+      method: "POST",
+      body: JSON.stringify(reading),
+    }),
+  deleteBatteryReading: (id: number) =>
+    request<void>(`/battery/${id}`, { method: "DELETE" }),
 
   signup: (username: string, password: string, display_name: string, is_16_or_older: boolean) =>
     request<AuthResponse>("/auth/signup", {

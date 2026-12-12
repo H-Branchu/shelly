@@ -1110,3 +1110,110 @@ export function ChevronIcon({ size = 16, open = false }: { size?: number; open?:
     </svg>
   );
 }
+
+export function GpsPinIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M10 2.5C6.96 2.5 4.5 4.96 4.5 8C4.5 12.1 10 17.5 10 17.5C10 17.5 15.5 12.1 15.5 8C15.5 4.96 13.04 2.5 10 2.5Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx="10" cy="8" r="2.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function MeetupPinIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M6 17V3.5M6 3.5H15L12.8 6.5L15 9.5H6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CompassFitIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="6.8" stroke="currentColor" strokeWidth="2" />
+      <polygon points="10,5.2 12.3,10 10,14.8 7.7,10" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function StarIcon({ size = 14, filled = false }: { size?: number; filled?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M10 2.8L12.2 7.3L17.2 8L13.6 11.5L14.4 16.5L10 14.1L5.6 16.5L6.4 11.5L2.8 8L7.8 7.3Z"
+        fill={filled ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ShareIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M10 13V4M10 4L6.5 7.5M10 4L13.5 7.5M4.5 12.5V16H15.5V12.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CheckIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 10.5L8.2 14.2L15.5 6"
+        stroke="currentColor"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function TrashIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 5.5H15.5M7.5 5.5V3.8H12.5V5.5M6.5 5.5L7.2 16H12.8L13.5 5.5"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function MapIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M3.5 5L7.8 3.5L12.2 5L16.5 3.5V15L12.2 16.5L7.8 15L3.5 16.5Z"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <path d="M7.8 3.5V15M12.2 5V16.5" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}

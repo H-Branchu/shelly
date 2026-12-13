@@ -1,0 +1,6 @@
+out/
+.tools/
+frames/
+ref/
+vo/*.wav
+__pycache__/

@@ -1,0 +1,44 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+.film {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #050509;
+  color: #f4f4f6;
+  font-family: "Montserrat Variable", system-ui, sans-serif;
+  transform-origin: 0 0;
+}
+
+.film * {
+  box-sizing: border-box;
+}
+
+.scrub {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font: 600 13px system-ui;
+  z-index: 100;
+}
+
+.scrub input {
+  flex: 1;
+}

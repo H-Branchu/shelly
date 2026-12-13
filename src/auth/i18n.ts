@@ -937,7 +937,7 @@ const strings = {
     mapUpdated: "Actualizat",
     mapClose: "Închide",
     mapOpenOffline: "Harta Festivalului (Apă & Medical)",
-    androidPromptTitle: "Shelly e altă vibe pe telefon",
+    androidPromptTitle: "Shelly e mult mai tare pe telefon",
     androidPromptDownload: "Descarcă pentru Android",
     androidPromptLater: "Poate mai târziu",
     androidGetApp: "Ia aplicația",

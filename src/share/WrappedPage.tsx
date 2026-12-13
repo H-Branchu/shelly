@@ -198,6 +198,45 @@ function Spaceship() {
   );
 }
 
+/** The meteor he rides in on. Drawn travelling down and to the left, tail streaming behind. */
+function Meteor() {
+  return (
+    <svg className="wr-rock" viewBox="-70 -70 140 140" aria-hidden>
+      <defs>
+        <linearGradient id="wr-rock-tail" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" style={{ stopColor: "var(--accent)" }} stopOpacity="0.7" />
+          <stop offset="0.5" style={{ stopColor: "var(--accent)" }} stopOpacity="0.25" />
+          <stop offset="1" style={{ stopColor: "var(--accent)" }} stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="wr-rock-fill" cx="0.35" cy="0.3" r="0.9">
+          <stop offset="0" stopColor="#5b6b60" />
+          <stop offset="0.6" stopColor="#2b362f" />
+          <stop offset="1" stopColor="#111814" />
+        </radialGradient>
+      </defs>
+      <g transform="rotate(-53)">
+        <g className="wr-rock-tail">
+          <path d="M0-40Q150-18 300 0Q150 18 0 40z" fill="url(#wr-rock-tail)" />
+          <path d="M0-20Q90-8 180 0Q90 8 0 20z" fill="#fff" opacity="0.35" />
+        </g>
+      </g>
+      <path
+        d="M-52-14L-30-40L8-46L44-28L56 6L40 36L4 46L-34 38L-56 12z"
+        fill="url(#wr-rock-fill)"
+        stroke="#00ff00"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <g fill="#0c140e" stroke="#00ff00" strokeWidth="1.5" opacity="0.75">
+        <circle cx="-20" cy="2" r="11" />
+        <circle cx="22" cy="14" r="8" />
+        <circle cx="14" cy="-22" r="6" />
+      </g>
+      <path d="M-46-12L-28-34L4-40" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.35" />
+    </svg>
+  );
+}
+
 /**
  * Spotify-style tap-through slideshow, opened from Home as a fullscreen overlay
  * (the same pattern as Shelly's studio) so it does not need a tab of its own.
@@ -302,10 +341,10 @@ export function WrappedPage({
         <span className="wrapped-brand">Shelly × Beach, Please!</span>
         <RisingTitle text={card.title} />
         {/* The same astronaut and mood the story card draws, so what you see is what you share. */}
-        {/* Even slides: a rocket flies in and drops him off. Odd slides: he tumbles in on his own. */}
-        <div className={`wrapped-shelly ${index % 2 ? "wr-entry-fly" : "wr-entry-ship"}`} aria-hidden>
+        {/* Three arrivals take turns: dropped off by rocket, sailing in on his own, riding a meteor right across the screen. */}
+        <div className={`wrapped-shelly ${["wr-entry-ship", "wr-entry-fly", "wr-entry-rock"][index % 3]}`} aria-hidden>
           <span className="wr-spot" />
-          {index % 2 === 0 && (
+          {index % 3 === 0 && (
             <div className="wr-ship-x">
               <Spaceship />
             </div>
@@ -313,9 +352,11 @@ export function WrappedPage({
           {/* One wrapper per direction of travel, so each can ease on its own and the path comes out as a curve. */}
           <div className="wr-astro">
             <div className="wr-astro-y">
+              {/* The meteor sits inside his own wrapper, so the two can never drift apart. */}
+              {index % 3 === 2 && <Meteor />}
               <div className="wr-drift-x">
                 <div className="wr-drift-y">
-                  <AstroRig state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} />
+                  <AstroRig state={slide.shellyState} action={null} className="astro-still" style={{ height: 200 }} seated={index % 3 === 2} />
                 </div>
               </div>
             </div>

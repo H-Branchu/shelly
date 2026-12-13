@@ -536,6 +536,73 @@
   100% { rotate: 0deg; scale: 1; opacity: 1; }
 }
 
+/* Arrival three: he sits on a meteor for the whole trip. It carries him in
+   fast, crosses the middle in slow motion while the slide is read, and carries
+   him out the other side. One straight line, never stopping. */
+.wr-entry-rock .wr-astro {
+  animation: wr-ride 6.9s both;
+}
+
+@keyframes wr-ride {
+  0% { translate: 360px -480px; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 0.986); }
+  22% { translate: 33px -44px; animation-timing-function: linear; }
+  80% { translate: 9px -12px; animation-timing-function: cubic-bezier(0.5, 0.01, 0.8, 0.3); }
+  100% { translate: -390px 520px; }
+}
+
+/* The rock hangs below his feet, so leave room for it above the number. */
+.wr-entry-rock {
+  margin-bottom: 2.4rem;
+}
+
+/* Rider and rock rock gently together, pivoting around the seat. */
+.wr-entry-rock .wr-astro-y {
+  position: relative;
+  transform-origin: 50% 85%;
+  animation: wr-ride-sway 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes wr-ride-sway {
+  from { rotate: -4deg; }
+  to { rotate: 5deg; }
+}
+
+/* Seen from the front: he sits on top and his legs hang down over the rock face. */
+.wr-rock {
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  width: 9.5rem;
+  margin-left: -4.75rem;
+  overflow: visible;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 50%, transparent));
+}
+
+.wr-drift-x {
+  position: relative;
+}
+
+.wr-entry-rock .wr-drift-x,
+.wr-entry-rock .wr-drift-y {
+  animation: none;
+}
+
+/* No floor under him out here, so no floor shadow or spotlight. */
+.wr-entry-rock .astro-still > g:first-of-type,
+.wr-entry-rock .wr-spot {
+  display: none;
+}
+
+.wr-rock-tail {
+  transform-origin: 0 0;
+  animation: wr-rock-tail 0.22s ease-in-out infinite alternate;
+}
+
+@keyframes wr-rock-tail {
+  from { transform: scale(0.92, 0.9); }
+  to { transform: scale(1.06, 1.08); }
+}
+
 /* Weightless: a slow sway each way at different speeds, starting exactly where he landed. */
 .wr-drift-x {
   animation: wr-drift-x 6.5s ease-in-out var(--land, 2.5s) infinite alternate both;

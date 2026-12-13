@@ -46,23 +46,12 @@
   color: var(--neon);
 }
 
-.dl-body {
-  color: var(--ink-soft);
-  font-size: 0.95rem;
-}
-
-.dl-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-  width: 100%;
-  margin-top: 0.4rem;
-}
-
 /* .auth-submit is styled for <button>; give the link the same pill shape. */
 .dl-download {
   display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.4rem;
   border: var(--stroke-ctl) solid var(--neon);
   border-radius: var(--r-ctl);
   text-decoration: none;
@@ -71,11 +60,6 @@
 
 .dl-download:hover {
   color: var(--on-tone);
-}
-
-.dl-later {
-  align-self: center;
-  color: var(--ink-soft);
 }
 
 @keyframes dl-pop {

@@ -30,7 +30,6 @@ export function AndroidDownloadPrompt() {
     shouldShowAndroidPrompt({ inTauri: isTauri(), dismissed: isDismissed() }),
   );
   const titleId = useId();
-  const bodyId = useId();
   const primaryRef = useRef<HTMLAnchorElement>(null);
 
   const close = useCallback(() => {
@@ -65,7 +64,6 @@ export function AndroidDownloadPrompt() {
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={bodyId}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -77,24 +75,16 @@ export function AndroidDownloadPrompt() {
         <h2 id={titleId} className="dl-title">
           {t("androidPromptTitle")}
         </h2>
-        <p id={bodyId} className="dl-body">
-          {t("androidPromptBody")}
-        </p>
-        <div className="dl-actions">
-          <a
-            ref={primaryRef}
-            className="auth-submit dl-download"
-            href={ANDROID_RELEASES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={close}
-          >
-            {t("androidPromptDownload")}
-          </a>
-          <button type="button" className="auth-link dl-later" onClick={close}>
-            {t("androidPromptLater")}
-          </button>
-        </div>
+        <a
+          ref={primaryRef}
+          className="auth-submit dl-download"
+          href={ANDROID_RELEASES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={close}
+        >
+          {t("androidPromptDownload")}
+        </a>
       </div>
     </div>
   );

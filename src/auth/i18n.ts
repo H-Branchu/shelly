@@ -940,7 +940,8 @@ const strings = {
     androidPromptTitle: "Shelly e mult mai tare pe telefon",
     androidPromptDownload: "Descarcă pentru Android",
     androidPromptLater: "Poate mai târziu",
-    androidGetApp: "Ia aplicația",
+    // Kept in English on purpose: short and recognisable as a download pill.
+    androidGetApp: "Get the app",
     mapZoomIn: "Apropie",
     mapZoomOut: "Depărtează",
     mapResetView: "Resetează",

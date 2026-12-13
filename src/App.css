@@ -16,6 +16,10 @@
    and the safe-area padding respects the notch/cutout edge to edge. */
 .home-statusbar {
   flex: none;
+  /* Anchors the web-only "Get the app" pill that hangs under the chips, and
+     keeps it above the scene drawn after the header. */
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;

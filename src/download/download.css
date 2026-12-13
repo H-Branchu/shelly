@@ -77,3 +77,51 @@
     transform: none;
   }
 }
+
+/* The pill that stays once the pop-up is closed. */
+.dl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: var(--stroke-ctl) solid var(--neon);
+  border-radius: var(--r-ctl);
+  background: var(--paper);
+  color: var(--neon);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 0 18px var(--neon-glow);
+}
+
+.dl-pill:hover {
+  background: var(--neon);
+  color: var(--on-tone);
+}
+
+/* Login page: bottom right. */
+.dl-fab {
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+}
+
+/* Leave room under the login card so the pill never covers the last button
+   (the demo-login row sits at the bottom on small phones). */
+body:has(.dl-fab) .auth {
+  padding-bottom: 4.5rem;
+}
+
+/* Home: hangs just under the status bar, right-aligned with its chips. */
+.dl-corner {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 5;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.72rem;
+}

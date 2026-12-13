@@ -394,6 +394,11 @@ const strings = {
     mapUpdated: "Updated",
     mapClose: "Close",
     mapOpenOffline: "Festival Map (Water & Medical)",
+    androidPromptTitle: "Shelly hits different on your phone",
+    androidPromptBody:
+      "Grab the Android app: offline map, real steps and Shelly in your pocket. No signal? No problem, bestie.",
+    androidPromptDownload: "Download for Android",
+    androidPromptLater: "Maybe later",
     mapZoomIn: "Zoom in",
     mapZoomOut: "Zoom out",
     mapResetView: "Reset view",
@@ -933,6 +938,11 @@ const strings = {
     mapUpdated: "Actualizat",
     mapClose: "Închide",
     mapOpenOffline: "Harta Festivalului (Apă & Medical)",
+    androidPromptTitle: "Shelly e altă vibe pe telefon",
+    androidPromptBody:
+      "Ia aplicația de Android: hartă offline, pași reali și Shelly în buzunar. Fără semnal? Nicio problemă.",
+    androidPromptDownload: "Descarcă pentru Android",
+    androidPromptLater: "Poate mai târziu",
     mapZoomIn: "Apropie",
     mapZoomOut: "Depărtează",
     mapResetView: "Resetează",

@@ -7,6 +7,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import { CrewProvider } from "./crew/CrewContext";
 import { CrewLocationProvider } from "./crew/CrewLocationContext";
 import { CrewGate } from "./crew/CrewGate";
+import { AndroidDownloadPrompt } from "./download/AndroidDownloadPrompt";
 import { GodPage } from "./god/GodPage";
 import { GodSync } from "./god/GodSync";
 import { isGodRoute } from "./god/route";
@@ -49,6 +50,9 @@ if (isGodRoute(window.location)) {
                 can never cover the login form. */}
             <OfflineMapModal />
           </OfflineMapProvider>
+          {/* Outside AuthGate too: the web nudge to install the Android app
+              shows logged in or out (never inside the Tauri app). */}
+          <AndroidDownloadPrompt />
         </CrewLocationProvider>
       </AuthProvider>
     </React.StrictMode>,

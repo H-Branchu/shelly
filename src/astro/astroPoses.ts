@@ -149,6 +149,42 @@ function wrecked(t: number): RigPose {
   return pose;
 }
 
+/** How long the helmet comes off for, in seconds. */
+export const UNMASK_SECONDS = 7;
+
+/**
+ * The helmet comes off: both hands grab it, lift it, throw it off stage,
+ * and later it drops back on from above. Laid over whatever pose he was in.
+ * Returns whether the face under the helmet is showing.
+ */
+export function unmask(pose: RigPose, t: number): boolean {
+  const grab = hold(t, 0, 0.55, 1.35, 2);
+  const lift = smoothstep(0.6, 1.15, t);
+  const toss = smoothstep(1.2, 1.8, t);
+  const fall = smoothstep(5.4, 6.2, t);
+  const bounce = t > 6.2 ? Math.sin((t - 6.2) * 18) * Math.exp(-(t - 6.2) * 7) * 6 : 0;
+
+  // Hands up on both sides of the helmet, swung out round the shoulders.
+  pose.armL.rot = pose.armL.rot * (1 - grab) + 151 * grab;
+  pose.armR.rot = pose.armR.rot * (1 - grab) - 151 * grab;
+  pose.forearmR.rot *= 1 - grab;
+  pose.armL.y += -20 * lift * grab;
+  pose.armR.y += -20 * lift * grab;
+
+  // Where the middle of the helmet goes: up, flung off to the top right, then
+  // dropped back on from straight above (the jump between is out of frame).
+  const away = fall > 0 ? 0 : toss;
+  const cx = 190 * away;
+  const cy = fall > 0 ? -460 * (1 - fall) + bounce : -22 * lift - 440 * toss * toss;
+  // The helmet's bone turns round the neck; spin it round its own middle instead.
+  const spin = 360 * (fall > 0 ? 1 - fall : toss);
+  const rad = (spin * Math.PI) / 180;
+  pose.hat.x = cx - 58 * Math.sin(rad);
+  pose.hat.y = cy - 58 + 58 * Math.cos(rad);
+  pose.hat.rot = spin;
+  return lift > 0.5 && fall < 0.97;
+}
+
 export function astroStatePose(state: ShellyBaseState, t: number): AstroPose {
   if (state === "sad") return crying(t);
   if (state === "dry") return parched(t);

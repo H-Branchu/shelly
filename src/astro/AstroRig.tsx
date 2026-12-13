@@ -345,7 +345,7 @@ type Props = {
 
 /** A detailed 2D astronaut built as a jointed puppet, so every part can move. */
 export function AstroRig({ state, action, wardrobe, className = "astro", style, seated = false }: Props) {
-  const { bone, prop, torso, belly, foreL } = useAstroMotion(state, action);
+  const { bone, prop, torso, belly, foreL, face: faceRef, takeOffHelmet } = useAstroMotion(state, action);
   const jets = state === "hyper" || action === "energy_boost";
   const broken = state === "low_health";
   const sad = state === "sad" && !action; // no tears while he is busy drinking or eating
@@ -464,8 +464,17 @@ export function AstroRig({ state, action, wardrobe, className = "astro", style, 
           <ellipse cx="160" cy="150" rx="39" ry="11" fill="url(#ar-metal)" stroke={LINE} strokeWidth="2" />
           <path d="M122 151q38 17 76 0" fill="none" stroke={GLOW} strokeWidth="2" />
 
-          {/* helmet */}
-          <g ref={bone("hat")}>
+          {/* who is really in the suit: a flat photo, cut out with scissors and stuck on crooked */}
+          <g ref={faceRef} display="none">
+            <g transform="rotate(-23 150 100)">
+              <image href="/joke/selly.png" x="98" y="34" width="104" height="120" />
+              <rect x="88" y="52" width="34" height="11" fill="#f3e9c6" opacity="0.85" transform="rotate(-38 105 57)" />
+              <rect x="176" y="128" width="30" height="10" fill="#f3e9c6" opacity="0.85" transform="rotate(31 191 133)" />
+            </g>
+          </g>
+
+          {/* helmet; tap it and he takes it off */}
+          <g ref={bone("hat")} onClick={takeOffHelmet} style={{ cursor: "pointer" }}>
             <circle cx="160" cy="94" r="59" fill="url(#ar-helmet)" stroke={LINE} strokeWidth="2.5" />
             <path d="M197 48a59 59 0 0 1-6 96" fill="none" stroke={GLOW} strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
             <path d="M123 48q37-30 74 0" fill="none" stroke="#1c2127" strokeWidth="7" strokeLinecap="round" />

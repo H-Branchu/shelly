@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { BONE_KEYS, boneToSvgTransform, dampBone, lerp, neutralPose, type RigPose } from "../shelly/poseEngine";
 import { SHELLY_ACTIONS, type ShellyActionAnimation, type ShellyBaseState } from "../shelly/types";
-import { astroActionPose, astroStatePose } from "./astroPoses";
+import { astroActionPose, astroStatePose, UNMASK_SECONDS, unmask } from "./astroPoses";
 
 /**
  * The astronaut is moved by the shared pose engine (poseEngine.ts); only the
@@ -28,6 +28,8 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
   const torso = useRef<SVGGElement | null>(null);
   const belly = useRef<SVGGElement | null>(null);
   const foreL = useRef<SVGGElement | null>(null);
+  const face = useRef<SVGGElement | null>(null);
+  const unmaskStart = useRef<number | null>(null);
   const foreLRot = useRef(0);
   const puff = useRef(0);
   const current = useRef<RigPose>(neutralPose());
@@ -57,6 +59,11 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
         next = astroStatePose(stateRef.current, (now - began) / 1000);
       }
       const target = next.pose;
+      const since = unmaskStart.current === null ? Infinity : (now - unmaskStart.current) / 1000;
+      const unmasking = since < UNMASK_SECONDS;
+      const showFace = unmasking && unmask(target, since);
+      if (!unmasking) unmaskStart.current = null;
+      face.current?.setAttribute("display", showFace ? "inline" : "none");
       const alpha = 1 - Math.exp(-(doing ? 14 : 9.5) * dt);
       const pose = current.current;
       puff.current = lerp(puff.current, next.puff, alpha);
@@ -64,7 +71,9 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
       foreLRot.current = lerp(foreLRot.current, next.forearmL, alpha);
       foreL.current?.setAttribute("transform", `rotate(${foreLRot.current.toFixed(2)} 98 208)`);
       for (const key of BONE_KEYS) {
-        dampBone(pose[key], target[key], alpha);
+        // The thrown helmet follows its path exactly; damping would make it drift.
+        if (unmasking && key === "hat") Object.assign(pose.hat, target.hat);
+        else dampBone(pose[key], target[key], alpha);
         // A rounder belly pushes the arms, legs and helmet out of its way.
         const bone = { ...pose[key] };
         if (key === "armL") bone.x -= 25 * p;
@@ -92,5 +101,9 @@ export function useAstroMotion(state: ShellyBaseState, action: ShellyActionAnima
   const bone = (key: keyof RigPose) => (el: SVGGElement | null) => {
     bones.current[key] = el;
   };
-  return { bone, prop, torso, belly, foreL };
+  /** Take the helmet off, unless it is already off. */
+  const takeOffHelmet = () => {
+    if (unmaskStart.current === null) unmaskStart.current = performance.now();
+  };
+  return { bone, prop, torso, belly, foreL, face, takeOffHelmet };
 }

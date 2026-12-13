@@ -144,7 +144,9 @@ const strings = {
     // sharing / wrapped
     navWrapped: "Wrapped",
     shareStory: "Share to Instagram story",
-    shareStatus: "Share Shelly's status",
+    // Short on purpose: the Home dock keeps all three pills on one row
+    // (issue follow-up: Wrapped / share / Wardrobe fit without scrolling).
+    shareStatus: "Share status",
     shareBusy: "Making your story…",
     shareDone: "Story ready! Tag is on it.",
     shareDownloaded: "Saved the image. Post it and tag us!",
@@ -682,7 +684,7 @@ const strings = {
     // sharing / wrapped
     navWrapped: "Wrapped",
     shareStory: "Distribuie pe story Instagram",
-    shareStatus: "Distribuie starea lui Shelly",
+    shareStatus: "Distribuie starea",
     shareBusy: "Facem story-ul…",
     shareDone: "Story-ul e gata! Tag-ul e pe el.",
     shareDownloaded: "Am salvat imaginea. Postează-o și dă-ne tag!",

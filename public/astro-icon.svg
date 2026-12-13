@@ -1,56 +1,66 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <radialGradient id="bg" cx="0.5" cy="0.52" r="0.62">
+    <radialGradient id="bg" cx="0.5" cy="0.45" r="0.7">
       <stop offset="0" stop-color="#0f5a1c"/>
       <stop offset="0.55" stop-color="#06220c"/>
       <stop offset="1" stop-color="#020503"/>
     </radialGradient>
-    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#39ff14" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#39ff14" stop-opacity="0"/>
-    </linearGradient>
     <radialGradient id="helmet" cx="0.36" cy="0.28" r="0.8">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.55" stop-color="#dfe4e8"/>
-      <stop offset="1" stop-color="#6d7680"/>
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#dfe4e8"/><stop offset="1" stop-color="#6d7680"/>
     </radialGradient>
-    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3a414a"/>
-      <stop offset="1" stop-color="#0d0f12"/>
-    </linearGradient>
-    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5d656e"/>
-      <stop offset="0.35" stop-color="#eef2f5"/>
-      <stop offset="1" stop-color="#59616a"/>
-    </linearGradient>
-    <linearGradient id="glass" x1="0.1" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#1d3527"/>
-      <stop offset="0.45" stop-color="#020604"/>
-      <stop offset="1" stop-color="#0c3a18"/>
-    </linearGradient>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa3ad"/></linearGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c3c9d0"/><stop offset="0.3" stop-color="#f4f6f8"/><stop offset="1" stop-color="#7d868f"/></linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a414a"/><stop offset="1" stop-color="#0d0f12"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d656e"/><stop offset="0.35" stop-color="#eef2f5"/><stop offset="1" stop-color="#59616a"/></linearGradient>
+    <linearGradient id="glass" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#1d3527"/><stop offset="0.45" stop-color="#020604"/><stop offset="1" stop-color="#0c3a18"/></linearGradient>
     <clipPath id="visor"><path d="M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z"/></clipPath>
+    <clipPath id="frame"><rect width="1024" height="1024"/></clipPath>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <path d="M0 0h150L640 1024H250z" fill="url(#beam)"/>
-  <path d="M1024 0H874L384 1024h390z" fill="url(#beam)"/>
-  <circle cx="512" cy="530" r="418" fill="none" stroke="#39ff14" stroke-width="16" opacity="0.9"/>
-  <circle cx="512" cy="530" r="452" fill="none" stroke="#39ff14" stroke-width="5" opacity="0.45"/>
-  <g transform="translate(512 536) scale(5.05) translate(-160 -94)">
-    <circle cx="160" cy="94" r="59" fill="url(#helmet)" stroke="#07090b" stroke-width="2.5"/>
-    <path d="M197 48a59 59 0 0 1-6 96" fill="none" stroke="#39ff14" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
-    <path d="M123 48q37-30 74 0" fill="none" stroke="#1c2127" stroke-width="7" stroke-linecap="round"/>
-    <rect x="146" y="32" width="28" height="13" rx="4" fill="url(#dark)" stroke="#07090b" stroke-width="1.5"/>
-    <rect x="152" y="37" width="16" height="3.5" rx="1.75" fill="#39ff14"/>
-    <circle cx="103" cy="96" r="15" fill="url(#dark)" stroke="#aab2bb" stroke-width="2"/><circle cx="103" cy="96" r="8.5" fill="none" stroke="#39ff14" stroke-width="2.5"/><circle cx="103" cy="96" r="3.5" fill="url(#metal)"/><circle cx="217" cy="96" r="15" fill="url(#dark)" stroke="#aab2bb" stroke-width="2"/><circle cx="217" cy="96" r="8.5" fill="none" stroke="#39ff14" stroke-width="2.5"/><circle cx="217" cy="96" r="3.5" fill="url(#metal)"/>
-    <path d="M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z" fill="url(#glass)" stroke="#07090b" stroke-width="9"/>
-    <path d="M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z" fill="none" stroke="#c9a24a" stroke-width="4.5"/>
-    <g clip-path="url(#visor)">
-      <path d="M122 50l12 0 34 92-30 0z" fill="#39ff14" opacity="0.16"/>
-      <path d="M196 56l8 0-30 84-14 0z" fill="#39ff14" opacity="0.26"/>
-      <path d="M115 118q45-13 90 0" fill="none" stroke="#39ff14" stroke-width="1.2" opacity="0.6"/>
-      <path d="M128 84q6-19 28-22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
-      <circle cx="129" cy="96" r="3" fill="#fff" opacity="0.7"/>
-      <circle cx="186" cy="74" r="2" fill="#fff" opacity="0.5"/>
-    </g>
+  <g clip-path="url(#frame)"><g transform="translate(512 512) scale(1.0) translate(-512 -512)">
+    <circle cx="512" cy="516" r="412" fill="none" stroke="#39ff14" stroke-width="16" opacity="0.9"/>
+    <circle cx="512" cy="516" r="446" fill="none" stroke="#39ff14" stroke-width="5" opacity="0.45"/>
+    <g transform="translate(512 1024) scale(5.4) translate(-160 -188)">
+  <!-- backpack and tanks -->
+  <rect x="100" y="142" width="120" height="92" rx="22" fill="url(#shell)" stroke="#07090b" stroke-width="2"/>
+  <rect x="96" y="160" width="18" height="70" rx="9" fill="url(#metal)" stroke="#07090b" stroke-width="2"/>
+  <rect x="96" y="190" width="18" height="4" fill="#39ff14"/>
+  <rect x="206" y="160" width="18" height="70" rx="9" fill="url(#metal)" stroke="#07090b" stroke-width="2"/>
+  <rect x="206" y="190" width="18" height="4" fill="#39ff14"/>
+  <!-- torso -->
+  <path d="M122 152q38-18 76 0l2 46-6 34q-34 12-68 0l-6-34z" fill="url(#suit)" stroke="#07090b" stroke-width="2"/>
+  <path d="M130 196q8 6 4 20M190 196q-8 6-4 20M146 214q14 5 28 0" fill="none" stroke="#8d959e" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M133 148l6 78M187 148l-6 78" stroke="#171b20" stroke-width="8" fill="none"/>
+  <path d="M133 148l6 78M187 148l-6 78" stroke="#59626c" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>
+  <!-- chest unit -->
+  <rect x="138" y="168" width="44" height="34" rx="7" fill="url(#dark)" stroke="#6d7680" stroke-width="1.5"/>
+  <rect x="143" y="173" width="24" height="12" rx="2.5" fill="#04140a"/>
+  <path d="M144 179h5l2-4 4 8 3-6 2 2h6" fill="none" stroke="#39ff14" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="174" cy="179" r="5" fill="url(#metal)" stroke="#07090b"/>
+  <!-- belt -->
+  <rect x="125" y="218" width="70" height="15" rx="5" fill="url(#dark)" stroke="#07090b" stroke-width="1.5"/>
+  <rect x="151" y="218" width="18" height="14" rx="3" fill="#c9a24a" stroke="#07090b" stroke-width="1.5"/>
+  <!-- neck ring -->
+  <ellipse cx="160" cy="150" rx="39" ry="11" fill="url(#metal)" stroke="#07090b" stroke-width="2"/>
+  <path d="M122 151q38 17 76 0" fill="none" stroke="#39ff14" stroke-width="2"/>
+  <!-- helmet -->
+  <circle cx="160" cy="94" r="59" fill="url(#helmet)" stroke="#07090b" stroke-width="2.5"/>
+  <path d="M197 48a59 59 0 0 1-6 96" fill="none" stroke="#39ff14" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M123 48q37-30 74 0" fill="none" stroke="#1c2127" stroke-width="7" stroke-linecap="round"/>
+  <rect x="146" y="32" width="28" height="13" rx="4" fill="url(#dark)" stroke="#07090b" stroke-width="1.5"/>
+  <rect x="152" y="37" width="16" height="3.5" rx="1.75" fill="#39ff14"/>
+  <circle cx="103" cy="96" r="15" fill="url(#dark)" stroke="#aab2bb" stroke-width="2"/><circle cx="103" cy="96" r="8.5" fill="none" stroke="#39ff14" stroke-width="2.5"/><circle cx="103" cy="96" r="3.5" fill="url(#metal)"/>
+  <circle cx="217" cy="96" r="15" fill="url(#dark)" stroke="#aab2bb" stroke-width="2"/><circle cx="217" cy="96" r="8.5" fill="none" stroke="#39ff14" stroke-width="2.5"/><circle cx="217" cy="96" r="3.5" fill="url(#metal)"/>
+  <path d="M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z" fill="url(#glass)" stroke="#07090b" stroke-width="9"/>
+  <path d="M117 98c0-29 17-45 43-45s43 16 43 45c0 25-17 39-43 39s-43-14-43-39z" fill="none" stroke="#c9a24a" stroke-width="4.5"/>
+  <g clip-path="url(#visor)">
+    <path d="M128 84q6-19 28-22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="129" cy="96" r="3" fill="#fff" opacity="0.7"/>
+    <circle cx="186" cy="74" r="2" fill="#fff" opacity="0.5"/>
   </g>
+  <!-- arms -->
+  <g fill="none" stroke-linecap="round"><path d="M116 172L98 208" stroke="#07090b" stroke-width="29"/><path d="M116 172L98 208" stroke="#8b949e" stroke-width="25"/><path d="M113.5 172L95.5 208" stroke="#d5dade" stroke-width="18.0"/><path d="M111.0 172L93.0 208" stroke="#f6f8f9" stroke-width="7.000000000000001"/><path d="M125.5 172L107.5 208" stroke="#39ff14" stroke-width="1.6" opacity="0.55"/></g><g transform="translate(107.00 190.00) rotate(26.57)"><rect x="-15.0" y="-2.0" width="30" height="4" rx="2.0" fill="#aab2bb" stroke="#07090b" stroke-width="1.5"/></g><g transform="translate(104.48 195.04) rotate(26.57)"><rect x="-15.0" y="-2.0" width="30" height="4" rx="2.0" fill="#aab2bb" stroke="#07090b" stroke-width="1.5"/></g><g transform="translate(101.96 200.08) rotate(26.57)"><rect x="-15.0" y="-2.0" width="30" height="4" rx="2.0" fill="#aab2bb" stroke="#07090b" stroke-width="1.5"/></g><circle cx="117" cy="169" r="17" fill="url(#helmet)" stroke="#07090b" stroke-width="2"/><path d="M103 176q14 9 27-1" fill="none" stroke="#1c2127" stroke-width="3.5"/><g fill="none" stroke-linecap="round"><path d="M98 208L91 236" stroke="#07090b" stroke-width="27"/><path d="M98 208L91 236" stroke="#8b949e" stroke-width="23"/><path d="M95.7 208L88.7 236" stroke="#d5dade" stroke-width="16.56"/><path d="M93.4 208L86.4 236" stroke="#f6f8f9" stroke-width="6.44"/><path d="M106.74 208L99.74 236" stroke="#39ff14" stroke-width="1.6" opacity="0.55"/></g><g transform="translate(92.40 230.40) rotate(14.04)"><rect x="-14.0" y="-5.0" width="28" height="10" rx="5.0" fill="url(#metal)" stroke="#07090b" stroke-width="1.5"/><rect x="-12.0" y="-1.2" width="24" height="2.4" rx="1.2" fill="#39ff14"/></g>
+  <g fill="none" stroke-linecap="round"><path d="M204 172L222 208" stroke="#07090b" stroke-width="29"/><path d="M204 172L222 208" stroke="#8b949e" stroke-width="25"/><path d="M201.5 172L219.5 208" stroke="#d5dade" stroke-width="18.0"/><path d="M199.0 172L217.0 208" stroke="#f6f8f9" stroke-width="7.000000000000001"/><path d="M213.5 172L231.5 208" stroke="#39ff14" stroke-width="1.6" opacity="0.55"/></g><g transform="translate(213.00 190.00) rotate(-26.57)"><rect x="-15.0" y="-2.0" width="30" height="4" rx="2.0" fill="#aab2bb" stroke="#07090b" stroke-width="1.5"/></g><g transform="translate(215.52 195.04) rotate(-26.57)"><rect x="-15.0" y="-2.0" width="30" height="4" rx="2.0" fill="#aab2bb" stroke="#07090b" stroke-width="1.5"/></g><g transform="translate(218.04 200.08) rotate(-26.57)"><rect x="-15.0" y="-2.0" width="30" height="4" rx="2.0" fill="#aab2bb" stroke="#07090b" stroke-width="1.5"/></g><circle cx="203" cy="169" r="17" fill="url(#helmet)" stroke="#07090b" stroke-width="2"/><path d="M217 176q-14 9-27-1" fill="none" stroke="#1c2127" stroke-width="3.5"/><g fill="none" stroke-linecap="round"><path d="M222 208L229 236" stroke="#07090b" stroke-width="27"/><path d="M222 208L229 236" stroke="#8b949e" stroke-width="23"/><path d="M219.7 208L226.7 236" stroke="#d5dade" stroke-width="16.56"/><path d="M217.4 208L224.4 236" stroke="#f6f8f9" stroke-width="6.44"/><path d="M230.74 208L237.74 236" stroke="#39ff14" stroke-width="1.6" opacity="0.55"/></g><g transform="translate(227.60 230.40) rotate(-14.04)"><rect x="-14.0" y="-5.0" width="28" height="10" rx="5.0" fill="url(#metal)" stroke="#07090b" stroke-width="1.5"/><rect x="-12.0" y="-1.2" width="24" height="2.4" rx="1.2" fill="#39ff14"/></g>
+</g>
+  </g></g>
 </svg>

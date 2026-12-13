@@ -24,6 +24,7 @@ from .auth import CurrentUser, RateLimiter, account_deletion_hooks
 from .db import get_session
 from .models import (
     AckRequest,
+    AvatarVitals,
     BulkRequest,
     ClockOut,
     ClockUpdate,
@@ -210,7 +211,13 @@ _DEFAULT_ML = {"water": 500, "food": None, "energy": 250, "alcohol": 330}
 
 def _add_purchase(session: Session, user_id: int, body: PurchaseCreate) -> Purchase:
     amount = body.amount_ml if body.amount_ml is not None else _DEFAULT_ML[body.kind]
-    purchase = Purchase(user_id=user_id, kind=body.kind, amount_ml=amount)
+    now_ms = int(datetime.now(UTC).timestamp() * 1000) + _clock(session).offset_ms
+    purchase = Purchase(
+        user_id=user_id,
+        kind=body.kind,
+        amount_ml=amount,
+        festival_at_ms=now_ms - body.minutes_ago * 60_000,
+    )
     session.add(purchase)
     _bump_stats(session, user_id, purchase, +1)
     return purchase
@@ -253,6 +260,70 @@ def _purchase_out(p: Purchase, username: str) -> PurchaseOut:
 def _delete_purchase(session: Session, p: Purchase) -> None:
     _bump_stats(session, p.user_id, p, -1)
     session.delete(p)
+
+
+def _drinks_on_record(session: Session, user_id: int) -> tuple[int | None, list[int]]:
+    """When the user's energy drinks and alcohol were bought, from the purchases that still
+    exist. The phone works the buff, buzz and crash out from these, so a deleted purchase
+    is no longer felt."""
+    energy: list[int] = []
+    alcohol: list[int] = []
+    for p in session.exec(
+        select(Purchase)
+        .where(Purchase.user_id == user_id, col(Purchase.kind).in_(("energy", "alcohol")))
+        .order_by(col(Purchase.id))
+    ):
+        at = p.festival_at_ms
+        if at is None:  # bought before this was recorded
+            at = int(_utc(p.created_at).timestamp() * 1000)
+        (energy if p.kind == "energy" else alcohol).append(at)
+    return (max(energy) if energy else None), sorted(alcohol)[-20:]
+
+
+# What a crewmate with no phone open looks like until the panel says otherwise.
+_IDLE_VITALS = dict(
+    uv_index=3.0, uv_exposure_minutes=0, in_shade=True, water_purchases=3, minutes_since_last_water=10, food_recent=0
+)
+_ALCOHOL_WINDOW_MS = 2 * 60 * 60 * 1000
+
+
+def with_god_vitals(
+    session: Session, user_id: int, report: AvatarVitals | None, festival_now_ms: int
+) -> AvatarVitals | None:
+    """A member's Shelly inputs with the panel's pins and drinks laid over them.
+
+    The crew's shared Shelly averages everyone, so a pin that only lived on one phone
+    would be diluted by the people whose phones are closed (the demo crew, mostly). Laying
+    it over here makes the panel authoritative: what you set is what the crew's Shelly
+    shows. Returns a copy; nothing is written. None when there is nothing to report.
+    """
+    pin = session.get(UserOverride, user_id)
+    energy, alcohol = _drinks_on_record(session, user_id)
+    if report is None and pin is None and energy is None and not alcohol:
+        return None
+    base = report.model_dump() if report is not None else {"user_id": user_id, **_IDLE_VITALS}
+    row = AvatarVitals(**base)
+    if report is not None:
+        row.updated_at = report.updated_at
+    if pin is not None:
+        for field in (
+            "uv_index",
+            "uv_exposure_minutes",
+            "in_shade",
+            "water_purchases",
+            "minutes_since_last_water",
+            "sleep_hours",
+            "food_recent",
+        ):
+            if getattr(pin, field) is not None:
+                setattr(row, field, getattr(pin, field))
+    # The purchases on record are the truth for drinks: a report from the phone is just
+    # an echo of them, and an old echo must not keep an effect alive after the purchase
+    # was deleted (the phone only re-reports a few seconds later).
+    row.energy_at_ms = energy
+    row.alcohol_at_ms = alcohol[-1] if alcohol else None
+    row.alcohol_recent = sum(1 for at in alcohol if 0 <= festival_now_ms - at < _ALCOHOL_WINDOW_MS)
+    return row
 
 
 # --- clock -------------------------------------------------------------------
@@ -368,15 +439,15 @@ def bulk(body: BulkRequest, session: SessionDep) -> dict[str, int]:
     for user_id in ids:
         if body.clear_override:
             _clear_override(session, user_id)
+        if body.delete_purchases:
+            for p in session.exec(select(Purchase).where(Purchase.user_id == user_id)):
+                _delete_purchase(session, p)
         if body.override is not None:
             _apply_override(session, user_id, body.override)
         if body.move is not None:
             _apply_override(session, user_id, OverrideUpdate(lat=body.move.lat, lon=body.move.lon))
-        if body.purchase is not None:
-            _add_purchase(session, user_id, body.purchase)
-        if body.delete_purchases:
-            for p in session.exec(select(Purchase).where(Purchase.user_id == user_id)):
-                _delete_purchase(session, p)
+        for item in ([body.purchase] if body.purchase else []) + body.purchases:
+            _add_purchase(session, user_id, item)
     session.commit()
     if body.move is not None or body.clear_override or (
         body.override is not None and {"lat", "lon"} & body.override.model_fields_set
@@ -416,7 +487,8 @@ def sync(user: CurrentUser, session: SessionDep) -> SyncOut:
     if pinned_location(session, user.id):  # type: ignore[arg-type]
         # Keep a pinned dot "live": crew reads drop positions older than an hour.
         loc = session.get(UserLocation, user.id)
-        if loc is not None:
+        # Phones sync every second now; a write each time would be pointless (the limit is an hour).
+        if loc is not None and (datetime.now(UTC) - _utc(loc.updated_at)).total_seconds() > 30:
             loc.updated_at = datetime.now(UTC)
             session.add(loc)
             session.commit()
@@ -425,10 +497,13 @@ def sync(user: CurrentUser, session: SessionDep) -> SyncOut:
         .where(Purchase.user_id == user.id, Purchase.delivered == False)  # noqa: E712
         .order_by(col(Purchase.id))
     )
+    energy, alcohol = _drinks_on_record(session, user.id)  # type: ignore[arg-type]
     return SyncOut(
         clock_offset_ms=_clock(session).offset_ms,
         pins=_pins(session.get(UserOverride, user.id)),  # type: ignore[arg-type]
         purchases=[SyncPurchase(id=p.id, kind=p.kind) for p in pending],  # type: ignore[arg-type]
+        energy_at_ms=energy,
+        alcohol_at_ms=alcohol,
     )
 
 

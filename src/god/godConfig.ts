@@ -1,4 +1,5 @@
 import type { GodOverride, GodPins, GodPurchaseKind, GodUser } from "../api";
+import type { ShellyBaseState } from "../shelly/types";
 import type { StringKey } from "../auth/i18n";
 
 export const BUY: { kind: GodPurchaseKind; label: StringKey }[] = [
@@ -40,37 +41,122 @@ export const SHIFTS = [
   { label: "+12h", ms: 12 * 3_600_000 },
 ];
 
-// One click to put Shelly in a state. Values follow src/shelly/avatarEngine.ts.
-export const SCENARIOS: { id: string; label: StringKey; hint: StringKey; pins: GodOverride }[] = [
+/** What a clean, happy Shelly looks like. Every preset starts from this, so no state leaks into the next. */
+export const BASE_PINS = {
+  uv_index: 3,
+  uv_exposure_minutes: 0,
+  in_shade: true,
+  water_purchases: 3,
+  minutes_since_last_water: 10,
+  food_recent: 0,
+  crew_split_minutes: 0,
+  sleep_hours: 8,
+} satisfies GodOverride;
+
+export type Preset = {
+  id: string;
+  label: StringKey;
+  hint: StringKey;
+  /** The astronaut state it must produce (checked in tests against the real engine). */
+  shows: ShellyBaseState;
+  /** Changes on top of BASE_PINS. */
+  pins?: GodOverride;
+  /** Drinks, bought this many minutes ago on the festival clock. */
+  drinks?: { kind: "energy" | "alcohol"; minutesAgo: number }[];
+  /** Where to put the selection: one place, or several to scatter them across. */
+  places?: string[];
+};
+
+export const PRESETS: Preset[] = [
+  { id: "thriving", label: "godPrThriving", hint: "godPrThrivingHint", shows: "idle", places: ["stage-stage-01"] },
   {
-    id: "thriving",
-    label: "godScThriving",
-    hint: "godScThrivingHint",
-    pins: {
-      uv_index: 3,
-      uv_exposure_minutes: 0,
-      in_shade: true,
-      water_purchases: 3,
-      minutes_since_last_water: 10,
-      food_recent: 0,
-      crew_split_minutes: 0,
-    },
+    id: "hyper",
+    label: "godPrHyper",
+    hint: "godPrHyperHint",
+    shows: "hyper",
+    drinks: [{ kind: "energy", minutesAgo: 5 }],
+    places: ["stage-stage-01"],
+  },
+  {
+    id: "crash",
+    label: "godPrCrash",
+    hint: "godPrCrashHint",
+    shows: "sleepy",
+    drinks: [{ kind: "energy", minutesAgo: 70 }],
+  },
+  {
+    id: "buzzed",
+    label: "godPrBuzzed",
+    hint: "godPrBuzzedHint",
+    shows: "drunk",
+    drinks: [{ kind: "alcohol", minutesAgo: 5 }],
+    places: ["stage-stage-06"],
+  },
+  {
+    id: "toodrunk",
+    label: "godPrTooDrunk",
+    hint: "godPrTooDrunkHint",
+    shows: "drunk",
+    drinks: [
+      { kind: "alcohol", minutesAgo: 25 },
+      { kind: "alcohol", minutesAgo: 15 },
+      { kind: "alcohol", minutesAgo: 4 },
+    ],
+  },
+  {
+    id: "hangover",
+    label: "godPrHangover",
+    hint: "godPrHangoverHint",
+    shows: "sleepy",
+    drinks: [{ kind: "alcohol", minutesAgo: 70 }],
   },
   {
     id: "sunburnt",
-    label: "godScSunburnt",
-    hint: "godScSunburntHint",
+    label: "godPrSunburnt",
+    hint: "godPrSunburntHint",
+    shows: "sunburnt",
     pins: { uv_index: 9, uv_exposure_minutes: 60, in_shade: false },
   },
   {
-    id: "dehydrated",
-    label: "godScDehydrated",
-    hint: "godScDehydratedHint",
+    id: "dry",
+    label: "godPrDry",
+    hint: "godPrDryHint",
+    shows: "dry",
     pins: { water_purchases: 0, minutes_since_last_water: 120 },
+    places: ["water-main"],
   },
-  { id: "crew", label: "godScCrew", hint: "godScCrewHint", pins: { crew_split_minutes: 45 } },
-  { id: "stuffed", label: "godScStuffed", hint: "godScStuffedHint", pins: { food_recent: 3 } },
+  { id: "sleepy", label: "godPrSleepy", hint: "godPrSleepyHint", shows: "sleepy", pins: { sleep_hours: 2 } },
+  { id: "stuffed", label: "godPrStuffed", hint: "godPrStuffedHint", shows: "fat", pins: { food_recent: 3 } },
+  {
+    id: "split",
+    label: "godPrSplit",
+    hint: "godPrSplitHint",
+    shows: "sad",
+    pins: { crew_split_minutes: 45 },
+    places: ["stage-stage-01", "medical-north"],
+  },
+  {
+    id: "rough",
+    label: "godPrRough",
+    hint: "godPrRoughHint",
+    shows: "low_health",
+    pins: {
+      uv_index: 9,
+      uv_exposure_minutes: 60,
+      in_shade: false,
+      water_purchases: 0,
+      minutes_since_last_water: 120,
+      crew_split_minutes: 45,
+      sleep_hours: 2,
+    },
+    places: ["medical-central", "medical-beach"],
+  },
 ];
+
+/** The pins a preset sets: a clean Shelly plus whatever makes it special. */
+export function presetPins(p: Preset): GodOverride {
+  return { ...BASE_PINS, ...p.pins };
+}
 
 /** One alcoholic drink is about this many units; the server uses the same number. */
 export const UNITS_PER_DRINK = 1.4;

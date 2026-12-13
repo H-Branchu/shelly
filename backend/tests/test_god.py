@@ -241,3 +241,122 @@ def test_moving_a_crew_apart_from_the_panel_starts_the_apart_timer(client):
     assert client.get("/api/crew/avatar", headers=a).json()["apart_since"] is None
     client.put(f"/api/god/panel/users/{b_id}/location", json=far, headers=KEY)
     assert client.get("/api/crew/avatar", headers=a).json()["apart_since"] is not None
+
+
+def test_drinks_on_record_follow_the_purchases(client):
+    uid, auth = signup(client)
+    sync = client.get("/api/god/sync", headers=auth).json()
+    assert sync["energy_at_ms"] is None and sync["alcohol_at_ms"] == []
+
+    client.put("/api/god/panel/clock", json={"offset_ms": 3_600_000}, headers=KEY)
+    energy = client.post(f"/api/god/panel/users/{uid}/purchases", json={"kind": "energy"}, headers=KEY).json()
+    for _ in range(2):
+        client.post(f"/api/god/panel/users/{uid}/purchases", json={"kind": "alcohol"}, headers=KEY)
+    client.post(f"/api/god/panel/users/{uid}/purchases", json={"kind": "water"}, headers=KEY)
+
+    sync = client.get("/api/god/sync", headers=auth).json()
+    import time
+
+    # Stamped on the festival clock (an hour ahead), not the real one.
+    assert sync["energy_at_ms"] - time.time() * 1000 > 3_500_000
+    assert len(sync["alcohol_at_ms"]) == 2
+
+    # Played and acknowledged, the effect is still there...
+    ids = [p["id"] for p in sync["purchases"]]
+    client.post("/api/god/sync/ack", json={"ids": ids}, headers=auth)
+    assert client.get("/api/god/sync", headers=auth).json()["energy_at_ms"] is not None
+
+    # ...until the purchase is deleted.
+    client.delete(f"/api/god/panel/purchases/{energy['id']}", headers=KEY)
+    sync = client.get("/api/god/sync", headers=auth).json()
+    assert sync["energy_at_ms"] is None
+    assert len(sync["alcohol_at_ms"]) == 2
+    client.post("/api/god/panel/bulk", json={"user_ids": [uid], "delete_purchases": True}, headers=KEY)
+    assert client.get("/api/god/sync", headers=auth).json()["alcohol_at_ms"] == []
+
+
+def test_bulk_resets_then_sets_up_in_one_request(client):
+    uid, auth = signup(client)
+    client.post(f"/api/god/panel/users/{uid}/purchases", json={"kind": "energy"}, headers=KEY)
+    res = client.post(
+        "/api/god/panel/bulk",
+        json={
+            "user_ids": [uid],
+            "delete_purchases": True,
+            "override": {"in_shade": None, "uv_index": 9},
+            "purchases": [{"kind": "alcohol", "minutes_ago": 10}, {"kind": "alcohol"}],
+        },
+        headers=KEY,
+    )
+    assert res.status_code == 200
+    sync = client.get("/api/god/sync", headers=auth).json()
+    assert sync["energy_at_ms"] is None  # the old drink is gone
+    assert len(sync["alcohol_at_ms"]) == 2  # the new ones are not deleted by the same request
+    assert sync["alcohol_at_ms"][1] - sync["alcohol_at_ms"][0] > 590_000  # one is ten minutes older
+    assert sync["pins"] == {"uv_index": 9}
+
+
+def test_a_drink_can_be_back_dated_and_validated(client):
+    uid, auth = signup(client)
+    client.post(f"/api/god/panel/users/{uid}/purchases", json={"kind": "energy", "minutes_ago": 65}, headers=KEY)
+    import time
+
+    ago = time.time() * 1000 - client.get("/api/god/sync", headers=auth).json()["energy_at_ms"]
+    assert 64 * 60_000 < ago < 66 * 60_000
+    res = client.post(f"/api/god/panel/users/{uid}/purchases", json={"kind": "energy", "minutes_ago": -1}, headers=KEY)
+    assert res.status_code == 422
+
+
+def test_a_pin_shows_in_the_crews_shelly_even_when_other_phones_are_closed(client):
+    a_id, a = signup(client, "ana")
+    b_id, b = signup(client, "bob")
+    code = client.post("/api/crew", json={"name": "Crew"}, headers=a).json()["invite_code"]
+    client.post("/api/crew/join", json={"code": code}, headers=b)
+    calm = {"uv_index": 3, "uv_exposure_minutes": 0, "in_shade": True, "water_purchases": 3,
+            "minutes_since_last_water": 10, "food_recent": 0, "alcohol_recent": 0}
+    for headers in (a, b):
+        client.put("/api/crew/avatar/vitals", json=calm, headers=headers)
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "idle"
+
+    both = [a_id, b_id]
+    burnt = {"uv_index": 9, "uv_exposure_minutes": 60, "in_shade": False}
+    client.post("/api/god/panel/bulk", json={"user_ids": both, "override": burnt}, headers=KEY)
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "sunburnt"
+
+    client.post("/api/god/panel/bulk", json={"user_ids": both, "clear_override": True}, headers=KEY)
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "idle"
+
+    client.post(
+        "/api/god/panel/bulk",
+        json={"user_ids": both, "purchases": [{"kind": "energy", "minutes_ago": 3}]},
+        headers=KEY,
+    )
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "hyper"
+    client.post("/api/god/panel/bulk", json={"user_ids": both, "delete_purchases": True}, headers=KEY)
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "idle"
+
+
+def test_a_member_with_no_phone_open_is_counted_once_pinned(client):
+    a_id, a = signup(client, "ana")
+    b_id, auth_b = signup(client, "bob")
+    code = client.post("/api/crew", json={"name": "Crew"}, headers=a).json()["invite_code"]
+    client.post("/api/crew/join", json={"code": code}, headers=auth_b)
+    client.post("/api/god/panel/bulk", json={"user_ids": [b_id], "override": {"sleep_hours": 2}}, headers=KEY)
+    out = client.get("/api/crew/avatar", headers=a).json()
+    assert out["members_reporting"] == 1  # bob, who never opened the app
+    assert out["vitals"]["sleep_hours"] == 2
+
+
+def test_a_stale_phone_report_cannot_keep_a_deleted_drink_alive(client):
+    a_id, a = signup(client, "ana")
+    client.post("/api/crew", json={"name": "Crew"}, headers=a)
+    calm = {"uv_index": 3, "uv_exposure_minutes": 0, "in_shade": True, "water_purchases": 3,
+            "minutes_since_last_water": 10, "food_recent": 0, "alcohol_recent": 0}
+    client.post("/api/god/panel/bulk", json={"user_ids": [a_id], "purchases": [{"kind": "energy"}]}, headers=KEY)
+    drink = client.get("/api/god/sync", headers=a).json()["energy_at_ms"]
+    # The phone echoes the drink back in its own report...
+    client.put("/api/crew/avatar/vitals", json={**calm, "energy_at_ms": drink}, headers=a)
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "hyper"
+    # ...and the operator deletes it before the phone re-reports: the crew stops being hyper at once.
+    client.post("/api/god/panel/bulk", json={"user_ids": [a_id], "delete_purchases": True}, headers=KEY)
+    assert client.get("/api/crew/avatar", headers=a).json()["state"]["base_state"] == "idle"

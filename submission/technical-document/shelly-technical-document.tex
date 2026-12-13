@@ -1,0 +1,259 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,margin=1.8cm,top=1.6cm,bottom=1.8cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\usepackage[dvipsnames]{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+
+\definecolor{neon}{HTML}{1FBF2A}
+\definecolor{ink}{HTML}{0B0F0C}
+\definecolor{sos}{HTML}{F0435A}
+\definecolor{muted}{HTML}{5A6360}
+
+\hypersetup{colorlinks=true,urlcolor=neon!70!black,linkcolor=ink}
+\captionsetup{font=small,labelfont={bf,color=neon!70!black}}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\titleformat{\section}{\large\bfseries\color{ink}}{\color{neon}\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{}{0em}{}
+\titlespacing*{\subsection}{0pt}{5pt}{1pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{muted}Shelly · Technical document}
+\fancyfoot[R]{\footnotesize\color{muted}\thepage}
+
+\begin{document}
+
+%-------------------------------------------------------------------- title
+{\color{neon}\rule{\linewidth}{2pt}}\\[4pt]
+{\Huge\bfseries\color{ink} Shelly}\hfill{\small\color{muted}Technical document}\\[2pt]
+{\large\color{muted} A festival Tamagotchi that keeps \emph{Beach Please!} crews hydrated, rested and together}\\[6pt]
+{\small Lazar Dragos George · Alexandra Maria B. · Barbu Luca · Denis-Gabriel Craciun · Uta Antonio}\\[1pt]
+{\small Live: \href{https://shelly.bylazar.com}{shelly.bylazar.com} · Android APK built on every merge}\\
+{\color{neon}\rule{\linewidth}{0.6pt}}
+
+\vspace{2pt}
+\noindent\colorbox{neon!10}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
+\textbf{In one paragraph.} Festival-goers skip water, burn in the sun, stop sleeping and
+lose their friends; posters do not change that. Shelly turns the data a phone and a
+cashless wristband already produce into a mascot the whole crew shares. When people
+neglect themselves, Shelly visibly suffers; when they drink water, rest and stay
+together, it thrives. Keeping it healthy all festival earns early access to next year's
+tickets. Safety features, the map and SOS, work with no signal and no account. Running
+Shelly needs one app, one small server and read access to data Beach Please already owns.}}
+
+%-------------------------------------------------------------------- 1
+\section{The problem and why a mascot solves it}
+
+At a multi-day beach festival, the predictable emergencies are heatstroke, dehydration,
+exhaustion and people alone when something goes wrong. Each one is preventable by
+behaviour, not by medicine. Health campaigns tell people what to do; young audiences
+ignore them. Shelly instead makes good behaviour \emph{visible and social}:
+
+\begin{itemize}
+  \item \textbf{Mirror, not lecture.} The avatar reflects real signals: too much UV turns
+        it red, no water makes it dry, a crew apart for over 30 minutes makes it sad.
+  \item \textbf{Shared responsibility.} A crew of up to eight shares one Shelly, so
+        checking on the avatar means checking on each other.
+  \item \textbf{A reward that costs nothing.} Health above 60\% for the whole festival
+        unlocks early ticket access. Shelly cannot die, so nobody is punished out of
+        the game; they simply fall below the line.
+  \item \textbf{Tone.} Every line is Gen Z humour (``Thriving \& hydrated fr''), in
+        English and Romanian, so the app feels like a game, not a warning.
+\end{itemize}
+
+%-------------------------------------------------------------------- 2
+\section{What the festival-goer sees}
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}{0.235\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/home.png}\\[-1pt]{\footnotesize (a) Home}
+  \end{minipage}\hfill
+  \begin{minipage}{0.235\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/map.png}\\[-1pt]{\footnotesize (b) Offline map}
+  \end{minipage}\hfill
+  \begin{minipage}{0.235\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/crew.png}\\[-1pt]{\footnotesize (c) Crew invite}
+  \end{minipage}\hfill
+  \begin{minipage}{0.235\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/wristband.png}\\[-1pt]{\footnotesize (d) Wristband link}
+  \end{minipage}
+  \caption{Screens captured from the live deployment. (a) Shelly, crew health against
+  the 60\% target, and one-tap crew alerts. (b) Nearest water and medical point,
+  available without internet. (c) Joining a crew by QR or code. (d) Linking the cashless
+  wristband; the current feed is simulated and labelled as such.}
+\end{figure}
+
+\vspace{-4pt}
+\begin{itemize}
+  \item \textbf{Crew alerts:} hold-to-send SOS with location, ``bring me water'', ``artist on
+        stage'', ``meet at our spot''. Unsent alerts queue on the phone and retry; SMS is
+        the fallback when data fails.
+  \item \textbf{Daily crew goals} with sponsor rewards (free water, food discounts).
+  \item \textbf{Share to story} in one tap; crews that post all five days enter a ticket
+        raffle. \textbf{Beach Please Wrapped} summarises each person's festival at the end.
+\end{itemize}
+
+%-------------------------------------------------------------------- 3
+\section{How Shelly reads the festival}
+
+Shelly adds no hardware. Every input already exists on the phone or in the festival's
+payment system:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Signal} & \textbf{Source} & \textbf{Effect on Shelly} \\
+\midrule
+Steps            & Health Connect / HealthKit          & Activity; feeds stats and Wrapped \\
+Sleep            & Screen-off time on the phone        & Under 4\,h last night $\rightarrow$ sleepy \\
+UV and weather   & Current location                    & 45\,min at UV\,$\geq$\,6 without shade $\rightarrow$ sunburnt \\
+Water            & Cashless wristband purchases        & 90\,min without water $\rightarrow$ dehydrated \\
+Food, drinks     & Cashless wristband purchases        & Burp when stuffed; 1\,h boost then 15\,min crash; 3 alcoholic drinks in 2\,h $\rightarrow$ dizzy \\
+Crew distance    & Live location of members            & Over 150\,m apart for 30\,min $\rightarrow$ sad \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+One avatar engine turns these signals into a mood, a health percentage and an
+early-access verdict. It exists in TypeScript on the phone, so Shelly reacts instantly
+and offline, and in Python on the server, which computes the crew average. Both copies
+are checked against the same shared test cases, so they cannot drift apart.
+
+%-------------------------------------------------------------------- 4
+\section{Architecture}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=ink,rounded corners=3pt,fill=white,align=center,inner sep=5pt,minimum height=1cm},
+  ext/.style={box,dashed,fill=neon!8},
+  arr/.style={-{Latex[length=2mm]},thick,color=ink!80},
+  lbl/.style={font=\scriptsize,color=muted,align=center}
+]
+  \node[box,text width=3.4cm] (app) {\textbf{Shelly app}\\Tauri 2 + React\\Android and web};
+  \node[box,text width=3.4cm,right=2.6cm of app] (api) {\textbf{Shelly backend}\\FastAPI + SQLite\\one Docker container};
+  \node[ext,text width=3.2cm,right=2.4cm of api] (bp) {\textbf{Beach Please}\\cashless system\\(read-only)};
+
+  \node[box,text width=3.4cm,below=0.9cm of app,fill=sos!8] (off) {\textbf{On the phone, offline}\\map, SOS, avatar engine,\\alert outbox, cached state};
+  \node[ext,text width=3.4cm,below=0.9cm of api] (sens) {\textbf{Phone sensors}\\steps, screen time,\\location};
+  \node[ext,text width=3.2cm,below=0.9cm of bp] (ci) {\textbf{GitHub Actions}\\deploy + signed APK\\on every merge};
+
+  \draw[arr,<->] (app) -- node[lbl,above]{HTTPS}node[lbl,below]{token auth} (api);
+  \draw[arr] (bp) -- node[lbl,above]{purchases}node[lbl,below]{2 calls} (api);
+  \draw[arr] (sens) -- (app);
+  \draw[arr,<->] (app) -- (off);
+  \draw[arr] (ci) -- node[lbl,right]{} (api);
+
+  \begin{scope}[on background layer]
+    \node[draw=neon,thick,rounded corners=6pt,fit=(app)(off),inner sep=6pt,
+          label={[lbl,anchor=south]north:festival-goer's phone}] {};
+    \node[draw=muted,rounded corners=6pt,fit=(api),inner sep=6pt,
+          label={[lbl,anchor=south]north:one small VM}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{The whole system. Dashed boxes are things that already exist; Shelly only reads from them.}
+\end{figure}
+
+\vspace{-4pt}
+\subsection{Offline first, because festival signal fails}
+\begin{itemize}
+  \item The festival map, water points and medical tents ship inside the app as GeoJSON,
+        and the SOS button opens \emph{before} login. Neither needs network nor an account.
+  \item Sessions last 30 days with no refresh step: a dropped connection never logs
+        anyone out mid-festival. Only an explicit rejection from the server does.
+  \item Alerts get an ID on the phone, so a retry after a timeout never notifies the crew twice.
+  \item Payment terminals sync late; the wristband importer accepts duplicates,
+        out-of-order and hours-late transactions and counts each purchase once.
+\end{itemize}
+
+\subsection{Privacy by default}
+The shared stats table is opt-in. The last SOS location stays on the phone until it is sent.
+Users must confirm they are 16 or older. Deleting an account deletes every per-user table,
+and logging out wipes everything cached on the device. Passwords are stored as
+PBKDF2-SHA256 hashes; logins and sign-ups are rate limited.
+
+%-------------------------------------------------------------------- 5
+\section{Why this is cheap and fast to launch}
+
+The working product already exists; launching it for Beach Please is integration, not
+development. The only significant investment is the app itself.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm} X@{}}
+\toprule
+\textbf{Cost line} & \textbf{Why it stays small} \\
+\midrule
+New hardware       & None. Phones, wristbands and terminals are already at the gate. \\
+Servers            & One Docker container with an embedded SQLite file on one virtual
+                     machine. No managed database, queue or cloud service to pay for. \\
+Payments data      & Read-only access to transactions Beach Please already records. \\
+Maps and weather   & Bundled map data and free public UV forecasts. No paid map SDK. \\
+Releases           & Merging to the main branch deploys the server and builds a signed
+                     Android APK automatically. \\
+Rewards            & Early ticket access and sponsor vouchers: zero-cost or
+                     sponsor-funded incentives. \\
+Support            & Bilingual copy, preset crew alerts and an offline-first design
+                     remove the usual causes of help requests. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{What Beach Please provides}
+\begin{enumerate}
+  \item \textbf{A transaction feed.} Two calls: ``does this wristband exist?'' and
+        ``its transactions since time~$t$''. One new provider class implements them; the
+        rest of Shelly is unchanged, because the simulated feed in the demo already sits
+        behind the same interface.
+  \item \textbf{This year's site plan} as coordinates of water points, medical tents and
+        stages, exported into the bundled map.
+  \item \textbf{Branding, store listing and the reward}: the early-access window and any
+        sponsor vouchers.
+\end{enumerate}
+
+\subsection{Scaling}
+Phones do the heavy work: the avatar engine, the map and the alert queue run locally,
+and background sync happens every five minutes. The server mostly stores small readings
+and averages them per crew. If attendance outgrows one machine, the same container moves
+to PostgreSQL by changing only the database connection; the phone app stays the same.
+
+%-------------------------------------------------------------------- 6
+\section{Proof it works}
+
+\begin{itemize}
+  \item \textbf{Running in production} at \href{https://shelly.bylazar.com}{shelly.bylazar.com},
+        deployed by CI with a health check after every merge.
+  \item \textbf{Automated tests} on both sides, including database migrations, the crew
+        distance timer, alert deduplication and the shared avatar cases.
+  \item \textbf{Habits people already have.} Snapchat streaks show that friends come back
+        every day so they don't break something they share. Spotify Wrapped shows that people
+        post their own stats without being asked. Shelly uses both: a crew avatar nobody
+        wants to let down, and a Wrapped recap and daily story cards that spread the app
+        across Instagram for free.
+\end{itemize}
+
+\vspace{2pt}
+{\color{neon}\rule{\linewidth}{0.6pt}}\\
+{\small\textbf{Bottom line:} Shelly prevents the festival's most common emergencies by
+making care a crew game. It needs no hardware, one small server and two read-only calls
+to the festival's existing payment system.}
+
+\end{document}

@@ -11,6 +11,7 @@ import { useLang, type StringKey } from "./auth/i18n";
 import { batterySupported, batteryTone, watchBattery, type BatterySnapshot } from "./battery";
 import { startNotificationPolling } from "./notifications";
 import { BatteryIcon, BoltIcon, AstroMark, StepsIcon, TargetIcon } from "./ui/icons";
+import { AndroidDownloadLink } from "./download/AndroidDownloadLink";
 import { CrewPage } from "./crew/CrewPage";
 import { CrewSetup } from "./crew/CrewSetup";
 import { useCrew } from "./crew/CrewContext";
@@ -268,6 +269,8 @@ function App() {
                 </span>
               )}
             </span>
+            {/* Web only: the native app is the real Shelly (offline map, steps). */}
+            {!inTauri && <AndroidDownloadLink className="dl-corner" />}
           </header>
           <AstroStage fill state={evaluation.baseState} action={activeAction} wardrobe={outfit} />
           <div className="home-bottom">

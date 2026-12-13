@@ -1,0 +1,127 @@
+/* "Get the Android app" pop-up (web only). Same dark neon card language as the
+   rest of the app; sits above everything because it shows on first load. */
+.dl-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(5, 5, 9, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.dl-card {
+  width: 100%;
+  max-width: 380px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.75rem 1.5rem 1.25rem;
+  text-align: center;
+  background: var(--paper);
+  border: var(--stroke-ctl) solid var(--hairline);
+  border-radius: var(--r-card);
+  box-shadow: var(--lift), 0 0 60px rgba(0, 255, 0, 0.1);
+  animation: dl-pop 0.22s ease-out;
+}
+
+.dl-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--neon);
+  color: var(--on-tone);
+  box-shadow: 0 0 28px var(--neon-glow);
+}
+
+.dl-title {
+  font-size: 1.35rem;
+  color: var(--neon);
+}
+
+/* .auth-submit is styled for <button>; give the link the same pill shape. */
+.dl-download {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.4rem;
+  border: var(--stroke-ctl) solid var(--neon);
+  border-radius: var(--r-ctl);
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.dl-download:hover {
+  color: var(--on-tone);
+}
+
+.dl-later {
+  margin-top: -0.4rem;
+  color: var(--ink-soft);
+}
+
+@keyframes dl-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The pill that stays once the pop-up is closed. */
+.dl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: var(--stroke-ctl) solid var(--neon);
+  border-radius: var(--r-ctl);
+  background: var(--paper);
+  color: var(--neon);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 0 18px var(--neon-glow);
+}
+
+.dl-pill:hover {
+  background: var(--neon);
+  color: var(--on-tone);
+}
+
+/* Login page: bottom right. */
+.dl-fab {
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+}
+
+/* Leave room under the login card so the pill never covers the last button
+   (the demo-login row sits at the bottom on small phones). */
+body:has(.dl-fab) .auth {
+  padding-bottom: 4.5rem;
+}
+
+/* Home: hangs just under the status bar, right-aligned with its chips. */
+.dl-corner {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 5;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.72rem;
+}

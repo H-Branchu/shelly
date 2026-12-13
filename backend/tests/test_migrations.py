@@ -194,3 +194,25 @@ def test_stats_and_pins_get_drink_and_food_columns(engine: Engine) -> None:
         row = conn.execute(text("SELECT steps, energy_drinks, alcohol_units FROM userstats")).one()
     assert tuple(row) == (900, 0, 0.0)
     assert version(engine) == LATEST_VERSION
+
+
+def test_purchases_get_a_festival_time(engine: Engine) -> None:
+    make_old_database(engine)
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE user ADD COLUMN avatar_url VARCHAR"))
+        conn.execute(
+            text(
+                "CREATE TABLE purchase (id INTEGER NOT NULL, user_id INTEGER NOT NULL, kind VARCHAR NOT NULL, "
+                "amount_ml INTEGER, source VARCHAR NOT NULL, delivered BOOLEAN NOT NULL, "
+                "created_at DATETIME NOT NULL, PRIMARY KEY (id))"
+            )
+        )
+        conn.execute(text("INSERT INTO purchase VALUES (1, 1, 'energy', 250, 'god', 1, '2026-01-01 00:00:00')"))
+        conn.execute(text("PRAGMA user_version = 4"))
+
+    init_db(engine)
+
+    assert "festival_at_ms" in {c["name"] for c in inspect(engine).get_columns("purchase")}
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT festival_at_ms FROM purchase")).scalar_one() is None
+    assert version(engine) == LATEST_VERSION

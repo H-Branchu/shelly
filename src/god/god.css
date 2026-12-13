@@ -580,3 +580,7 @@ td.god-pinned {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.god-scenarios + .god-row {
+  margin-top: 0.6rem;
+}

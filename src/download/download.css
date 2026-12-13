@@ -62,6 +62,11 @@
   color: var(--on-tone);
 }
 
+.dl-later {
+  margin-top: -0.4rem;
+  color: var(--ink-soft);
+}
+
 @keyframes dl-pop {
   from {
     opacity: 0;

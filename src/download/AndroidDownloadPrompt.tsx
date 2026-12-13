@@ -85,6 +85,9 @@ export function AndroidDownloadPrompt() {
         >
           {t("androidPromptDownload")}
         </a>
+        <button type="button" className="auth-link dl-later" onClick={close}>
+          {t("androidPromptLater")}
+        </button>
       </div>
     </div>
   );

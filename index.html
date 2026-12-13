@@ -2,7 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/astro-icon.svg" />
+    <!-- ?v= busts the browser's favicon cache: bump it whenever the icon changes,
+         or tabs keep showing the old one. -->
+    <link rel="icon" type="image/svg+xml" href="/astro-icon.svg?v=2" />
     <!-- viewport-fit=cover: the app is edge to edge on Android (the status bar
          is hidden), so env(safe-area-inset-*) must report the real notch/cutout
          insets instead of 0 for every page. -->

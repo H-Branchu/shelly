@@ -4,4 +4,4 @@ https://shelly.bylazar.com/
 
 Festival-goers skip water, get sunburned and lose their friends, and posters don't change that. Shelly is a mascot the whole crew shares: it reacts to real phone and wristband data, rewards staying healthy with early ticket access, and keeps SOS and the map working offline.
 
-AI tools: Claude, Antigravity, AGNTIK, Nano Banana 3, OpenCode and HeyClicky; tech stack: a Tauri 2 + React 19 + TypeScript + Vite app with three.js (built with bun, plus our own step, sleep and Instagram-share plugins), a Python 3.14 FastAPI + SQLModel + SQLite backend (managed with uv), deployed with Docker Compose and GitHub Actions.
+AI: Claude, Antigravity, AGNTIK, Nano Banana, OpenCode; Tech: Tauri, React, TypeScript, Vite, three.js, custom step, sleep and Instagram-share plugins, Python, SQLite, Docker, GitHub Actions, UV, Bun.
